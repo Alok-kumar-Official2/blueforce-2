@@ -1,0 +1,293 @@
+// Upload API Services for Profile Photo, Resume, and Certificates
+import { getToken } from '../../utils/secureStore';
+
+const API_BASE = 'https://devapi.blueforce.app';
+
+
+
+// Helper function to get auth headers for multipart form data
+const getMultipartHeaders = async () => {
+  const token = await getToken();
+
+  if (!token) {
+    throw new Error('No authentication token found. Please login again.');
+  }
+
+  return {
+    'Authorization': `Bearer ${token}`,
+    // Don't set Content-Type for FormData - let the browser set it with boundary
+  };
+};
+
+// Helper function to get auth headers for JSON
+const getAuthHeaders = async () => {
+  const token = await getToken();
+  return {
+    'Authorization': `Bearer ${token}`,
+    'Content-Type': 'application/json',
+  };
+};
+
+/**
+ * Upload Profile Photo
+ * Endpoint: {{base_url}}/jobseeker/upload/profile-photo
+ * Payload: profilePhoto (file - JPG, PNG, max 5MB)
+ */
+export const uploadProfilePhoto = async (imageFile) => {
+  try {
+    // Validate input
+    if (!imageFile || !imageFile.uri) {
+      throw new Error('Invalid image file provided');
+    }
+
+    const token = await getToken();
+    if (!token) {
+      throw new Error('No authentication token found. Please login again.');
+    }
+
+    // Create FormData
+    const formData = new FormData();
+
+    // Fix the MIME type issue - ensure proper MIME type format
+    let mimeType = imageFile.type || 'image/jpeg';
+    if (mimeType === 'image') {
+      // Fix common issue where type is just "image" instead of "image/jpeg"
+      mimeType = 'image/jpeg';
+    }
+
+    const fileObject = {
+      uri: imageFile.uri,
+      type: mimeType,
+      name: imageFile.name || 'profile.jpg',
+    };
+
+    formData.append('profilePhoto', fileObject);
+
+    // Add timeout to the request
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
+
+    const response = await fetch(`${API_BASE}/jobseeker/upload/profile-photo`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        // Don't set Content-Type for FormData - let the runtime set it with boundary
+      },
+      body: formData,
+      signal: controller.signal,
+    });
+
+    clearTimeout(timeoutId);
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Upload failed: ${response.status} ${response.statusText} - ${errorText}`);
+    }
+
+    const result = await response.json();
+    return result;
+
+  } catch (error) {
+    console.error('Upload profile photo error:', error);
+
+    // Provide more specific error messages
+    if (error.name === 'AbortError') {
+      throw new Error('Upload timeout. Please check your internet connection and try again.');
+    } else if (error.message.includes('Network request failed')) {
+      throw new Error('Network connection failed. Please check your internet connection and try again.');
+    } else if (error.message.includes('401')) {
+      throw new Error('Authentication failed. Please login again.');
+    } else if (error.message.includes('413')) {
+      throw new Error('File too large. Please select an image smaller than 5MB.');
+    } else if (error.message.includes('415')) {
+      throw new Error('Unsupported file type. Please select a JPG or PNG image.');
+    } else if (error.message.includes('500')) {
+      throw new Error('Server error. Please try again later.');
+    }
+
+    throw error;
+  }
+};
+
+
+/**
+ * Upload Resume
+ * Endpoint: {{base_url}}/jobseeker/upload/resume
+ * Payload: resume (file - PDF, DOC, DOCX, max 10MB)
+ */
+export const uploadResume = async (resumeFile) => {
+  try {
+    // Validate input
+    if (!resumeFile || !resumeFile.uri) {
+      throw new Error('Invalid resume file provided');
+    }
+
+    const token = await getToken();
+    if (!token) {
+      throw new Error('No authentication token found. Please login again.');
+    }
+
+    // Create FormData
+    const formData = new FormData();
+
+    // Fix the MIME type issue - ensure proper MIME type format
+    let mimeType = resumeFile.type;
+
+    if (!mimeType || mimeType === 'document' || mimeType === 'application/octet-stream') {
+      // Fix common issue where type is generic or missing
+      const fileName = resumeFile.name || '';
+      const extension = fileName.split('.').pop()?.toLowerCase();
+
+      switch (extension) {
+        case 'pdf':
+          mimeType = 'application/pdf';
+          break;
+        case 'doc':
+          mimeType = 'application/msword';
+          break;
+        case 'docx':
+          mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+          break;
+        default:
+          mimeType = 'application/pdf'; // Default to PDF
+      }
+    }
+
+    const fileObject = {
+      uri: resumeFile.uri,
+      type: mimeType,
+      name: resumeFile.name || 'resume.pdf',
+    };
+
+    // Server expects 'resumeFile' field name
+    formData.append('resumeFile', fileObject);
+
+    // Add timeout to the request
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
+
+    const response = await fetch(`${API_BASE}/jobseeker/upload/resume`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        // Don't set Content-Type for FormData - let the runtime set it with boundary
+      },
+      body: formData,
+      signal: controller.signal,
+    });
+
+    clearTimeout(timeoutId);
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Upload failed: ${response.status} ${response.statusText} - ${errorText}`);
+    }
+
+    const result = await response.json();
+    return result;
+
+  } catch (error) {
+    console.error('Upload resume error:', error);
+
+    // Provide more specific error messages
+    if (error.name === 'AbortError') {
+      throw new Error('Upload timeout. Please check your internet connection and try again.');
+    } else if (error.message.includes('Network request failed')) {
+      throw new Error('Network connection failed. Please check your internet connection and try again.');
+    } else if (error.message.includes('401')) {
+      throw new Error('Authentication failed. Please login again.');
+    } else if (error.message.includes('413')) {
+      throw new Error('File too large. Please select a resume smaller than 10MB.');
+    } else if (error.message.includes('415')) {
+      throw new Error('Unsupported file type. Please select a PDF, DOC, or DOCX file.');
+    } else if (error.message.includes('500')) {
+      throw new Error('Server error. Please try again later.');
+    }
+
+    throw error;
+  }
+};
+
+
+
+/**
+ * Upload Certificate
+ * Endpoint: {{base_url}}/jobseeker/upload/certificate
+ * Payload: certificate (file - PDF, JPG, PNG, max 10MB)
+ */
+export const uploadCertificate = async (certificateFile) => {
+  try {
+    const formData = new FormData();
+    formData.append('certificate', {
+      uri: certificateFile.uri,
+      type: certificateFile.type,
+      name: certificateFile.name,
+    });
+
+    const response = await fetch(`${API_BASE}/jobseeker/upload/certificate`, {
+      method: 'POST',
+      headers: await getMultipartHeaders(),
+      body: formData,
+    });
+
+    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(result.error || result.message || 'Failed to upload certificate');
+    }
+
+    return result;
+  } catch (error) {
+    console.error('Upload certificate error:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get Profile Data (includes profile_photo_url, resumeUrl, certificates)
+ * Endpoint: {{base_url}}/jobseeker/profile
+ */
+export const getProfileData = async () => {
+  try {
+    const response = await fetch(`${API_BASE}/jobseeker/profile`, {
+      method: 'GET',
+      headers: await getAuthHeaders(),
+    });
+
+    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(result.error || result.message || 'Failed to fetch profile data');
+    }
+
+    return result;
+  } catch (error) {
+    console.error('Get profile data error:', error);
+    throw error;
+  }
+};
+
+/**
+ * Helper function to extract file info from Supabase signed URL
+ */
+export const extractFileInfoFromUrl = (signedUrl, defaultName = 'file') => {
+  if (!signedUrl) return null;
+  
+  try {
+    // Extract filename from the URL path
+    const urlParts = signedUrl.split('/');
+    const filePathPart = urlParts.find(part => part.includes('_'));
+    const fileName = filePathPart ? filePathPart.split('_').slice(1).join('_') : defaultName;
+    
+    return {
+      name: fileName,
+      url: signedUrl,
+      uploadedAt: new Date().toISOString(), // You might want to extract this from the URL or API response
+    };
+  } catch (error) {
+
+    return {
+      name: defaultName,
+      url: signedUrl,
+      uploadedAt: new Date().toISOString(),
+    };
+  }
+};
