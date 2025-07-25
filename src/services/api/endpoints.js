@@ -1,5 +1,7 @@
 // API Endpoints configuration
-const API_BASE = 'https://devapi.blueforce.app';
+import { API_BASE_URL } from '../../config/api';
+
+const API_BASE = API_BASE_URL;
 
 export const endpoints = {
   // Auth endpoints

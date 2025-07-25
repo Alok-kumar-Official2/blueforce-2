@@ -1,7 +1,8 @@
 // Upload API Services for Profile Photo, Resume, and Certificates
+import { API_BASE_URL } from '../../config/api';
 import { getToken } from '../../utils/secureStore';
 
-const API_BASE = 'https://devapi.blueforce.app';
+const API_BASE = API_BASE_URL;
 
 
 

@@ -1,8 +1,10 @@
 // Application constants
+import { API_BASE_URL, APP_NAME, APP_VERSION } from '../config/api';
+
 export const APP_CONFIG = {
-  name: 'Blueforce',
-  version: '1.0.0',
-  apiBaseUrl: 'https://devapi.blueforce.app',
+  name: APP_NAME,
+  version: APP_VERSION,
+  apiBaseUrl: API_BASE_URL,
 };
 
 export const STORAGE_KEYS = {

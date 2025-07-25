@@ -1,8 +1,9 @@
 import * as AuthSession from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
 import { saveToken } from './secureStore';
+import { API_BASE_URL } from '../config/api';
 
-const API_BASE = 'https://devapi.blueforce.app';
+const API_BASE = API_BASE_URL;
 
 // This enables the browser session to complete the login flow
 WebBrowser.maybeCompleteAuthSession();
@@ -15,6 +16,7 @@ export const signInWithGoogle = async () => {
     });
 
     // Step 2: Call backend to initiate Google OAuth with mobile redirect
+    
     const response = await fetch(`${API_BASE}/auth/jobseeker/google-login-mobile`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

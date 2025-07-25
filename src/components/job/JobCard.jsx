@@ -3,7 +3,7 @@
 import { memo, useState } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 
-function JobCard({ job, onJobPress }) {
+function JobCard({ job, onJobPress, onApplyPress, isApplied = false }) {
   const [isExpanded, setIsExpanded] = useState(false);
 
   const MAX_DESCRIPTION_LENGTH = 90; // Characters to show before truncation
@@ -33,7 +33,10 @@ function JobCard({ job, onJobPress }) {
           <Text className="font-semibold text-lg text-blue-800 pb-1 capitalize">{job.title}</Text>
           <Text className="text-gray-600 pb-3">{job.organisation?.name}</Text>
           <Text className="text-gray-500 capitalize">
-            {job.location?.city}, {job.location?.region}
+            {typeof job.location === 'object' ?
+              `${job.location?.city || ''}, ${job.location?.region || ''}` :
+              job.location || 'Location not specified'
+            }
           </Text>
         </View>
         <View className="px-2 py-1 bg-blue-100 rounded-full">
@@ -59,8 +62,16 @@ function JobCard({ job, onJobPress }) {
       </View>
 
       <View className="flex-row mt-3">
-        <TouchableOpacity className="bg-blue-600 px-4 py-2 rounded-lg mr-2">
-          <Text className="text-white text-sm">Apply Now</Text>
+        <TouchableOpacity
+          className={`px-4 py-2 rounded-lg mr-2 ${
+            isApplied ? 'bg-green-600' : 'bg-blue-600'
+          }`}
+          onPress={() => onApplyPress?.(job)}
+          disabled={isApplied}
+        >
+          <Text className="text-white text-sm">
+            {isApplied ? 'Applied' : 'Apply Now'}
+          </Text>
         </TouchableOpacity>
          {/*<TouchableOpacity className="border border-gray-300 px-4 py-2 rounded-lg">
           <Text className="text-gray-700 text-sm">Save</Text>

@@ -1,7 +1,8 @@
 // Profile API Services
 import { getToken, removeToken } from '../../utils/secureStore';
+import { API_BASE_URL } from '../../config/api';
 
-const API_BASE = 'https://devapi.blueforce.app';
+const API_BASE = API_BASE_URL;
 
 // Global token expiration handler - will be set by AuthContext
 let tokenExpirationHandler = null;

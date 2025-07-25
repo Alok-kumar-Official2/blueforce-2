@@ -1,36 +1,41 @@
-import React from 'react';
-import {
-  View,
-  Text,
-  Modal,
-  ScrollView,
-  TouchableOpacity,
-  StyleSheet,
-  Alert,
-} from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
+import {
+    Alert,
+    Modal,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
+} from 'react-native';
 
-const JobDetailsModal = ({ visible, job, onClose, onApply }) => {
+const JobDetailsModal = ({ visible, job, onClose, onApply, isApplied = false, onWithdraw }) => {
   if (!job) return null;
 
   const handleApply = () => {
-    Alert.alert(
-      'Apply for Job',
-      `Are you sure you want to apply for ${job.title} at ${job.organisation?.name}?`,
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-        {
-          text: 'Apply',
-          onPress: () => {
-            onApply?.(job);
-            Alert.alert('Success', 'Your application has been submitted!');
+    if (isApplied) {
+      // Show withdraw confirmation
+      Alert.alert(
+        'Withdraw Application',
+        `Are you sure you want to withdraw your application for ${job.title}?`,
+        [
+          {
+            text: 'Cancel',
+            style: 'cancel',
           },
-        },
-      ]
-    );
+          {
+            text: 'Withdraw',
+            style: 'destructive',
+            onPress: () => {
+              onWithdraw?.(job);
+            },
+          },
+        ]
+      );
+    } else {
+      // Show apply confirmation
+      onApply?.(job);
+    }
   };
 
   const formatSalary = () => {
@@ -174,9 +179,21 @@ const JobDetailsModal = ({ visible, job, onClose, onApply }) => {
 
         {/* Apply Button */}
         <View style={styles.footer}>
-          <TouchableOpacity style={styles.applyButton} onPress={handleApply}>
-            <MaterialIcons name="send" size={20} color="#fff" />
-            <Text style={styles.applyButtonText}>Apply Now</Text>
+          <TouchableOpacity
+            style={[
+              styles.applyButton,
+              isApplied && { backgroundColor: '#DC2626' }
+            ]}
+            onPress={handleApply}
+          >
+            <MaterialIcons
+              name={isApplied ? "cancel" : "send"}
+              size={20}
+              color="#fff"
+            />
+            <Text style={styles.applyButtonText}>
+              {isApplied ? "Withdraw Application" : "Apply Now"}
+            </Text>
           </TouchableOpacity>
         </View>
       </View>

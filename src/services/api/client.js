@@ -1,8 +1,9 @@
 // utils/api.js
 
+import { API_BASE_URL } from '../../config/api';
 import { removeToken, saveToken } from '../auth/tokenManager';
 
-const API_BASE = 'https://devapi.blueforce.app';
+const API_BASE = API_BASE_URL;
 
 // Global token expiration handler - will be set by AuthContext
 let tokenExpirationHandler = null;
@@ -13,7 +14,7 @@ export const setAuthTokenExpirationHandler = (handler) => {
 
 // Helper function to handle API errors for authenticated endpoints only
 // This should NOT be used for login/signup endpoints
-const handleApiResponse = async (response, isAuthenticatedEndpoint = true) => {
+export const handleApiResponse = async (response, isAuthenticatedEndpoint = true) => {
   if (response.status === 401 && isAuthenticatedEndpoint) {
     // Only treat 401 as token expiration for authenticated endpoints
     await removeToken();

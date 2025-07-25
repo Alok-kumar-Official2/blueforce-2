@@ -4,7 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { getProfileData } from '../services/api/profileApi';
 import { getToken } from '../utils/secureStore';
 
-const API_BASE_URL = 'https://devapi.blueforce.app';
+ 
 
 export const useProfile = () => {
   const { user, isAuthenticated, token } = useAuth();
@@ -168,6 +168,7 @@ export const useProfile = () => {
       currentLocationId: apiData.location_id_fk,
       profilePhotoUrl: apiData.profile_photo_url,
       resumeUrl: apiData.resumeUrl,
+      resumeId: apiData.resumeId, // Add resume ID from API
       preferences: apiData.preferences || {},
       lastActive: new Date().toISOString(),
       joinedDate: apiData.created_at || new Date().toISOString()

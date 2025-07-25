@@ -14,6 +14,32 @@ import {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
   Text, // Add this
   TouchableOpacity,
   View
@@ -23,6 +49,12 @@ import JobCard from '../../src/components/job/JobCard';
 import JobDetailsModal from '../../src/components/job/JobDetailsModal';
 import { useProfile } from '../../src/hooks/useProfile';
 import { getAllJobs } from '../../src/services/job/JobService';
+
+// Add these imports at the top of app/(tabs)/Home.jsx
+import AppliedJobsModal from '../../src/components/jobs/AppliedJobsModal';
+import JobApplicationDetailsModal from '../../src/components/jobs/JobApplicationDetailsModal';
+import JobApplicationModal from '../../src/components/jobs/JobApplicationModal';
+import { useAppliedJobs } from '../../src/hooks/useAppliedJobs';
 
 const { width, height } = Dimensions.get('window');
 
@@ -34,8 +66,27 @@ export default function HomeScreen() {
   const [initialLoading, setInitialLoading] = useState(true);
   const [selectedJob, setSelectedJob] = useState(null);
   const [showJobDetails, setShowJobDetails] = useState(false);
+
+  // Applied jobs state
+  const [showAppliedJobs, setShowAppliedJobs] = useState(false);
+  const [showApplicationModal, setShowApplicationModal] = useState(false);
+  const [showApplicationDetails, setShowApplicationDetails] = useState(false);
+  const [selectedApplication, setSelectedApplication] = useState(null);
+  const [jobToApply, setJobToApply] = useState(null);
+
   const { profileData } = useProfile();
   const router = useRouter();
+
+
+const {
+  appliedJobs,
+  loading: appliedJobsLoading,
+  submitJobApplication,
+  refreshAppliedJobs,
+  loadMoreAppliedJobs,
+  isJobApplied,
+  hasMore: hasMoreApplied
+} = useAppliedJobs();
 
   const loadJobs = async (reset = false) => {
     if (loading || (!hasMore && !reset)) return;
@@ -91,15 +142,53 @@ export default function HomeScreen() {
     setShowJobDetails(true);
   };
 
+  // Job application handlers
+  const handleApplyPress = (job) => {
+    setJobToApply(job);
+    setShowApplicationModal(true);
+  };
+
+  const handleApplicationSubmit = async (applicationData) => {
+    try {
+      await submitJobApplication(applicationData);
+
+      // Close the application modal
+      setShowApplicationModal(false);
+      setJobToApply(null);
+
+      Toast.show({
+        type: 'success',
+        text1: 'Application Submitted',
+        text2: 'Your application has been submitted successfully!'
+      });
+
+      // The useAppliedJobs hook automatically refreshes the applied jobs list
+
+    } catch (error) {
+      Toast.show({
+        type: 'error',
+        text1: 'Application Failed',
+        text2: error.message || 'Failed to submit application'
+      });
+      throw error;
+    }
+  };
+
+  const handleAppliedJobsPress = () => {
+    setShowAppliedJobs(true);
+  };
+
+  const handleApplicationPress = (application) => {
+    setSelectedApplication(application);
+    setShowApplicationDetails(true);
+  };
+
   const handleCloseJobDetails = () => {
     setShowJobDetails(false);
     setSelectedJob(null);
   };
 
-  const handleApplyJob = (job) => {
-    console.log('Applying for job:', job.title);
-    // Here you would typically call an API to submit the application
-  };
+
 
   const renderHeader = () => (
     <>
@@ -120,13 +209,13 @@ export default function HomeScreen() {
       </View>
       {/* Stats */}
       <View style={styles.statsRow}>
-        <View style={styles.statBox}>
+        <TouchableOpacity style={styles.statBox} onPress={handleAppliedJobsPress}>
           <Text style={styles.statLabel}>Applied Jobs</Text>
           <View style={styles.statValueRow}>
-            <Text style={styles.appliedJobsValue}>12            </Text>
+            <Text style={styles.appliedJobsValue}>{appliedJobs.length}</Text>
             <Ionicons name="briefcase" size={18} color="#2563eb" />
           </View>
-        </View>
+        </TouchableOpacity>
         <View style={styles.statBox}>
           <Text style={styles.statLabel}>Profile Views</Text>
           <View style={styles.statValueRow}>
@@ -154,7 +243,14 @@ export default function HomeScreen() {
         <FlatList
           data={jobs}
           keyExtractor={(item, index) => `${item.id}-${index}`}
-          renderItem={({ item }) => <JobCard job={item} onJobPress={handleJobPress} />}
+          renderItem={({ item }) => (
+            <JobCard
+              job={item}
+              onJobPress={handleJobPress}
+              onApplyPress={handleApplyPress}
+              isApplied={isJobApplied(item.id)}
+            />
+          )}
           onEndReached={handleEndReached}
           onEndReachedThreshold={0.4}
           refreshing={loading}
@@ -179,7 +275,42 @@ export default function HomeScreen() {
         visible={showJobDetails}
         job={selectedJob}
         onClose={handleCloseJobDetails}
-        onApply={handleApplyJob}
+        onApply={handleApplyPress}
+        isApplied={selectedJob ? isJobApplied(selectedJob.id) : false}
+        onWithdraw={(job) => {
+          Toast.show({
+            type: 'info',
+            text1: 'Withdraw Feature',
+            text2: 'Withdraw functionality coming soon!'
+          });
+        }}
+      />
+
+      {/* Job Application Modals */}
+      <JobApplicationModal
+        visible={showApplicationModal}
+        onClose={() => setShowApplicationModal(false)}
+        job={jobToApply}
+        onSubmit={handleApplicationSubmit}
+        loading={appliedJobsLoading}
+      />
+
+      <AppliedJobsModal
+        visible={showAppliedJobs}
+        onClose={() => setShowAppliedJobs(false)}
+        appliedJobs={appliedJobs}
+        loading={appliedJobsLoading}
+        refreshing={false}
+        onRefresh={refreshAppliedJobs}
+        onLoadMore={loadMoreAppliedJobs}
+        hasMore={hasMoreApplied}
+        onJobPress={handleApplicationPress}
+      />
+
+      <JobApplicationDetailsModal
+        visible={showApplicationDetails}
+        onClose={() => setShowApplicationDetails(false)}
+        application={selectedApplication}
       />
     </SafeAreaView>
   );

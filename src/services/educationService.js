@@ -1,7 +1,8 @@
 // Education API Service
 import { getToken } from '../utils/secureStore';
+import { API_BASE_URL } from '../config/api';
 
-const API_BASE_URL = 'https://devapi.blueforce.app';
+
 
 // Get all education records for the user
 export const getEducation = async () => {
