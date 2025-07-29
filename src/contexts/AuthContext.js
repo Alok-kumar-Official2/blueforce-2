@@ -4,7 +4,6 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 import { login as apiLogin, signup as apiSignup, setAuthTokenExpirationHandler } from '../services/api/client';
 import { setTokenExpirationHandler } from '../services/api/profileApi';
-import { signInWithGoogle } from '../utils/auth';
 import { getToken, removeToken, saveToken } from '../utils/secureStore';
 
 const AuthContext = createContext();
@@ -13,6 +12,7 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [userType, setUserType] = useState(null); // 'employee' or 'employer'
   const router = useRouter();
 
   useEffect(() => {
@@ -47,6 +47,7 @@ export const AuthProvider = ({ children }) => {
         await saveToken(response.token);
         setToken(response.token);
         setUser(response.user);
+        setUserType('employee'); // Set user type for employee login
         return response;
       } else {
         throw new Error('Login failed. Please try again.');
@@ -68,6 +69,7 @@ export const AuthProvider = ({ children }) => {
         await saveToken(response.token);
         setToken(response.token);
         setUser(response.user);
+        setUserType('employee'); // Set user type for employee signup
         return response;
       } else {
         throw new Error('Registration failed. Please try again.');
@@ -91,6 +93,7 @@ export const AuthProvider = ({ children }) => {
         await saveToken(response.token);
         setToken(response.token);
         setUser(response.user || response.organization);
+        setUserType('employer'); // Set user type for employer login
         return response;
       } else {
         throw new Error('Login failed. Please try again.');
@@ -113,6 +116,7 @@ export const AuthProvider = ({ children }) => {
         await saveToken(response.token);
         setToken(response.token);
         setUser(response.user || response.organization);
+        setUserType('employer'); // Set user type for employer signup
         return response;
       } else {
         throw new Error('Registration failed. Please try again.');
@@ -128,20 +132,22 @@ export const AuthProvider = ({ children }) => {
   const googleSignIn = async () => {
     try {
       setLoading(true);
-      const result = await signInWithGoogle();
+      const result = await signInWithGoogleImproved();
 
-      if (result.token) {
+      if (result.success && result.token) {
+        // Backend JWT token received
         await saveToken(result.token);
         setToken(result.token);
-        // You might need to fetch user data separately
-        // setUser(result.user);
-        return result;
-      } else if (result.code) {
-        // Handle authorization code if your backend needs it
-        // You might need to send this code to your backend
-        throw new Error('Authorization code received but token exchange not implemented');
+        setUser(result.user);
+        setUserType('employee'); // Google Sign-In is for employees/jobseekers
+
+        return {
+          token: result.token,
+          user: result.user,
+          googleTokens: result.googleTokens,
+        };
       } else {
-        throw new Error('Google Sign-In failed - no token received');
+        throw new Error('Google Sign-In failed - no token received from backend');
       }
     } catch (error) {
       throw error;
@@ -167,6 +173,7 @@ export const AuthProvider = ({ children }) => {
       await removeToken();
       setToken(null);
       setUser(null);
+      setUserType(null); // Clear user type on logout
 
       if (showMessages) {
         const Toast = require('react-native-toast-message').default;
@@ -224,6 +231,7 @@ export const AuthProvider = ({ children }) => {
     user,
     token,
     loading,
+    userType,
     login,
     signup,
     employerLogin,

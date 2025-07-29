@@ -1,13 +1,12 @@
 // components/GoogleSignInButton.jsx
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity } from 'react-native';
-import { signInWithGoogle } from '../../utils/auth';
 
 
 const GoogleSignInButton = ({ onSuccess }) => {
   const handlePress = async () => {
     try {
-      const result = await signInWithGoogle();
+      const result = await signInWithGoogleDirect();
       if (onSuccess) onSuccess(result);
     } catch (error) {
       alert("Google Sign-In failed: " + error.message);

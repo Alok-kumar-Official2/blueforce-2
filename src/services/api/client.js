@@ -86,16 +86,9 @@ export const login = async ({ email, password }) => {
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
 
-    if (response.status === 401) {
-      // 401 during login = invalid credentials, NOT token expiration
-      throw new Error(errorData.message || errorData.error || 'Invalid email or password. Please try again.');
-    } else if (response.status === 400) {
-      throw new Error(errorData.message || errorData.error || 'Please check your email and password.');
-    } else if (response.status === 422) {
-      throw new Error(errorData.message || errorData.error || 'Invalid input. Please check your credentials.');
-    } else {
-      throw new Error(errorData.message || errorData.error || 'Login failed. Please try again.');
-    }
+    // Use the message field from backend
+    const backendMessage = errorData.message || 'Login failed. Please try again.';
+    throw new Error(backendMessage);
   }
 
   const result = await response.json();
@@ -119,16 +112,9 @@ export const employerLogin = async ({ email, password }) => {
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
 
-    if (response.status === 401) {
-      // 401 during login = invalid credentials, NOT token expiration
-      throw new Error(errorData.message || errorData.error || 'Invalid email or password. Please try again.');
-    } else if (response.status === 400) {
-      throw new Error(errorData.message || errorData.error || 'Please check your email and password.');
-    } else if (response.status === 422) {
-      throw new Error(errorData.message || errorData.error || 'Invalid input. Please check your credentials.');
-    } else {
-      throw new Error(errorData.message || errorData.error || 'Login failed. Please try again.');
-    }
+    // Use the message field from backend
+    const backendMessage = errorData.message || 'Login failed. Please try again.';
+    throw new Error(backendMessage);
   }
 
   const result = await response.json();

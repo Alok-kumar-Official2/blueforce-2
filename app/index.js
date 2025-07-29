@@ -4,7 +4,9 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Dimensions, Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, TouchableWithoutFeedback, View } from 'react-native';
 import GoogleSignInButton from '../src/components/common/GoogleSignInButton';
 import RoleToggle from '../src/components/common/RoleToggle';
+import GoogleOAuthTestButton from '../src/components/test/GoogleOAuthTestButton';
 import { useAuth } from '../src/contexts/AuthContext';
+import TokenExtractor from '../src/components/test/TokenExtractor';
 
 const { width } = Dimensions.get('window');
 
@@ -30,17 +32,20 @@ const LandingScreen = () => {
 
   const router = useRouter();
 
-  const { token, loading, login, signup, employerLogin, employerSignup, googleSignIn } = useAuth();
+  const { token, loading, userType, login, signup, employerLogin, employerSignup, googleSignIn } = useAuth();
 
    useEffect(() => {
     if (!loading) {
       if (token) {
-        // Navigate based on user role - for now, all go to Home
-        // TODO: Add employer dashboard when ready
-        router.push('/(tabs)/Home'); // Auto-navigate to home if logged in
+        // Navigate based on userType set during login
+        if (userType === 'employer') {
+          router.push('/employer/Home'); // Navigate to employer dashboard
+        } else {
+          router.push('/(tabs)/Home'); // Navigate to employee dashboard
+        }
       }
     }
-  }, [token, loading]);
+  }, [token, loading, userType]);
 
   if (loading) {
     return (
@@ -54,7 +59,7 @@ const LandingScreen = () => {
   const handleGoogleSignIn = async () => {
     try {
       await googleSignIn();
-      router.push('/(tabs)/Home');
+      // Navigation will be handled automatically by the useEffect based on userType
     } catch (error) {
       alert(error.message || 'Google Sign-In failed. Please try again.');
     }
@@ -82,14 +87,28 @@ const LandingScreen = () => {
 
       // Use appropriate login function based on role
       if (role === 'Employer') {
-        await employerLogin({ email: email.trim(), password: password.trim() });
-      } else {
-        await login({ email: email.trim(), password: password.trim() });
-      }
+        const response = await employerLogin({ email: email.trim(), password: password.trim() });
 
-      router.push('/(tabs)/Home');
+        // Only navigate if login was successful
+        if (response && response.token) {
+          router.push('/employer/Home');
+        } else {
+          throw new Error('Employer login failed - no token received');
+        }
+      } else {
+        const response = await login({ email: email.trim(), password: password.trim() });
+
+        // Only navigate if login was successful
+        if (response && response.token) {
+          router.push('/(tabs)/Home');
+        } else {
+          throw new Error('Employee login failed - no token received');
+        }
+      }
     } catch (err) {
-      alert(err.message || 'Sign in failed');
+      // Show the backend error message
+      const errorMessage = err.message || 'Sign in failed';
+      alert(errorMessage);
     }
   };
 
@@ -174,18 +193,31 @@ const LandingScreen = () => {
           }
         };
 
-        await employerSignup(employerData);
+        const response = await employerSignup(employerData);
+
+        // If signup is successful and returns a token, navigate to employer dashboard
+        if (response && response.token) {
+          router.push('/employer/Home');
+          return; // Exit early to avoid showing the alert and switching to signin
+        }
       } else {
         // Employee registration
-        await signup({
+        const response = await signup({
           name: name.trim(),
           phone: phone.trim(),
           email: email.trim(),
           password: password.trim(),
           role
         });
+
+        // If signup is successful and returns a token, navigate to employee dashboard
+        if (response && response.token) {
+          router.push('/(tabs)/Home');
+          return; // Exit early to avoid showing the alert and switching to signin
+        }
       }
 
+      // Only show this message if signup didn't return a token (email confirmation required)
       alert('Registration successful! Please check your email for confirmation link.');
       setAuthType('signin');
     } catch (err) {
@@ -220,6 +252,12 @@ const LandingScreen = () => {
 
             {/* Google Sign-In */}
             <GoogleSignInButton onSuccess={handleGoogleSignIn} />
+
+            {/* Google OAuth Test Component (Development Only) */}
+            {__DEV__ && <GoogleOAuthTestButton />}
+
+            {/* Token Extractor for Backend Testing (Development Only) */}
+            {__DEV__ && <TokenExtractor />}
 
             <Text style={styles.orText}>OR CONTINUE WITH</Text>
 
