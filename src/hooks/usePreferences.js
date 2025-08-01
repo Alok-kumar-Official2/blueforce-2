@@ -23,6 +23,15 @@ export const usePreferences = () => {
       preferred_work_shifts: apiData.preferred_work_shifts || [],
       preferred_employment_types: apiData.preferred_employment_types || [],
       preferred_job_roles: apiData.preferred_job_roles || [],
+      preferred_locations: apiData.preferred_locations || [],
+      preferred_salary_min: apiData.preferred_salary_min || null,
+      preferred_salary_max: apiData.preferred_salary_max || null,
+      is_open_to_remote: apiData.is_open_to_remote || false,
+      notification_preferences: apiData.notification_preferences || {
+        email_notifications: true,
+        sms_notifications: true,
+        job_alerts: true
+      },
       created_at: apiData.created_at,
       updated_at: apiData.updated_at,
       deleted_at: apiData.deleted_at
@@ -57,7 +66,16 @@ export const usePreferences = () => {
           preferred_work_modes: [],
           preferred_work_shifts: [],
           preferred_employment_types: [],
-          preferred_job_roles: []
+          preferred_job_roles: [],
+          preferred_locations: [],
+          preferred_salary_min: null,
+          preferred_salary_max: null,
+          is_open_to_remote: false,
+          notification_preferences: {
+            email_notifications: true,
+            sms_notifications: true,
+            job_alerts: true
+          }
         });
       }
     } finally {

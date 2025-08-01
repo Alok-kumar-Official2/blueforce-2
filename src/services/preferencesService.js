@@ -32,7 +32,16 @@ export const getPreferences = async () => {
             preferred_work_modes: [],
             preferred_work_shifts: [],
             preferred_employment_types: [],
-            preferred_job_roles: []
+            preferred_job_roles: [],
+            preferred_locations: [],
+            preferred_salary_min: null,
+            preferred_salary_max: null,
+            is_open_to_remote: false,
+            notification_preferences: {
+              email_notifications: true,
+              sms_notifications: true,
+              job_alerts: true
+            }
           }
         };
       }

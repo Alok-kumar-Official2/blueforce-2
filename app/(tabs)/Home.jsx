@@ -8,38 +8,7 @@ import {
   Platform, // Add this
   SafeAreaView, // Add this
   StatusBar, // Add this
-  StyleSheet // Add this
-  ,
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+  StyleSheet,
   Text, // Add this
   TouchableOpacity,
   View

@@ -223,7 +223,7 @@ export default function Profile() {
       setUploadingResume(false);
     }
   };
-
+ 
   if (!isAuthenticated) {
     return (
       <View className="flex-1 justify-center items-center bg-gray-100">
@@ -245,7 +245,7 @@ export default function Profile() {
   if (error) {
     return (
       <View className="flex-1 justify-center items-center bg-gray-100">
-        <Ionicons name="alert-circle-outline" size={32} color="#EF4444" />
+        <Ionicons name="alert-circle-outline" size={32} color="#EF4444"/>
         <Text className="text-red-600 mt-2">Error loading profile</Text>
         <Text className="text-gray-500 text-sm mt-1">{error}</Text>
       </View>
@@ -361,15 +361,29 @@ export default function Profile() {
 
           {/* Contact Info */}
           <View className="space-y-1 mt-2">
-              {profileData.personalInfo?.permanentAddress && (
-              <Text className="text text-gray-700 mb-1">
-                <Ionicons name="location-outline" size={18} /> {
-                  typeof profileData.personalInfo.permanentAddress == 'object'
-                    ? `${profileData.personalInfo.permanentAddress.city || ''}, ${profileData.personalInfo.permanentAddress.state || ''}`.replace(/^,\s*|,\s*$/g, '') || 'Location'
-                    : profileData.personalInfo.currentLocation
-                }
-              </Text>
-            )}
+            {/* Current Location - Check multiple possible locations */}
+            {(() => {
+              // Try different location sources from API response
+              const currentLocation = profileData.user?.personalInfo?.currentLocation;
+              const permanentAddress = profileData.user?.personalInfo?.permanentAddress;
+              const transformedLocation = profileData.location;
+
+              let locationText = '';
+
+              if (currentLocation?.city && currentLocation?.state) {
+                locationText = `${currentLocation.city}, ${currentLocation.state}`;
+              } else if (permanentAddress?.city && permanentAddress?.state) {
+                locationText = `${permanentAddress.city}, ${permanentAddress.state}`;
+              } else if (transformedLocation && transformedLocation !== 'Not specified') {
+                locationText = transformedLocation;
+              }
+
+              return locationText ? (
+                <Text className="text text-gray-700 mb-1">
+                  <Ionicons name="location-outline" size={18} /> {locationText}
+                </Text>
+              ) : null;
+            })()}
             {profileData.phone && (
               <Text className="text text-gray-700 mb-1">
                 <Ionicons name="call-outline" size={18} /> {profileData.phone}

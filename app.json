@@ -3,9 +3,13 @@
     "name": "blueforce",
     "slug": "blueforce",
     "version": "1.0.0",
+     "extra": {
+      "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "1077220915596-2d7vvrpn87dc3dgi0g1h8s6too22a1am.apps.googleusercontent.com",
+      "EXPO_PUBLIC_API_BASE_URL": "https://devapi.blueforce.app"
+    },
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "com.blueforce.app",
+    "scheme": "blueforce",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {

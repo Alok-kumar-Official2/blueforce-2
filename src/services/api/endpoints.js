@@ -10,9 +10,8 @@ export const endpoints = {
     login: `${API_BASE}/auth/jobseeker/login`,
     logout: `${API_BASE}/auth/jobseeker/logout`,
     refresh: `${API_BASE}/auth/refresh`,
-    profile: `${API_BASE}/jobseeker/profile`,
   },
-  
+
   // Job endpoints
   jobs: {
     list: `${API_BASE}/jobs`,
@@ -21,12 +20,18 @@ export const endpoints = {
     apply: (id) => `${API_BASE}/jobs/${id}/apply`,
     applications: `${API_BASE}/jobs/applications`,
   },
-  
-  // User endpoints
+
+  // Jobseeker endpoints
+  jobseeker: {
+    profile: `${API_BASE}/jobseeker/profile`,
+    preferences: `${API_BASE}/jobseeker/profile/preferences`,
+  },
+
+  // User endpoints (legacy - keeping for compatibility)
   user: {
-    profile: `${API_BASE}/user/profile`,
-    update: `${API_BASE}/user/profile`,
-    preferences: `${API_BASE}/user/preferences`,
+    profile: `${API_BASE}/jobseeker/profile`,
+    update: `${API_BASE}/jobseeker/profile`,
+    preferences: `${API_BASE}/jobseeker/profile/preferences`,
   },
   
   // Organization endpoints

@@ -62,8 +62,8 @@ export const useProfile = () => {
     if (typeof locationObj === 'object') {
       const parts = [];
       if (locationObj.city) parts.push(locationObj.city);
-      if (locationObj.region) parts.push(locationObj.region);
-      if (locationObj.country_code) parts.push(locationObj.country_code);
+      if (locationObj.state) parts.push(locationObj.state); // Changed from region to state
+      if (locationObj.region) parts.push(locationObj.region); // Keep region as fallback
       return parts.length > 0 ? parts.join(', ') : null;
     }
     return null;
@@ -71,11 +71,8 @@ export const useProfile = () => {
 
   // Transform API response to match UI structure
   const transformApiResponse = (apiData) => {
-    // console.log('Transforming API data:', apiData);
     const user = apiData.user || {};
-    const personalInfo = apiData.personalInfo || {};
-    // console.log('User data:', user);
-    // console.log('Personal info:', personalInfo);
+    const personalInfo = user.personalInfo || {}; // Fixed: get personalInfo from user object
 
     const transformed = {
       id: apiData.user_id_fk || user.id,
@@ -331,26 +328,21 @@ export const useProfile = () => {
         throw new Error('No authentication token found');
       }
 
-      // Use the new API payload structure directly
+      // Use the new API payload structure matching your endpoint
       const apiPayload = {
-        headline: updates.headline || null,
-        bio: updates.bio || null,
-        is_currently_pursuing_education: updates.is_currently_pursuing_education || false,
-        highest_education_level: updates.highest_education_level || null,
-        years_of_experience: updates.years_of_experience || null,
-        current_monthly_salary: updates.current_monthly_salary || null,
-        max_expected_salary: updates.max_expected_salary || null,
-        currentLocationId: updates.currentLocationId || null,
-        addressLine1: updates.addressLine1 || null,
-        addressLine2: updates.addressLine2 || null,
-        city: updates.city || null,
-        postalCode: updates.postalCode || null,
-        countryCode: updates.countryCode || 'IN',
-        state: updates.state || null,
-        dateOfBirth: updates.dateOfBirth || null,
-        gender: updates.gender || null,
-        alternateEmail: updates.alternateEmail || null,
-        alternatePhone: updates.alternatePhone || null
+        name: updates.name || null,
+        phone: updates.phone || null,
+        profile: {
+          headline: updates.headline || null,
+          bio: updates.bio || null,
+          years_of_experience: updates.years_of_experience || null,
+          current_monthly_salary: updates.current_monthly_salary || null,
+          expected_monthly_salary: updates.max_expected_salary || updates.expected_monthly_salary || null,
+          is_available_for_work: updates.is_available_for_work !== undefined ? updates.is_available_for_work : true,
+          notice_period_days: updates.notice_period_days || null,
+          city: updates.city || null,
+          state: updates.state || null
+        }
       };
 
       // console.log('Flattened payload for API:', flattenedPayload);
