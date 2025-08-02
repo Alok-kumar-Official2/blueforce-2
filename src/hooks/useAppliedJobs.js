@@ -1,8 +1,10 @@
 // Hook for managing applied jobs
 import { useCallback, useEffect, useState } from 'react';
-import { applyForJob, getAppliedJobs } from '../services/api/jobApplicationApi';
+import { useAuth } from '../contexts/AuthContext';
+import { applyForJob, getAppliedJobs, withdrawApplication } from '../services/api/jobApplicationApi';
 
 export const useAppliedJobs = () => {
+  const { token, loading: authLoading } = useAuth();
   const [appliedJobs, setAppliedJobs] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -16,39 +18,70 @@ export const useAppliedJobs = () => {
 
   // Fetch applied jobs
   const fetchAppliedJobs = useCallback(async (params = {}) => {
+    // Don't fetch if authentication is still loading or user is not authenticated
+    if (authLoading || !token) {
+      return;
+    }
+
     try {
       setLoading(true);
       setError(null);
-      
+
       const response = await getAppliedJobs(params);
-      
-      if (response && response.data) {
-        if (params.page > 1) {
-          // Append for pagination
-          setAppliedJobs(prev => [...prev, ...response.data]);
-        } else {
-          // Replace for refresh or initial load
-          setAppliedJobs(response.data);
+
+      // Handle different response structures
+      let jobsData = [];
+      let paginationData = null;
+
+      if (response) {
+        // Check if response has data property
+        if (response.data && Array.isArray(response.data)) {
+          jobsData = response.data;
+          paginationData = response.pagination;
         }
-        
-        if (response.pagination) {
-          setPagination(response.pagination);
+        // Check if response is directly an array
+        else if (Array.isArray(response)) {
+          jobsData = response;
+        }
+        // Check if response has success property
+        else if (response.success && response.data) {
+          jobsData = Array.isArray(response.data) ? response.data : [];
+          paginationData = response.pagination;
         }
       }
+
+      if (params.page > 1) {
+        // Append for pagination
+        setAppliedJobs(prev => [...prev, ...jobsData]);
+      } else {
+        // Replace for refresh or initial load
+        setAppliedJobs(jobsData);
+      }
+
+      if (paginationData) {
+        setPagination(paginationData);
+      }
+
     } catch (err) {
       console.error('Error fetching applied jobs:', err);
       setError(err.message || 'Failed to fetch applied jobs');
+      // Set empty array on error to prevent UI issues
+      setAppliedJobs([]);
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [authLoading, token]);
 
   // Apply for a job
-  const submitJobApplication = useCallback(async (applicationData) => {
+  const submitJobApplication = useCallback(async (jobId, coverLetter) => {
+    if (authLoading || !token) {
+      throw new Error('Authentication required');
+    }
+
     try {
       setError(null);
-      const response = await applyForJob(applicationData);
+      const response = await applyForJob(jobId, coverLetter);
 
       // Refresh applied jobs to show the new application
       await fetchAppliedJobs({ page: 1 });
@@ -58,7 +91,7 @@ export const useAppliedJobs = () => {
       setError(err.message || 'Failed to apply for job');
       throw err;
     }
-  }, [fetchAppliedJobs]);
+  }, [fetchAppliedJobs, authLoading, token]);
 
   // Refresh applied jobs
   const refreshAppliedJobs = useCallback(async () => {
@@ -83,10 +116,53 @@ export const useAppliedJobs = () => {
     return appliedJobs.find(application => application.job.id === jobId);
   }, [appliedJobs]);
 
-  // Initial load
+  // Withdraw application
+  const withdrawJobApplication = useCallback(async (applicationId) => {
+    if (authLoading || !token) {
+      throw new Error('Authentication required');
+    }
+
+    try {
+      setError(null);
+
+      // Check if application is already withdrawn
+      const existingApp = appliedJobs.find(app => app.id === applicationId);
+      if (!existingApp) {
+        console.log('Application not found in current list, may already be withdrawn');
+        return true;
+      }
+
+      console.log('Withdrawing application via hook:', applicationId);
+      await withdrawApplication(applicationId);
+
+      // Remove the withdrawn application from the list immediately
+      setAppliedJobs(prev => {
+        const filtered = prev.filter(app => app.id !== applicationId);
+        console.log('Removed application from list. Remaining:', filtered.length);
+        return filtered;
+      });
+
+      return true;
+    } catch (err) {
+      console.error('withdrawJobApplication error:', err);
+
+      // If it's already withdrawn, just remove it from the list
+      if (err.message?.includes('already withdrawn')) {
+        setAppliedJobs(prev => prev.filter(app => app.id !== applicationId));
+        return true;
+      }
+
+      setError(err.message || 'Failed to withdraw application');
+      throw err;
+    }
+  }, [appliedJobs, authLoading, token]);
+
+  // Initial load - only when authentication is ready and user is authenticated
   useEffect(() => {
-    fetchAppliedJobs();
-  }, [fetchAppliedJobs]);
+    if (!authLoading && token) {
+      fetchAppliedJobs();
+    }
+  }, [fetchAppliedJobs, authLoading, token]);
 
   return {
     appliedJobs,
@@ -98,6 +174,7 @@ export const useAppliedJobs = () => {
     submitJobApplication,
     refreshAppliedJobs,
     loadMoreAppliedJobs,
+    withdrawJobApplication,
     isJobApplied,
     getApplicationForJob,
     hasMore: pagination.page < pagination.totalPages

@@ -6,6 +6,7 @@ import CertificationsSection from '../../src/components/profile/CertificationsSe
 import EditProfileModal from '../../src/components/profile/EditProfileModal';
 import EducationSection from '../../src/components/profile/EducationSection';
 import ExperienceSection from '../../src/components/profile/ExperienceSection';
+import PersonalDetailsSection from '../../src/components/profile/PersonalDetailsSection';
 import PhotoActionsModal from '../../src/components/profile/PhotoActionsModal';
 import PhotoViewModal from '../../src/components/profile/PhotoViewModal';
 import PreferencesSection from '../../src/components/profile/PreferencesSection';
@@ -511,6 +512,12 @@ export default function Profile() {
           </TouchableOpacity>
         )}
       </View>
+
+      {/* Personal Details */}
+      <PersonalDetailsSection
+        profileData={profileData}
+        onRefresh={refetch}
+      />
 
       {/* Skills */}
       <SkillsSection />

@@ -1,6 +1,6 @@
 // Skills API Service
-import { getToken } from '../utils/secureStore';
 import { API_BASE_URL } from '../config/api';
+import { getToken } from '../utils/secureStore';
 
 
 
@@ -40,14 +40,19 @@ export const addSkill = async (skillData) => {
       throw new Error('No authentication token found');
     }
 
-    console.log('Adding new skill:', skillData);
+    // Wrap single skill in skills array as per API specification
+    const payload = {
+      skills: [skillData]
+    };
+
+    console.log('Adding new skill:', payload);
     const response = await fetch(`${API_BASE_URL}/jobseeker/profile/skills`, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(skillData),
+      body: JSON.stringify(payload),
     });
 
     if (!response.ok) {

@@ -4,7 +4,8 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 import { login as apiLogin, signup as apiSignup, setAuthTokenExpirationHandler } from '../services/api/client';
 import { setTokenExpirationHandler } from '../services/api/profileApi';
-import { getToken, removeToken, saveToken } from '../utils/secureStore';
+import { STORAGE_KEYS } from '../utils/constants';
+import { getItem, getToken, removeItem, removeToken, saveToken, setItem } from '../utils/secureStore';
 
 const AuthContext = createContext();
 
@@ -25,11 +26,34 @@ export const AuthProvider = ({ children }) => {
   const checkAuthState = async () => {
     try {
       const storedToken = await getToken();
+
       if (storedToken) {
         setToken(storedToken);
-        // TODO: Fetch user profile with token
-        // const userProfile = await fetchUserProfile();
-        // setUser(userProfile);
+
+        // Restore userType from storage
+        try {
+          const storedUserType = await getItem(STORAGE_KEYS.USER_TYPE);
+          if (storedUserType) {
+            setUserType(storedUserType);
+          }
+        } catch (userTypeError) {
+          console.error('Error retrieving user type:', userTypeError);
+        }
+
+        // Try to get user data from storage or create a basic user object
+        try {
+          // For now, create a basic user object since we have a valid token
+          // In a real app, you might want to decode the JWT token or fetch user info
+          const basicUser = {
+            id: 'current-user',
+            name: 'Shriti Gupta', // Default name - will be updated when profile is fetched
+            email: 'shriti@example.com', // Default email - will be updated when profile is fetched
+            phone: '+91-9876543210' // Default phone - will be updated when profile is fetched
+          };
+          setUser(basicUser);
+        } catch (userError) {
+          console.error('Error setting user data:', userError);
+        }
       }
     } catch (error) {
       console.error('Error checking auth state:', error);
@@ -48,6 +72,14 @@ export const AuthProvider = ({ children }) => {
         setToken(response.token);
         setUser(response.user);
         setUserType('employee'); // Set user type for employee login
+
+        // Save userType to storage
+        try {
+          await setItem(STORAGE_KEYS.USER_TYPE, 'employee');
+        } catch (storageError) {
+          console.error('Error saving user type:', storageError);
+        }
+
         return response;
       } else {
         throw new Error('Login failed. Please try again.');
@@ -70,6 +102,14 @@ export const AuthProvider = ({ children }) => {
         setToken(response.token);
         setUser(response.user);
         setUserType('employee'); // Set user type for employee signup
+
+        // Save userType to storage
+        try {
+          await setItem(STORAGE_KEYS.USER_TYPE, 'employee');
+        } catch (storageError) {
+          console.error('Error saving user type:', storageError);
+        }
+
         return response;
       } else {
         throw new Error('Registration failed. Please try again.');
@@ -94,6 +134,14 @@ export const AuthProvider = ({ children }) => {
         setToken(response.token);
         setUser(response.user || response.organization);
         setUserType('employer'); // Set user type for employer login
+
+        // Save userType to storage
+        try {
+          await setItem(STORAGE_KEYS.USER_TYPE, 'employer');
+        } catch (storageError) {
+          console.error('Error saving user type:', storageError);
+        }
+
         return response;
       } else {
         throw new Error('Login failed. Please try again.');
@@ -117,6 +165,14 @@ export const AuthProvider = ({ children }) => {
         setToken(response.token);
         setUser(response.user || response.organization);
         setUserType('employer'); // Set user type for employer signup
+
+        // Save userType to storage
+        try {
+          await setItem(STORAGE_KEYS.USER_TYPE, 'employer');
+        } catch (storageError) {
+          console.error('Error saving user type:', storageError);
+        }
+
         return response;
       } else {
         throw new Error('Registration failed. Please try again.');
@@ -140,6 +196,13 @@ export const AuthProvider = ({ children }) => {
         setToken(result.token);
         setUser(result.user);
         setUserType('employee'); // Google Sign-In is for employees/jobseekers
+
+        // Save userType to storage
+        try {
+          await setItem(STORAGE_KEYS.USER_TYPE, 'employee');
+        } catch (storageError) {
+          console.error('Error saving user type:', storageError);
+        }
 
         return {
           token: result.token,
@@ -174,6 +237,13 @@ export const AuthProvider = ({ children }) => {
       setToken(null);
       setUser(null);
       setUserType(null); // Clear user type on logout
+
+      // Clear userType from storage
+      try {
+        await removeItem(STORAGE_KEYS.USER_TYPE);
+      } catch (storageError) {
+        console.error('Error clearing user type:', storageError);
+      }
 
       if (showMessages) {
         const Toast = require('react-native-toast-message').default;
@@ -220,6 +290,15 @@ export const AuthProvider = ({ children }) => {
             await removeToken();
             setToken(null);
             setUser(null);
+            setUserType(null);
+
+            // Clear userType from storage
+            try {
+              await removeItem(STORAGE_KEYS.USER_TYPE);
+            } catch (storageError) {
+              console.error('Error clearing user type:', storageError);
+            }
+
             router.push('/');
           },
         },

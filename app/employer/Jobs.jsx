@@ -1,59 +1,259 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, Dimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useEffect, useState } from 'react';
+import {
+    ActivityIndicator,
+    Alert,
+    Dimensions,
+    Modal,
+    RefreshControl,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View
+} from 'react-native';
 import { Colors } from '../../assets/Colors';
+import JobEditForm from '../../src/components/employer/JobEditForm';
+import JobPostForm from '../../src/components/employer/JobPostForm';
+import JobDetailsModal from '../../src/components/job/JobDetailsModal';
+import {
+    createJob,
+    deleteJob,
+    duplicateJob,
+    getEmployerJobs,
+    updateJob
+} from '../../src/services/api/employerJobApi';
 
 const { width } = Dimensions.get('window');
 
 const EmployerJobs = () => {
+  // State management
   const [showJobActions, setShowJobActions] = useState(null);
+  const [jobs, setJobs] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [stats, setStats] = useState([
+    { label: 'Active Jobs', value: 0, color: '#4CAF50' },
+    { label: 'Total Applications', value: 0, color: Colors.PRIMARY },
+    { label: 'Draft Jobs', value: 0, color: '#FF9800' }
+  ]);
 
-  // Mock data for jobs
-  const jobs = [
-    {
-      id: 1,
-      title: 'Senior Software Engineer',
-      location: 'San Francisco, CA',
-      salary: '$120k - $150k',
-      applications: 24,
-      postedDate: '15/01/2024',
-      status: 'Active',
-      type: 'Full-time',
-      description: 'Looking for an experienced software engineer to join our team...'
-    },
-    {
-      id: 2,
-      title: 'UX Designer',
-      location: 'Remote',
-      salary: '$80k - $100k',
-      applications: 12,
-      postedDate: '10/01/2024',
-      status: 'Active',
-      type: 'Full-time',
-      description: 'We are seeking a talented UX Designer to create amazing user experiences...'
+  // Modal states
+  const [showJobPostForm, setShowJobPostForm] = useState(false);
+  const [showJobDetails, setShowJobDetails] = useState(false);
+  const [showJobEditForm, setShowJobEditForm] = useState(false);
+  const [selectedJob, setSelectedJob] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  // Load jobs on component mount
+  useEffect(() => {
+    loadJobs();
+  }, []);
+
+  // Load jobs from API
+  const loadJobs = async () => {
+    try {
+      setLoading(true);
+      const response = await getEmployerJobs(1, 50); // Load first 50 jobs
+
+      if (response && response.data) {
+        setJobs(response.data);
+
+        // Update stats
+        const activeJobs = response.data.filter(job => job.status === 'Active').length;
+        const totalApplications = response.data.reduce((sum, job) => sum + (job.applications || 0), 0);
+        const draftJobs = response.data.filter(job => job.status === 'Draft').length;
+
+        setStats([
+          { label: 'Active Jobs', value: activeJobs, color: '#4CAF50' },
+          { label: 'Total Applications', value: totalApplications, color: Colors.PRIMARY },
+          { label: 'Draft Jobs', value: draftJobs, color: '#FF9800' }
+        ]);
+      }
+    } catch (error) {
+      console.error('Error loading jobs:', error);
+      Alert.alert('Error', 'Failed to load jobs. Please try again.');
+    } finally {
+      setLoading(false);
     }
-  ];
+  };
 
-  const stats = [
-    { label: 'Active Jobs', value: 2, color: '#4CAF50' },
-    { label: 'Total Applications', value: 44, color: Colors.PRIMARY },
-    { label: 'Draft Jobs', value: 1, color: '#FF9800' }
-  ];
+  // Handle refresh
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    await loadJobs();
+    setRefreshing(false);
+  };
 
+  // Handle job actions
   const handleJobAction = (jobId, action) => {
-    console.log(`${action} job ${jobId}`);
+    const job = jobs.find(j => j.id === jobId);
+
+    switch (action) {
+      case 'view':
+        setSelectedJob(job);
+        setShowJobDetails(true);
+        break;
+      case 'edit':
+        setSelectedJob(job);
+        setShowJobEditForm(true);
+        break;
+      case 'delete':
+        handleDeleteJob(jobId);
+        break;
+      case 'duplicate':
+        handleDuplicateJob(jobId);
+        break;
+      default:
+        console.log(`${action} job ${jobId}`);
+    }
+
     setShowJobActions(null);
   };
 
+  // Handle create job
+  const handleCreateJob = async (jobData) => {
+    try {
+      setSubmitting(true);
+      const response = await createJob(jobData);
+
+      if (response) {
+        Alert.alert('Success', 'Job posted successfully!');
+        setShowJobPostForm(false);
+        await loadJobs(); // Refresh the job list
+      }
+    } catch (error) {
+      console.error('Error creating job:', error);
+      Alert.alert('Error', error.message || 'Failed to create job post. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // Handle edit job
+  const handleEditJob = async (jobId, jobData) => {
+    try {
+      setSubmitting(true);
+      const response = await updateJob(jobId, jobData);
+
+      if (response) {
+        Alert.alert('Success', 'Job updated successfully!');
+        setShowJobEditForm(false);
+        setSelectedJob(null);
+        await loadJobs(); // Refresh the job list
+      }
+    } catch (error) {
+      console.error('Error updating job:', error);
+      Alert.alert('Error', error.message || 'Failed to update job post. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // Handle delete job
+  const handleDeleteJob = (jobId) => {
+    Alert.alert(
+      'Delete Job',
+      'Are you sure you want to delete this job post? This action cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await deleteJob(jobId);
+              Alert.alert('Success', 'Job deleted successfully!');
+              await loadJobs(); // Refresh the job list
+            } catch (error) {
+              console.error('Error deleting job:', error);
+              Alert.alert('Error', error.message || 'Failed to delete job. Please try again.');
+            }
+          }
+        }
+      ]
+    );
+  };
+
+  // Handle duplicate job
+  const handleDuplicateJob = async (jobId) => {
+    try {
+      const response = await duplicateJob(jobId);
+
+      if (response) {
+        Alert.alert('Success', 'Job duplicated successfully!');
+        await loadJobs(); // Refresh the job list
+      }
+    } catch (error) {
+      console.error('Error duplicating job:', error);
+      Alert.alert('Error', error.message || 'Failed to duplicate job. Please try again.');
+    }
+  };
+
+  // Format salary for display
+  const formatSalary = (job) => {
+    if (job.salary_min && job.salary_max) {
+      const currency = job.currency_code_fk === 'INR' ? '₹' : '$';
+      return `${currency}${job.salary_min?.toLocaleString()} - ${currency}${job.salary_max?.toLocaleString()}`;
+    }
+
+    // Handle salary object
+    if (job.salary && typeof job.salary === 'object') {
+      const { min, max, currency = 'INR' } = job.salary;
+      if (min && max) {
+        const currencySymbol = currency === 'INR' ? '₹' : '$';
+        return `${currencySymbol}${min?.toLocaleString()} - ${currencySymbol}${max?.toLocaleString()}`;
+      }
+      if (min) {
+        const currencySymbol = currency === 'INR' ? '₹' : '$';
+        return `${currencySymbol}${min?.toLocaleString()}+`;
+      }
+    }
+
+    return 'Not specified';
+  };
+
+  // Format date for display
+  const formatDate = (dateString) => {
+    if (!dateString) return 'Not specified';
+    try {
+      return new Date(dateString).toLocaleDateString();
+    } catch {
+      return dateString;
+    }
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color={Colors.PRIMARY} />
+        <Text style={styles.loadingText}>Loading jobs...</Text>
+      </View>
+    );
+  }
+
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+    <ScrollView
+      style={styles.container}
+      showsVerticalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={handleRefresh}
+          colors={[Colors.PRIMARY]}
+        />
+      }
+    >
       {/* Header */}
       <View style={styles.header}>
         <Text style={styles.headerTitle}>My Job Posts</Text>
       </View>
 
       {/* Post New Job Button */}
-      <TouchableOpacity style={styles.postJobButton}>
+      <TouchableOpacity
+        style={styles.postJobButton}
+        onPress={() => setShowJobPostForm(true)}
+      >
         <Ionicons name="add" size={20} color="#fff" />
         <Text style={styles.postJobText}>Post New Job</Text>
       </TouchableOpacity>
@@ -89,24 +289,28 @@ const EmployerJobs = () => {
           <View style={styles.jobDetails}>
             <View style={styles.detailRow}>
               <Ionicons name="location-outline" size={16} color="#666" />
-              <Text style={styles.detailText}>{job.location}</Text>
+              <Text style={styles.detailText}>{job.work_mode || 'Not specified'}</Text>
             </View>
             <View style={styles.detailRow}>
               <Ionicons name="cash-outline" size={16} color="#666" />
-              <Text style={styles.detailText}>{job.salary}</Text>
+              <Text style={styles.detailText}>{formatSalary(job)}</Text>
             </View>
             <View style={styles.detailRow}>
               <Ionicons name="people-outline" size={16} color="#666" />
-              <Text style={styles.detailText}>{job.applications} applications</Text>
+              <Text style={styles.detailText}>{job.applications || 0} applications</Text>
             </View>
             <View style={styles.detailRow}>
               <Ionicons name="time-outline" size={16} color="#666" />
-              <Text style={styles.detailText}>Posted {job.postedDate}</Text>
+              <Text style={styles.detailText}>Posted {formatDate(job.created_at)}</Text>
+            </View>
+            <View style={styles.detailRow}>
+              <Ionicons name="briefcase-outline" size={16} color="#666" />
+              <Text style={styles.detailText}>{job.no_of_openings || 1} openings</Text>
             </View>
           </View>
 
           <View style={styles.jobType}>
-            <Text style={styles.jobTypeText}>{job.type}</Text>
+            <Text style={styles.jobTypeText}>{job.employment_type_code_fk || job.type || 'Full-time'}</Text>
           </View>
 
           <Text style={styles.jobDescription} numberOfLines={2}>
@@ -115,22 +319,31 @@ const EmployerJobs = () => {
 
           {/* Action Buttons */}
           <View style={styles.actionButtons}>
-            <TouchableOpacity style={styles.viewButton}>
+            <TouchableOpacity
+              style={styles.viewButton}
+              onPress={() => handleJobAction(job.id, 'view')}
+            >
               <Ionicons name="eye-outline" size={16} color="#666" />
               <Text style={styles.actionButtonText}>View</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.editButton}>
+            <TouchableOpacity
+              style={styles.editButton}
+              onPress={() => handleJobAction(job.id, 'edit')}
+            >
               <Ionicons name="create-outline" size={16} color="#666" />
               <Text style={styles.actionButtonText}>Edit</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.deleteButton}>
+            <TouchableOpacity
+              style={styles.deleteButton}
+              onPress={() => handleJobAction(job.id, 'delete')}
+            >
               <Ionicons name="trash-outline" size={16} color="#F44336" />
               <Text style={[styles.actionButtonText, { color: '#F44336' }]}>Delete</Text>
             </TouchableOpacity>
           </View>
 
           <TouchableOpacity style={styles.viewApplicationsButton}>
-            <Text style={styles.viewApplicationsText}>View Applications ({job.applications})</Text>
+            <Text style={styles.viewApplicationsText}>View Applications ({job.applications || 0})</Text>
           </TouchableOpacity>
         </View>
       ))}
@@ -185,6 +398,46 @@ const EmployerJobs = () => {
           </View>
         </TouchableOpacity>
       </Modal>
+
+      {/* Job Post Form Modal */}
+      <JobPostForm
+        visible={showJobPostForm}
+        onClose={() => setShowJobPostForm(false)}
+        onSubmit={handleCreateJob}
+        loading={submitting}
+      />
+
+      {/* Job Details Modal */}
+      <JobDetailsModal
+        visible={showJobDetails}
+        onClose={() => {
+          setShowJobDetails(false);
+          setSelectedJob(null);
+        }}
+        job={selectedJob}
+        onEdit={(job) => {
+          setShowJobDetails(false);
+          setSelectedJob(job);
+          setShowJobEditForm(true);
+        }}
+        onDelete={(jobId) => {
+          setShowJobDetails(false);
+          setSelectedJob(null);
+          handleDeleteJob(jobId);
+        }}
+      />
+
+      {/* Job Edit Form Modal */}
+      <JobEditForm
+        visible={showJobEditForm}
+        onClose={() => {
+          setShowJobEditForm(false);
+          setSelectedJob(null);
+        }}
+        job={selectedJob}
+        onSubmit={handleEditJob}
+        loading={submitting}
+      />
     </ScrollView>
   );
 };
@@ -193,6 +446,17 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f5f5f5',
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#f5f5f5',
+  },
+  loadingText: {
+    marginTop: 16,
+    fontSize: 16,
+    color: '#666',
   },
   header: {
     backgroundColor: '#fff',

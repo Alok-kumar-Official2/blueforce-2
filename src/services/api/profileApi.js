@@ -1,6 +1,6 @@
 // Profile API Services
-import { getToken, removeToken } from '../../utils/secureStore';
 import { API_BASE_URL } from '../../config/api';
+import { getToken, removeToken } from '../../utils/secureStore';
 
 const API_BASE = API_BASE_URL;
 
@@ -151,6 +151,35 @@ export const updateProfileData = async (profileData) => {
       method: 'PUT',
       headers: await getAuthHeaders(),
       body: JSON.stringify(profileData),
+    });
+
+    // Check for 401 first before processing response
+    if (response.status === 401) {
+      await removeToken();
+      if (tokenExpirationHandler) {
+        tokenExpirationHandler();
+        return null;
+      }
+      throw new Error('Session expired');
+    }
+
+    const result = await handleApiResponse(response);
+    return result;
+  } catch (error) {
+    if (error.message === 'Session expired') {
+      return null;
+    }
+    throw error;
+  }
+};
+
+// Update personal info
+export const updatePersonalInfo = async (personalData) => {
+  try {
+    const response = await fetch(`${API_BASE}/jobseeker/profile/personal-info`, {
+      method: 'PUT',
+      headers: await getAuthHeaders(),
+      body: JSON.stringify(personalData),
     });
 
     // Check for 401 first before processing response

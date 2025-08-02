@@ -8,33 +8,104 @@ const API_BASE = API_BASE_URL;
 const apiRequest = async (endpoint, options = {}) => {
   const token = await getToken();
 
+  if (!token) {
+    throw new Error('No authentication token found. Please login again.');
+  }
+
   const response = await fetch(`${API_BASE}${endpoint}`, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': token ? `Bearer ${token}` : '',
+      'Authorization': `Bearer ${token}`,
       ...options.headers,
     },
   });
 
   if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.message || errorData.error || `HTTP ${response.status}: ${response.statusText}`);
+    let errorData;
+    try {
+      errorData = await response.json();
+    } catch (parseError) {
+      errorData = {};
+    }
+
+    // Create a more descriptive error message
+    const errorMessage = errorData.message ||
+                        errorData.error ||
+                        errorData.details ||
+                        `HTTP ${response.status}: ${response.statusText}`;
+
+    throw new Error(errorMessage);
   }
 
-  return response.json();
+  const responseData = await response.json();
+  return responseData;
 };
 
 // Apply for a job
-export const applyForJob = async (applicationData) => {
+export const applyForJob = async (jobId, coverLetter = '') => {
   try {
+    // Validate jobId
+    if (!jobId) {
+      throw new Error('Job ID is required');
+    }
+
+    // Ensure jobId is a string or number, not an object
+    let validJobId;
+    if (typeof jobId === 'object') {
+      validJobId = jobId.id || jobId._id || jobId.jobId;
+      if (!validJobId) {
+        console.error('Invalid job object:', jobId);
+        throw new Error('Invalid job ID format');
+      }
+    } else {
+      validJobId = jobId;
+    }
+
+    // Note: Resume is automatically handled by the backend using the user's authentication token
+    // The backend will fetch the user's resume from their profile based on the Bearer token
+    const payload = {
+      jobId: validJobId.toString(),
+      coverLetter: coverLetter || `Dear Hiring Manager,
+
+I am very interested in this position and believe my skills and experience make me a perfect fit for your team. I would love to discuss how I can contribute to your organization.
+
+Best regards`
+    };
+
     const response = await apiRequest('/jobseeker/applications', {
       method: 'POST',
-      body: JSON.stringify(applicationData),
+      body: JSON.stringify(payload),
     });
+
     return response;
   } catch (error) {
-    throw error;
+    console.error('Apply for job error:', error);
+
+    // Provide more specific error messages based on the actual error
+    const errorMessage = error.message || 'Unknown error occurred';
+
+    if (errorMessage.includes('401') || errorMessage.includes('Unauthorized')) {
+      throw new Error('Authentication failed. Please login again.');
+    } else if (errorMessage.includes('400') || errorMessage.includes('Bad Request')) {
+      throw new Error('Invalid application data. Please check your information and try again.');
+    } else if (errorMessage.includes('409') || errorMessage.includes('Conflict')) {
+      throw new Error('You have already applied for this job.');
+    } else if (errorMessage.includes('404') || errorMessage.includes('Not Found')) {
+      throw new Error('Job not found. It may have been removed or expired.');
+    } else if (errorMessage.includes('500') || errorMessage.includes('Internal Server Error')) {
+      throw new Error('Server error. Please try again later.');
+    } else if (errorMessage.includes('Network')) {
+      throw new Error('Network error. Please check your connection and try again.');
+    }
+
+    // If it's already a user-friendly message, pass it through
+    if (errorMessage.includes('Job ID') || errorMessage.includes('Invalid')) {
+      throw new Error(errorMessage);
+    }
+
+    // Default error message
+    throw new Error('Failed to submit application. Please try again.');
   }
 };
 
@@ -59,8 +130,10 @@ export const getAppliedJobs = async (params = {}) => {
     });
 
     const response = await apiRequest(`/jobseeker/applications?${queryParams}`);
+
     return response;
   } catch (error) {
+    console.error('Get applied jobs error:', error);
     throw error;
   }
 };
@@ -88,14 +161,29 @@ export const updateApplication = async (applicationId, updateData) => {
   }
 };
 
-// Cancel/withdraw application (if needed for future features)
+// Cancel/withdraw application
 export const withdrawApplication = async (applicationId) => {
   try {
+    console.log('Withdrawing application:', applicationId);
+
     const response = await apiRequest(`/jobseeker/applications/${applicationId}`, {
       method: 'DELETE',
     });
+
+    console.log('Application withdrawn successfully:', response);
     return response;
   } catch (error) {
+    console.error('Withdraw application error:', error);
+
+    // Provide more specific error messages
+    if (error.message.includes('401')) {
+      throw new Error('Authentication failed. Please login again.');
+    } else if (error.message.includes('404')) {
+      throw new Error('Application not found or already withdrawn.');
+    } else if (error.message.includes('500')) {
+      throw new Error('Server error. Please try again later.');
+    }
+
     throw error;
   }
 };

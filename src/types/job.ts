@@ -1,24 +1,32 @@
-// Job related types
+// Job related types - Updated to match new API structure
 export interface Job {
-  id: number;
+  id: string;
   title: string;
   description: string;
-  requirements?: string;
-  benefits?: string;
-  salary?: number;
-  salary_range?: {
-    min: number;
-    max: number;
-    currency: string;
-  };
-  organisation: Organization;
-  location: Location;
-  employment_type: EmploymentType;
-  category?: JobCategory;
-  status: 'active' | 'inactive' | 'draft' | 'expired';
+  published_at: string;
+  expires_at: string;
   created_at: string;
   updated_at: string;
-  expires_at?: string;
+  company: Company;
+  location: Location;
+  employment_type: EmploymentType;
+  salary: Salary;
+  job_details: JobDetails;
+  requirements: Requirements;
+  contact_preferences: ContactPreferences;
+  department: Department;
+  education_requirement?: any;
+}
+
+export interface Company {
+  id: string;
+  name: string;
+  logo_url?: string;
+  industry_code: string;
+  website?: string;
+  description?: string;
+  size: number;
+  is_agency: boolean;
 }
 
 export interface Organization {
@@ -33,20 +41,65 @@ export interface Organization {
 }
 
 export interface Location {
-  id?: number;
+  id: number;
   city: string;
-  region: string;
-  country?: string;
-  coordinates?: {
-    latitude: number;
-    longitude: number;
-  };
+  state?: string;
+  country: string;
+  region?: string;
+  latitude: number;
+  longitude: number;
 }
 
 export interface EmploymentType {
-  id: number;
+  code: string;
   label: string;
-  value: 'full_time' | 'part_time' | 'contract' | 'freelance' | 'internship';
+}
+
+export interface Salary {
+  min: number;
+  max: number;
+  currency: string;
+  type: number;
+  detail?: string;
+  incentive?: number;
+  earning_potential?: number;
+}
+
+export interface JobDetails {
+  work_mode: string;
+  work_shift: string;
+  experience_required: string;
+  experience_level: string;
+  openings: number;
+  gender_preference?: string;
+  work_days?: string;
+  work_hours?: string;
+  job_highlights?: string;
+  application_mode?: string;
+  is_part_time: boolean;
+  is_flexible: boolean;
+  has_incentives: boolean;
+  location_type?: string;
+  category: string;
+  sub_category?: string;
+  english_requirement?: string;
+  type: string;
+}
+
+export interface Requirements {
+  min_experience: number;
+  max_experience: number;
+  deposit_required?: number;
+}
+
+export interface ContactPreferences {
+  call_allowed: boolean;
+  whatsapp_allowed: boolean;
+}
+
+export interface Department {
+  id: number;
+  name: string;
 }
 
 export interface JobCategory {

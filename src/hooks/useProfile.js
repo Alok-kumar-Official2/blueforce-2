@@ -71,19 +71,58 @@ export const useProfile = () => {
 
   // Transform API response to match UI structure
   const transformApiResponse = (apiData) => {
-    const user = apiData.user || {};
-    const personalInfo = user.personalInfo || {}; // Fixed: get personalInfo from user object
+    // Handle the new comprehensive API structure
+    const userInfo = apiData.user || {};
+    const personalInfo = userInfo.personalInfo || {};
 
     const transformed = {
-      id: apiData.user_id_fk || user.id,
-      name: user.name || 'Unknown User',
-      email: user.email || '',
-      phone: user.phone || '',
-      role: 'jobseeker', // Based on your API structure
+      id: apiData.user_id_fk || userInfo.id,
+      name: userInfo.name || 'User',
+      email: userInfo.email || '',
+      phone: userInfo.phone || '',
+      role: 'jobseeker',
       location: formatLocation(personalInfo.currentLocation) || 'Not specified',
-      title: apiData.headline || 'Professional',
-      avatar: (user.name || 'U').charAt(0).toUpperCase(),
+      title: apiData.headline || personalInfo.currentRole || 'Professional',
+      avatar: (userInfo.name || 'U').charAt(0).toUpperCase(),
       bio: apiData.bio || '',
+
+      // Profile fields for EditProfileModal (matching your new API payload structure)
+      profile: {
+        headline: apiData.headline || '',
+        bio: apiData.bio || '',
+        years_of_experience: apiData.years_of_experience || 0,
+        current_monthly_salary: apiData.current_monthly_salary || null,
+        expected_monthly_salary: apiData.max_expected_salary || null,
+        is_available_for_work: apiData.öpen_to_work ?? true,
+        notice_period_days: parseInt(apiData.notice_period?.replace(/\D/g, '')) || 30,
+        city: personalInfo.currentLocation?.city || '',
+        state: personalInfo.currentLocation?.state || '',
+      },
+
+      // Direct access fields for backward compatibility and components
+      headline: apiData.headline || '',
+      currentRole: personalInfo.currentRole || '',
+      years_of_experience: apiData.years_of_experience || 0,
+      highest_education_level: apiData.highest_education_level || '',
+      current_monthly_salary: apiData.current_monthly_salary || null,
+      max_expected_salary: apiData.max_expected_salary || null,
+      expected_monthly_salary: apiData.max_expected_salary || null,
+      is_available_for_work: apiData.öpen_to_work ?? true,
+      notice_period: apiData.notice_period || '30 days',
+      notice_period_days: parseInt(apiData.notice_period?.replace(/\D/g, '')) || 30,
+      city: personalInfo.currentLocation?.city || '',
+      state: personalInfo.currentLocation?.state || '',
+      is_active: apiData.is_active ?? true,
+      is_currently_pursuing_education: apiData.is_currently_pursuing_education ?? false,
+
+      // Personal info fields for PersonalDetailsModal
+      gender: personalInfo.gender || '',
+      dateOfBirth: personalInfo.dateOfBirth || '',
+      alternateEmail: personalInfo.alternateEmail || '',
+      alternatePhone: personalInfo.alternatePhone || '',
+      languagesKnown: personalInfo.languagesKnown || [],
+      currentLocation: personalInfo.currentLocation || null,
+      permanentAddress: personalInfo.permanentAddress || null,
       skills: Array.isArray(apiData.skills) ? apiData.skills.map(skill => ({
         id: skill.id,
         name: skill.name,
@@ -122,27 +161,27 @@ export const useProfile = () => {
       personalInfo: {
         currentRole: personalInfo.currentRole || '',
         languagesKnown: personalInfo.languagesKnown || [],
-        rating: personalInfo.rating,
+        rating: personalInfo.rating || 0,
         jobsApplied: personalInfo.jobsApplied || [],
         currentLocation: personalInfo.currentLocation,
         permanentAddress: personalInfo.permanentAddress || {
-          addressLine1: apiData.addressLine1 || '',
-          addressLine2: apiData.addressLine2 || '',
-          city: apiData.city || '',
-          state: apiData.state || '',
-          postalCode: apiData.postalCode || '',
-          countryCode: apiData.countryCode || 'IN'
+          addressLine1: '',
+          addressLine2: '',
+          city: '',
+          state: '',
+          postalCode: '',
+          countryCode: 'IN'
         },
-        gender: apiData.gender || personalInfo.gender || '',
-        dateOfBirth: apiData.dateOfBirth || personalInfo.dateOfBirth || '',
-        alternateEmail: apiData.alternateEmail || personalInfo.alternateEmail || '',
-        alternatePhone: apiData.alternatePhone || personalInfo.alternatePhone || ''
+        gender: personalInfo.gender || '',
+        dateOfBirth: personalInfo.dateOfBirth || '',
+        alternateEmail: personalInfo.alternateEmail || '',
+        alternatePhone: personalInfo.alternatePhone || ''
       },
       verifications: {
-        email: user.email ? true : false,
-        phone: user.phone ? true : false,
-        pan: false, // Not in API response
-        aadhaar: false // Not in API response
+        email: userInfo.email ? true : false,
+        phone: userInfo.phone ? true : false,
+        pan: apiData.pan_verified || apiData.is_pan_verified || false,
+        aadhaar: apiData.aadhar_verified || apiData.is_aadhar_verified || false
       },
       stats: {
         profileCompletion: calculateProfileCompletion(apiData),
@@ -150,29 +189,23 @@ export const useProfile = () => {
         interviews: 0, // Not in API response
         profileViews: 0 // Not in API response
       },
-      preferences: apiData.preferences || {
-        jobAlerts: true,
-        profileVisibility: 'public',
-        contactPreference: 'email'
-      },
-      // Additional fields from API
-      headline: apiData.headline,
-      isCurrentlyPursuingEducation: apiData.is_currently_pursuing_education,
-      highestEducationLevel: apiData.highest_education_level,
-      yearsOfExperience: apiData.years_of_experience,
-      currentMonthlySalary: apiData.current_monthly_salary,
-      maxExpectedSalary: apiData.max_expected_salary,
-      currentLocationId: apiData.location_id_fk,
-      profilePhotoUrl: apiData.profile_photo_url,
-      resumeUrl: apiData.resumeUrl,
-      resumeId: apiData.resumeId, // Add resume ID from API
+      // Additional fields from the comprehensive API response
+      isVerified: apiData.is_verified || false,
+      profilePhotoUrl: apiData.profile_photo_url || null,
+      resumeUrl: apiData.resumeUrl || null,
+      panUrl: apiData.pan_url || null,
+      aadharUrl: apiData.aadhar_url || null,
+      skills: apiData.skills || [],
+      education: apiData.education || [],
+      workExperience: apiData.workExperience || [],
+      certificates: apiData.certificates || [],
       preferences: apiData.preferences || {},
-      lastActive: new Date().toISOString(),
-      joinedDate: apiData.created_at || new Date().toISOString()
+      createdAt: apiData.created_at,
+      updatedAt: apiData.updated_at
     };
 
     // console.log('Final transformed data - headline:', transformed.headline);
-    // console.log('Final transformed data - currentRole:', transformed.personalInfo?.currentRole);
+    // console.log('Final transformed data - currentRole:', transformed.currentRole);
     // console.log('Final transformed data - title:', transformed.title);
     return transformed;
   };

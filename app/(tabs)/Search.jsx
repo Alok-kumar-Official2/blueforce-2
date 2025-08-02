@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
+
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
 import JobCard from '../../src/components/job/JobCard';
 import JobDetailsModal from '../../src/components/job/JobDetailsModal';
 import FilterModal from '../../src/components/search/FilterModal';
 import JobResultsHeader from '../../src/components/search/JobResultsHeader';
 import SearchBarSection from '../../src/components/search/SearchBarSection';
-import { filterJobs, getAllJobs, searchJobs } from '../../src/services/job/JobService';
+
+import { filterJobsAdvanced, getAllJobs, searchJobs, searchJobsByLocation } from '../../src/services/job/JobService';
 
 export default function SearchScreen() {
   const [jobTitle, setJobTitle] = useState('');
@@ -19,51 +21,126 @@ export default function SearchScreen() {
   const [activeFilters, setActiveFilters] = useState({});
   const [sortBy, setSortBy] = useState('relevance');
   const [refreshing, setRefreshing] = useState(false);
+  const [searchTimeout, setSearchTimeout] = useState(null);
+  const [hasSearched, setHasSearched] = useState(false);
 
-  const fetchJobs = async () => {
+  const fetchJobs = useCallback(async (forceRefresh = false) => {
+    // Prevent multiple simultaneous calls
+    if (loading && !forceRefresh) {
+      return;
+    }
+
     try {
       setLoading(true);
-      // If no search terms, get all jobs like the Home screen
-      const results = jobTitle || location 
-        ? await searchJobs(jobTitle, location)
-        : await getAllJobs(1); // Use getAllJobs when no search terms
-      setJobs(results);
+      let results = [];
+
+      // Validate search terms before making API calls
+      const trimmedTitle = jobTitle?.trim();
+      const trimmedLocation = location?.trim();
+
+      // Determine which API to use based on search criteria with validation
+      if (trimmedTitle && trimmedLocation) {
+        // Both title and location - use search API
+        if (trimmedLocation.length >= 2) {
+          results = await searchJobs(trimmedTitle, trimmedLocation);
+        } else {
+          // Location too short, just search by title
+          results = await searchJobs(trimmedTitle, '');
+        }
+      } else if (trimmedLocation && !trimmedTitle) {
+        // Only location - validate minimum length for location search API
+        if (trimmedLocation.length >= 2) {
+          results = await searchJobsByLocation(trimmedLocation);
+        } else {
+          // Location too short, get all jobs instead
+          results = await getAllJobs(1);
+        }
+      } else if (trimmedTitle && !trimmedLocation) {
+        // Only title - use search API with empty location
+        results = await searchJobs(trimmedTitle, '');
+      } else {
+        // No search terms - get all jobs
+        results = await getAllJobs(1);
+      }
+
+      setJobs(results || []);
     } catch (error) {
       console.error('Error fetching jobs:', error);
+
+      // Handle specific error cases
+      if (error.response?.status === 400) {
+        // Bad request - likely validation error, show empty results
+        setJobs([]);
+      } else {
+        // Other errors - try fallback to all jobs
+        try {
+          const fallbackResults = await getAllJobs(1);
+          setJobs(fallbackResults || []);
+        } catch (fallbackError) {
+          console.error('Fallback error:', fallbackError);
+          setJobs([]);
+        }
+      }
     } finally {
       setLoading(false);
     }
-  };
+  }, [jobTitle, location, loading]);
 
   const applyFilterHandler = async (selectedFilters) => {
     try {
       setLoading(true);
       setActiveFilters(selectedFilters);
 
-      // Transform filters to match API expectations
-      const transformedFilters = {
-        posted_after: selectedFilters.datePosted || '',
-        work_type: Array.isArray(selectedFilters.jobType)
-          ? selectedFilters.jobType.join(',')
-          : selectedFilters.jobType || '',
-        work_mode: Array.isArray(selectedFilters.workMode)
-          ? selectedFilters.workMode.join(',')
-          : selectedFilters.workMode || '',
-        industry: Array.isArray(selectedFilters.industry)
-          ? selectedFilters.industry.join(',')
-          : selectedFilters.industry || '',
-        pay_min: selectedFilters.salary || '',
-        pay_max: '', // We only have minimum salary in our filter
-        department: Array.isArray(selectedFilters.experienceLevel)
-          ? selectedFilters.experienceLevel.join(',')
-          : selectedFilters.experienceLevel || '',
-        work_shift: '', // Not used in our current filters
+      console.log('Applying filters:', selectedFilters);
+
+      // Helper function to convert array to comma-separated string
+      const arrayToString = (arr) => {
+        if (Array.isArray(arr) && arr.length > 0) {
+          return arr.join(',');
+        }
+        return '';
       };
 
-      const results = await filterJobs(transformedFilters);
+      // Transform filters to match the new advanced API
+      const advancedFilters = {
+        title: jobTitle || '',
+        location: location || '',
+        work_mode: arrayToString(selectedFilters.workMode),
+        employment_type: arrayToString(selectedFilters.jobType),
+        experience_level: arrayToString(selectedFilters.experienceLevel),
+        min_salary: selectedFilters.minSalary || '',
+        max_salary: selectedFilters.maxSalary || '',
+        category: arrayToString(selectedFilters.category),
+        gender: selectedFilters.gender || '',
+        is_part_time: selectedFilters.isPartTime || false,
+        is_flexible: selectedFilters.isFlexible || false,
+        has_incentives: selectedFilters.hasIncentives || false,
+        page: 1,
+        limit: 20,
+      };
+
+      console.log('=== FILTER APPLICATION START ===');
+      console.log('Advanced filters for API:', advancedFilters);
+
+      // Use advanced filtering API
+      const results = await filterJobsAdvanced(advancedFilters);
+      console.log('Filter results received:', results?.length || 0, 'jobs found');
+      console.log('Filter results sample:', results?.slice(0, 2));
+      console.log('=== FILTER APPLICATION END ===');
+
       setJobs(results);
     } catch (error) {
-      // Handle error silently or show user-friendly message
+      console.error('Filter error:', error);
+      // Fallback to basic search if advanced filtering fails
+      try {
+        const fallbackResults = jobTitle || location
+          ? await searchJobs(jobTitle, location)
+          : await getAllJobs(1);
+        setJobs(fallbackResults);
+      } catch (fallbackError) {
+        console.error('Fallback search error:', fallbackError);
+        setJobs([]);
+      }
     } finally {
       setLoading(false);
       setFiltersVisible(false);
@@ -71,13 +148,48 @@ export default function SearchScreen() {
   };
 
   useEffect(() => {
-    fetchJobs(); // Always fetch jobs on mount
+    fetchJobs(true); // Always fetch jobs on mount with force refresh
   }, []);
 
+
+
+  // Debounced search effect
   useEffect(() => {
-    // Fetch jobs when search terms change
-    fetchJobs();
-  }, [jobTitle, location]);
+    // Clear existing timeout
+    if (searchTimeout) {
+      clearTimeout(searchTimeout);
+      setSearchTimeout(null);
+    }
+
+    const trimmedTitle = jobTitle?.trim();
+    const trimmedLocation = location?.trim();
+
+    // If both fields are empty and we've searched before, reset to all jobs
+    if (!trimmedTitle && !trimmedLocation && hasSearched) {
+      setHasSearched(false);
+      fetchJobs();
+      return;
+    }
+
+    // Don't search if both fields are empty and we haven't searched yet
+    if (!trimmedTitle && !trimmedLocation) {
+      return;
+    }
+
+    // Debounce the search to avoid too many API calls
+    const timeoutId = setTimeout(() => {
+      setHasSearched(true);
+      fetchJobs();
+    }, 800); // Increased to 800ms for better debouncing
+
+    setSearchTimeout(timeoutId);
+
+    return () => {
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
+    };
+  }, [jobTitle, location]); // Removed fetchJobs and loading from dependencies
 
   const handleJobPress = (job) => {
     setSelectedJob(job);
@@ -89,21 +201,29 @@ export default function SearchScreen() {
     setSelectedJob(null);
   };
 
-  const handleApplyJob = (job) => {
-    console.log('Applying for job:', job.title);
-    // Here you would typically call an API to submit the application
-  };
+
 
   const handleSearch = () => {
     setSearchCollapsed(true);
-    fetchJobs();
+    setHasSearched(true);
+    // Clear any pending timeout
+    if (searchTimeout) {
+      clearTimeout(searchTimeout);
+      setSearchTimeout(null);
+    }
+    fetchJobs(true); // Force immediate search
   };
 
   const getActiveFiltersCount = () => {
     let count = 0;
     Object.entries(activeFilters).forEach(([, value]) => {
-      if (Array.isArray(value) && value.length > 0) count++;
-      else if (typeof value === 'string' && value !== '') count++;
+      if (Array.isArray(value) && value.length > 0) {
+        count++;
+      } else if (typeof value === 'string' && value !== '') {
+        count++;
+      } else if (typeof value === 'boolean' && value === true) {
+        count++;
+      }
     });
     return count;
   };
@@ -118,6 +238,8 @@ export default function SearchScreen() {
     fetchJobs();
   };
 
+
+
   const handleRefresh = async () => {
     setRefreshing(true);
     try {
@@ -126,15 +248,24 @@ export default function SearchScreen() {
       setJobTitle('');
       setLocation('');
       setSearchCollapsed(false);
+      setHasSearched(false);
+
+      // Clear any pending timeout
+      if (searchTimeout) {
+        clearTimeout(searchTimeout);
+        setSearchTimeout(null);
+      }
 
       // Fetch fresh jobs
-      await fetchJobs();
+      await fetchJobs(true);
     } catch (error) {
       console.error('Error refreshing:', error);
     } finally {
       setRefreshing(false);
     }
   };
+
+
 
 
 
@@ -170,7 +301,12 @@ export default function SearchScreen() {
         <FlatList
           data={jobs}
           keyExtractor={(item, index) => item.id?.toString() ?? index.toString()}
-          renderItem={({ item }) => <JobCard job={item} onJobPress={handleJobPress} />}
+          renderItem={({ item }) => (
+            <JobCard
+              job={item}
+              onJobPress={handleJobPress}
+            />
+          )}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
@@ -188,6 +324,7 @@ export default function SearchScreen() {
         visible={filtersVisible}
         onClose={() => setFiltersVisible(false)}
         onApply={applyFilterHandler}
+        initialFilters={activeFilters}
       />
 
       {/* Job Details Modal */}
@@ -195,8 +332,9 @@ export default function SearchScreen() {
         visible={showJobDetails}
         job={selectedJob}
         onClose={handleCloseJobDetails}
-        onApply={handleApplyJob}
       />
+
+
     </View>
   );
 }

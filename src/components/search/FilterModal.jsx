@@ -1,5 +1,5 @@
 import { MaterialIcons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
     Modal,
     SafeAreaView,
@@ -24,6 +24,23 @@ const FilterOption = ({ title, options, selectedValues, onSelect, multiSelect = 
     }
   };
 
+  // Check if any option is selected for this filter
+  const hasSelection = multiSelect
+    ? selectedValues && selectedValues.length > 0
+    : selectedValues && selectedValues !== '';
+
+  // Get selected option label for display
+  const getSelectedLabel = () => {
+    if (multiSelect) {
+      return selectedValues && selectedValues.length > 0
+        ? `${selectedValues.length} selected`
+        : '';
+    } else {
+      const selectedOption = options.find(opt => opt.value === selectedValues);
+      return selectedOption ? selectedOption.label : '';
+    }
+  };
+
   return (
     <View style={styles.filterSection}>
       <TouchableOpacity
@@ -31,12 +48,26 @@ const FilterOption = ({ title, options, selectedValues, onSelect, multiSelect = 
         onPress={() => setExpanded(!expanded)}
         activeOpacity={0.7}
       >
-        <Text style={styles.filterTitle}>{title}</Text>
-        <MaterialIcons
-          name={expanded ? "keyboard-arrow-up" : "keyboard-arrow-down"}
-          size={24}
-          color="#666"
-        />
+        <View style={styles.filterTitleContainer}>
+          <Text style={styles.filterTitle}>{title}</Text>
+          {hasSelection && (
+            <Text style={styles.selectedIndicator}>{getSelectedLabel()}</Text>
+          )}
+        </View>
+        <View style={styles.filterHeaderRight}>
+          {hasSelection && (
+            <View style={styles.selectedBadge}>
+              <Text style={styles.selectedBadgeText}>
+                {multiSelect ? selectedValues.length : '1'}
+              </Text>
+            </View>
+          )}
+          <MaterialIcons
+            name={expanded ? "keyboard-arrow-up" : "keyboard-arrow-down"}
+            size={24}
+            color="#666"
+          />
+        </View>
       </TouchableOpacity>
 
       {expanded && (
@@ -68,16 +99,50 @@ const FilterOption = ({ title, options, selectedValues, onSelect, multiSelect = 
   );
 };
 
-export default function FilterModal({ visible, onClose, onApply }) {
+const ToggleFilter = ({ title, value, onToggle }) => {
+  return (
+    <View style={styles.filterSection}>
+      <TouchableOpacity
+        style={styles.toggleHeader}
+        onPress={() => onToggle(!value)}
+        activeOpacity={0.7}
+      >
+        <Text style={styles.filterTitle}>{title}</Text>
+        <View style={[styles.toggle, value && styles.toggleActive]}>
+          <View style={[styles.toggleThumb, value && styles.toggleThumbActive]} />
+        </View>
+      </TouchableOpacity>
+    </View>
+  );
+};
+
+export default function FilterModal({ visible, onClose, onApply, initialFilters = {} }) {
   const [filters, setFilters] = useState({
     datePosted: '',
-    experienceLevel: [],
-    jobType: [],
-    workMode: [],
-    salary: '',
+    experienceLevel: [], // Changed to array for multiple selection
+    jobType: [], // Changed to array for multiple selection
+    workMode: [], // Changed to array for multiple selection
+    minSalary: '',
+    maxSalary: '',
+    category: [], // Changed to array for multiple selection
+    gender: '',
+    isPartTime: false,
+    isFlexible: false,
+    hasIncentives: false,
+    // Legacy filters for backward compatibility
     industry: [],
     companySize: '',
   });
+
+  // Update filters when modal opens with current active filters
+  useEffect(() => {
+    if (visible && initialFilters) {
+      setFilters(prevFilters => ({
+        ...prevFilters,
+        ...initialFilters
+      }));
+    }
+  }, [visible, initialFilters]);
 
   const filterOptions = {
     datePosted: [
@@ -87,11 +152,9 @@ export default function FilterModal({ visible, onClose, onApply }) {
       { label: 'Any time', value: '' },
     ],
     experienceLevel: [
-      { label: 'Internship', value: 'internship' },
-      { label: 'Entry level', value: 'entry' },
-      { label: 'Associate', value: 'associate' },
-      { label: 'Mid-senior level', value: 'mid' },
-      { label: 'Director', value: 'director' },
+      { label: 'Entry Level', value: 'entry' },
+      { label: 'Mid Level', value: 'mid' },
+      { label: 'Senior Level', value: 'senior' },
       { label: 'Executive', value: 'executive' },
     ],
     jobType: [
@@ -99,24 +162,49 @@ export default function FilterModal({ visible, onClose, onApply }) {
       { label: 'Part-time', value: 'part-time' },
       { label: 'Contract', value: 'contract' },
       { label: 'Temporary', value: 'temporary' },
-      { label: 'Volunteer', value: 'volunteer' },
       { label: 'Internship', value: 'internship' },
     ],
     workMode: [
-      { label: 'On-site', value: 'onsite' },
+      { label: 'Office', value: 'office' },
       { label: 'Remote', value: 'remote' },
       { label: 'Hybrid', value: 'hybrid' },
     ],
-    salary: [
-      { label: '$40,000+', value: '40000' },
-      { label: '$60,000+', value: '60000' },
-      { label: '$80,000+', value: '80000' },
-      { label: '$100,000+', value: '100000' },
-      { label: '$120,000+', value: '120000' },
-      { label: '$140,000+', value: '140000' },
-      { label: '$160,000+', value: '160000' },
-      { label: '$180,000+', value: '180000' },
-      { label: '$200,000+', value: '200000' },
+    minSalary: [
+      { label: '₹20,000+', value: '20000' },
+      { label: '₹30,000+', value: '30000' },
+      { label: '₹40,000+', value: '40000' },
+      { label: '₹50,000+', value: '50000' },
+      { label: '₹75,000+', value: '75000' },
+      { label: '₹1,00,000+', value: '100000' },
+      { label: '₹1,50,000+', value: '150000' },
+      { label: '₹2,00,000+', value: '200000' },
+    ],
+    maxSalary: [
+      { label: '₹50,000', value: '50000' },
+      { label: '₹75,000', value: '75000' },
+      { label: '₹1,00,000', value: '100000' },
+      { label: '₹1,50,000', value: '150000' },
+      { label: '₹2,00,000', value: '200000' },
+      { label: '₹3,00,000', value: '300000' },
+      { label: '₹5,00,000', value: '500000' },
+      { label: '₹10,00,000+', value: '1000000' },
+    ],
+    category: [
+      { label: 'Construction', value: 'construction' },
+      { label: 'Technology', value: 'technology' },
+      { label: 'Healthcare', value: 'healthcare' },
+      { label: 'Finance', value: 'finance' },
+      { label: 'Education', value: 'education' },
+      { label: 'Manufacturing', value: 'manufacturing' },
+      { label: 'Retail', value: 'retail' },
+      { label: 'Hospitality', value: 'hospitality' },
+      { label: 'Transportation', value: 'transportation' },
+      { label: 'Agriculture', value: 'agriculture' },
+    ],
+    gender: [
+      { label: 'Any', value: 'any' },
+      { label: 'Male', value: 'male' },
+      { label: 'Female', value: 'female' },
     ],
     industry: [
       { label: 'Technology', value: 'technology' },
@@ -152,7 +240,14 @@ export default function FilterModal({ visible, onClose, onApply }) {
       experienceLevel: [],
       jobType: [],
       workMode: [],
-      salary: '',
+      minSalary: '',
+      maxSalary: '',
+      category: [],
+      gender: '',
+      isPartTime: false,
+      isFlexible: false,
+      hasIncentives: false,
+      // Legacy filters
       industry: [],
       companySize: '',
     };
@@ -193,56 +288,82 @@ export default function FilterModal({ visible, onClose, onApply }) {
         {/* Filters */}
         <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
           <FilterOption
-            title="Date posted"
+            title="Experience Level"
+            options={filterOptions.experienceLevel}
+            selectedValues={filters.experienceLevel}
+            onSelect={(value) => updateFilter('experienceLevel', value)}
+            multiSelect={true}
+          />
+
+          <FilterOption
+            title="Employment Type"
+            options={filterOptions.jobType}
+            selectedValues={filters.jobType}
+            onSelect={(value) => updateFilter('jobType', value)}
+            multiSelect={true}
+          />
+
+          <FilterOption
+            title="Work Mode"
+            options={filterOptions.workMode}
+            selectedValues={filters.workMode}
+            onSelect={(value) => updateFilter('workMode', value)}
+            multiSelect={true}
+          />
+
+          <FilterOption
+            title="Category"
+            options={filterOptions.category}
+            selectedValues={filters.category}
+            onSelect={(value) => updateFilter('category', value)}
+            multiSelect={true}
+          />
+
+          <FilterOption
+            title="Minimum Salary"
+            options={filterOptions.minSalary}
+            selectedValues={filters.minSalary}
+            onSelect={(value) => updateFilter('minSalary', value)}
+          />
+
+          <FilterOption
+            title="Maximum Salary"
+            options={filterOptions.maxSalary}
+            selectedValues={filters.maxSalary}
+            onSelect={(value) => updateFilter('maxSalary', value)}
+          />
+
+          <FilterOption
+            title="Gender Preference"
+            options={filterOptions.gender}
+            selectedValues={filters.gender}
+            onSelect={(value) => updateFilter('gender', value)}
+          />
+
+          <FilterOption
+            title="Date Posted"
             options={filterOptions.datePosted}
             selectedValues={filters.datePosted}
             onSelect={(value) => updateFilter('datePosted', value)}
           />
 
-          <FilterOption
-            title="Experience level"
-            options={filterOptions.experienceLevel}
-            selectedValues={filters.experienceLevel}
-            onSelect={(value) => updateFilter('experienceLevel', value)}
-            multiSelect
+          {/* Boolean Toggles */}
+          <ToggleFilter
+            title="Part-time Available"
+            value={filters.isPartTime}
+            onToggle={(value) => updateFilter('isPartTime', value)}
           />
 
-          <FilterOption
-            title="Job type"
-            options={filterOptions.jobType}
-            selectedValues={filters.jobType}
-            onSelect={(value) => updateFilter('jobType', value)}
-            multiSelect
+          <ToggleFilter
+            title="Flexible Schedule"
+            value={filters.isFlexible}
+            onToggle={(value) => updateFilter('isFlexible', value)}
           />
 
-          <FilterOption
-            title="On-site/remote"
-            options={filterOptions.workMode}
-            selectedValues={filters.workMode}
-            onSelect={(value) => updateFilter('workMode', value)}
-            multiSelect
-          />
-
-          <FilterOption
-            title="Salary"
-            options={filterOptions.salary}
-            selectedValues={filters.salary}
-            onSelect={(value) => updateFilter('salary', value)}
-          />
-
-          <FilterOption
-            title="Industry"
-            options={filterOptions.industry}
-            selectedValues={filters.industry}
-            onSelect={(value) => updateFilter('industry', value)}
-            multiSelect
-          />
-
-          <FilterOption
-            title="Company size"
-            options={filterOptions.companySize}
-            selectedValues={filters.companySize}
-            onSelect={(value) => updateFilter('companySize', value)}
+          <ToggleFilter
+            title="Has Incentives"
+            value={filters.hasIncentives}
+            onToggle={(value) => updateFilter('hasIncentives', value)}
           />
         </ScrollView>
 
@@ -305,10 +426,37 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
+  filterTitleContainer: {
+    flex: 1,
+  },
   filterTitle: {
     fontSize: 16,
     fontWeight: '600',
     color: '#000',
+  },
+  selectedIndicator: {
+    fontSize: 12,
+    color: '#0A66C2',
+    marginTop: 2,
+    fontWeight: '500',
+  },
+  filterHeaderRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  selectedBadge: {
+    backgroundColor: '#0A66C2',
+    borderRadius: 10,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    minWidth: 20,
+    alignItems: 'center',
+  },
+  selectedBadgeText: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: '600',
   },
   optionsContainer: {
     marginTop: 12,
@@ -354,5 +502,35 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     fontWeight: '600',
+  },
+  toggleHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  toggle: {
+    width: 50,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#E0E0E0',
+    padding: 2,
+    justifyContent: 'center',
+  },
+  toggleActive: {
+    backgroundColor: '#0A66C2',
+  },
+  toggleThumb: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#fff',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  toggleThumbActive: {
+    transform: [{ translateX: 22 }],
   },
 });

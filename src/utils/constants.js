@@ -9,6 +9,7 @@ export const APP_CONFIG = {
 
 export const STORAGE_KEYS = {
   AUTH_TOKEN: 'auth_token',
+  USER_TYPE: 'user_type',
   USER_PROFILE: 'user_profile',
   USER_PREFERENCES: 'user_preferences',
   SEARCH_HISTORY: 'search_history',

@@ -39,6 +39,17 @@ export const endpoints = {
     list: `${API_BASE}/organizations`,
     details: (id) => `${API_BASE}/organizations/${id}`,
   },
+
+  // Employer endpoints
+  employer: {
+    jobs: {
+      create: `${API_BASE}/employer/jobs`,
+      list: `${API_BASE}/employer/jobs`,
+      details: (id) => `${API_BASE}/employer/jobs/${id}`,
+      update: (id) => `${API_BASE}/employer/jobs/${id}`,
+      delete: (id) => `${API_BASE}/employer/jobs/${id}`,
+    },
+  },
 };
 
 export default endpoints;

@@ -1,21 +1,23 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect } from '@react-navigation/native';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
-  Dimensions,
-  FlatList, // Add this
-  Platform, // Add this
-  SafeAreaView, // Add this
-  StatusBar, // Add this
-  StyleSheet,
-  Text, // Add this
-  TouchableOpacity,
-  View
+    ActivityIndicator,
+    Dimensions,
+    FlatList, // Add this
+    Platform, // Add this
+    SafeAreaView, // Add this
+    StatusBar, // Add this
+    StyleSheet,
+    Text, // Add this
+    TouchableOpacity,
+    View
 } from 'react-native';
 import Toast from 'react-native-toast-message';
 import JobCard from '../../src/components/job/JobCard';
 import JobDetailsModal from '../../src/components/job/JobDetailsModal';
+import { useJobApplication } from '../../src/contexts/JobApplicationContext';
 import { useProfile } from '../../src/hooks/useProfile';
 import { getAllJobs } from '../../src/services/job/JobService';
 
@@ -47,13 +49,18 @@ export default function HomeScreen() {
   const router = useRouter();
 
 
+// Use global job application context
 const {
   appliedJobs,
-  loading: appliedJobsLoading,
-  submitJobApplication,
   refreshAppliedJobs,
+  withdrawApplication,
+  isJobApplied
+} = useJobApplication();
+
+// Keep the original hook for additional functionality
+const {
+  loading: appliedJobsLoading,
   loadMoreAppliedJobs,
-  isJobApplied,
   hasMore: hasMoreApplied
 } = useAppliedJobs();
 
@@ -70,19 +77,42 @@ const {
 
       setLoading(true);
       const nextPage = reset ? 1 : page;
+
       const data = await getAllJobs(nextPage);
 
-      if (data.length === 0) {
+      if (!data || data.length === 0) {
         setHasMore(false);
+        if (reset) {
+          setJobs([]);
+        }
       } else {
-        setJobs((prev) => (reset ? data : [...prev, ...data]));
-        setPage((prev) => prev + 1);
+        // Only update page if we successfully got data
+        if (reset) {
+          setJobs(data);
+          setPage(2); // Next page will be 2
+        } else {
+          setJobs((prev) => [...prev, ...data]);
+          setPage((prev) => prev + 1);
+        }
+
+        // If we got less than 10 jobs, assume no more pages
+        if (data.length < 10) {
+          setHasMore(false);
+        }
       }
     } catch (error) {
+      console.error('Load jobs error:', error);
+
+      // Don't increment page on error
+      if (reset) {
+        setJobs([]);
+        setHasMore(false);
+      }
+
       Toast.show({
         type: 'error',
         text1: 'Failed to load jobs',
-        text2: error.message,
+        text2: error.message || 'Please try again',
       });
     } finally {
       setLoading(false);
@@ -93,6 +123,13 @@ const {
   useEffect(() => {
     loadJobs(true);
   }, []);
+
+  // Refresh applied jobs when Home tab is focused
+  useFocusEffect(
+    useCallback(() => {
+      refreshAppliedJobs();
+    }, [refreshAppliedJobs])
+  );
 
   const handleEndReached = () => {
     if (!loading && hasMore) loadJobs(false);
@@ -111,11 +148,7 @@ const {
     setShowJobDetails(true);
   };
 
-  // Job application handlers
-  const handleApplyPress = (job) => {
-    setJobToApply(job);
-    setShowApplicationModal(true);
-  };
+
 
   const handleApplicationSubmit = async (applicationData) => {
     try {
@@ -150,6 +183,28 @@ const {
   const handleApplicationPress = (application) => {
     setSelectedApplication(application);
     setShowApplicationDetails(true);
+  };
+
+  const handleApplicationWithdraw = async (applicationId) => {
+    console.log('handleApplicationWithdraw called for:', applicationId);
+    try {
+      // Use the global context's withdraw function
+      await withdrawApplication(applicationId);
+      console.log('withdrawApplication completed successfully');
+
+    } catch (error) {
+      console.error('Error in handleApplicationWithdraw:', error);
+
+      // Show error toast
+      Toast.show({
+        type: 'error',
+        text1: 'Withdrawal Failed',
+        text2: error.message || 'Failed to withdraw application. Please try again.'
+      });
+
+      // Fallback to manual refresh if withdraw fails
+      refreshAppliedJobs();
+    }
   };
 
   const handleCloseJobDetails = () => {
@@ -216,8 +271,6 @@ const {
             <JobCard
               job={item}
               onJobPress={handleJobPress}
-              onApplyPress={handleApplyPress}
-              isApplied={isJobApplied(item.id)}
             />
           )}
           onEndReached={handleEndReached}
@@ -244,15 +297,6 @@ const {
         visible={showJobDetails}
         job={selectedJob}
         onClose={handleCloseJobDetails}
-        onApply={handleApplyPress}
-        isApplied={selectedJob ? isJobApplied(selectedJob.id) : false}
-        onWithdraw={(job) => {
-          Toast.show({
-            type: 'info',
-            text1: 'Withdraw Feature',
-            text2: 'Withdraw functionality coming soon!'
-          });
-        }}
       />
 
       {/* Job Application Modals */}
@@ -280,6 +324,7 @@ const {
         visible={showApplicationDetails}
         onClose={() => setShowApplicationDetails(false)}
         application={selectedApplication}
+        onWithdraw={handleApplicationWithdraw}
       />
     </SafeAreaView>
   );

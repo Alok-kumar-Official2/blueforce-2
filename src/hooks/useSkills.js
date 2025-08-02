@@ -35,9 +35,13 @@ export const useSkills = () => {
       const result = await addSkill(skillData);
 
       if (result.success) {
-        // Handle the response - it might be an array
+        // Handle the response - API returns {message: "...", skills: [...]}
         let newSkill = result.data;
-        if (Array.isArray(result.data) && result.data.length > 0) {
+
+        // Extract skill from the response structure
+        if (result.data.skills && Array.isArray(result.data.skills) && result.data.skills.length > 0) {
+          newSkill = result.data.skills[0];
+        } else if (Array.isArray(result.data) && result.data.length > 0) {
           newSkill = result.data[0];
         }
 

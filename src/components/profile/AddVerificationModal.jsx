@@ -1,17 +1,18 @@
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  Modal,
-  TouchableOpacity,
-  StyleSheet,
-  TextInput,
-  ScrollView,
-  Alert,
-  ActivityIndicator,
-} from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
+import { useState } from 'react';
+import {
+    ActivityIndicator,
+    Alert,
+    Modal,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
+} from 'react-native';
+import { uploadAadhar, uploadPan } from '../../services/api/uploadApi';
 
 const AddVerificationModal = ({ visible, onClose, onAdd }) => {
   const [formData, setFormData] = useState({
@@ -32,10 +33,19 @@ const AddVerificationModal = ({ visible, onClose, onAdd }) => {
       const result = await DocumentPicker.getDocumentAsync({
         type: ['image/*', 'application/pdf'],
         copyToCacheDirectory: true,
+        multiple: false,
       });
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
         const file = result.assets[0];
+
+        // Validate file size (5MB limit)
+        const maxSize = 5 * 1024 * 1024; // 5MB in bytes
+        if (file.size > maxSize) {
+          Alert.alert('File Too Large', 'Please select a file smaller than 5MB.');
+          return;
+        }
+
         setFormData(prev => ({
           ...prev,
           document: {
@@ -47,38 +57,53 @@ const AddVerificationModal = ({ visible, onClose, onAdd }) => {
         }));
       }
     } catch (error) {
-      Alert.alert('Error', 'Failed to pick document');
+      console.error('Document picker error:', error);
+      Alert.alert('Error', 'Failed to pick document. Please try again.');
     }
   };
 
   const handleSubmit = async () => {
-    if (!formData.type || !formData.documentNumber) {
-      Alert.alert('Error', 'Please fill in all required fields');
+    if (!formData.type || !formData.document) {
+      Alert.alert('Error', 'Please select verification type and upload document');
       return;
     }
 
     setLoading(true);
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
+      let result;
+
+      // Call appropriate API based on verification type
+      if (formData.type === 'aadhaar') {
+        result = await uploadAadhar(formData.document);
+      } else if (formData.type === 'pan') {
+        result = await uploadPan(formData.document);
+      } else {
+        throw new Error('Invalid verification type');
+      }
+
       const selectedType = verificationTypes.find(t => t.id === formData.type);
       const newVerification = {
         id: formData.type,
         title: selectedType.label,
-        status: 'Pending',
+        status: 'Pending', // Status will be updated after verification
         description: selectedType.description,
         backgroundColor: '#FFFBEA',
         statusColor: '#FEB43A',
         documentNumber: formData.documentNumber,
         document: formData.document,
+        uploadResult: result,
       };
 
       onAdd(newVerification);
       handleClose();
-      Alert.alert('Success', 'Verification document submitted successfully');
+      Alert.alert(
+        'Upload Successful!',
+        'Your document has been uploaded successfully. BlueForce admin will review and verify your document within 24-48 hours. You will be notified once the verification is complete.',
+        [{ text: 'OK', style: 'default' }]
+      );
     } catch (error) {
-      Alert.alert('Error', 'Failed to submit verification');
+      console.error('Verification upload error:', error);
+      Alert.alert('Error', error.message || 'Failed to upload verification document');
     } finally {
       setLoading(false);
     }
@@ -135,28 +160,47 @@ const AddVerificationModal = ({ visible, onClose, onAdd }) => {
           </View>
 
           <View style={styles.section}>
-            <Text style={styles.label}>Document Number *</Text>
+            <Text style={styles.label}>Document Number (Optional)</Text>
             <TextInput
               style={styles.input}
               value={formData.documentNumber}
               onChangeText={(text) => setFormData(prev => ({ ...prev, documentNumber: text }))}
-              placeholder="Enter document number"
+              placeholder={formData.type === 'aadhaar' ? 'Enter Aadhar number (optional)' : 'Enter PAN number (optional)'}
               placeholderTextColor="#9CA3AF"
             />
           </View>
 
-
           <View style={styles.section}>
-            <Text style={styles.label}>Upload Document</Text>
+            <Text style={styles.label}>Upload Document *</Text>
             <TouchableOpacity style={styles.uploadButton} onPress={handleDocumentPick}>
               <MaterialIcons name="cloud-upload" size={32} color="#3B82F6" />
               <Text style={styles.uploadText}>
                 {formData.document ? formData.document.name : 'Choose File'}
               </Text>
               <Text style={styles.uploadSubtext}>
-                PDF, JPG, PNG up to 10MB
+                PDF, JPG, PNG up to 5MB
               </Text>
             </TouchableOpacity>
+            {formData.document && (
+              <View style={styles.selectedFileInfo}>
+                <MaterialIcons name="check-circle" size={16} color="#10B981" />
+                <Text style={styles.selectedFileText}>
+                  File selected: {formData.document.name}
+                </Text>
+              </View>
+            )}
+          </View>
+
+          {/* Admin Review Notice */}
+          <View style={styles.reviewNotice}>
+            <MaterialIcons name="info" size={20} color="#3B82F6" />
+            <View style={styles.reviewNoticeText}>
+              <Text style={styles.reviewNoticeTitle}>Admin Review Process</Text>
+              <Text style={styles.reviewNoticeDescription}>
+                Your uploaded document will be reviewed by BlueForce admin within 24-48 hours.
+                You'll receive a notification once verification is complete.
+              </Text>
+            </View>
           </View>
         </ScrollView>
 
@@ -314,6 +358,43 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     color: '#fff',
+  },
+  selectedFileInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 8,
+    padding: 8,
+    backgroundColor: '#F0FDF4',
+    borderRadius: 6,
+  },
+  selectedFileText: {
+    fontSize: 14,
+    color: '#059669',
+    marginLeft: 6,
+    flex: 1,
+  },
+  reviewNotice: {
+    backgroundColor: '#EFF6FF',
+    borderRadius: 8,
+    padding: 12,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginTop: 8,
+  },
+  reviewNoticeText: {
+    flex: 1,
+    marginLeft: 8,
+  },
+  reviewNoticeTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#1F2937',
+    marginBottom: 4,
+  },
+  reviewNoticeDescription: {
+    fontSize: 12,
+    color: '#6B7280',
+    lineHeight: 16,
   },
 });
 

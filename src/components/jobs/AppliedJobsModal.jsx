@@ -2,13 +2,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import {
-  ActivityIndicator,
-  FlatList,
-  Modal,
-  RefreshControl,
-  Text,
-  TouchableOpacity,
-  View
+    ActivityIndicator,
+    FlatList,
+    Modal,
+    RefreshControl,
+    Text,
+    TouchableOpacity,
+    View
 } from 'react-native';
 
 const AppliedJobsModal = ({ 
@@ -32,13 +32,20 @@ const AppliedJobsModal = ({
   };
 
   const getStatusColor = (status) => {
-    switch (status?.toLowerCase()) {
+    if (!status || typeof status !== 'string') {
+      return 'text-gray-600 bg-gray-100';
+    }
+
+    switch (status.toLowerCase()) {
       case 'applied':
         return 'text-blue-600 bg-blue-100';
       case 'reviewing':
         return 'text-yellow-600 bg-yellow-100';
-      case 'interviewed':
+      case 'shortlisted':
+        return 'text-orange-600 bg-orange-100';
+      case 'interview scheduled':
         return 'text-purple-600 bg-purple-100';
+      case 'hired':
       case 'accepted':
         return 'text-green-600 bg-green-100';
       case 'rejected':
@@ -48,50 +55,114 @@ const AppliedJobsModal = ({
     }
   };
 
-  const formatDate = (dateString) => {
+  const formatDate = (dateValue) => {
     try {
-      return new Date(dateString).toLocaleDateString('en-US', {
+      // Handle different date formats
+      let dateToFormat;
+
+      if (!dateValue) {
+        return 'Unknown date';
+      }
+
+      // If it's an object, try to extract date from common properties
+      if (typeof dateValue === 'object') {
+        dateToFormat = dateValue.date || dateValue.created_at || dateValue.timestamp || dateValue;
+      } else {
+        dateToFormat = dateValue;
+      }
+
+      // Convert to Date object
+      const date = new Date(dateToFormat);
+
+      // Check if date is valid
+      if (isNaN(date.getTime())) {
+        return 'Unknown date';
+      }
+
+      return date.toLocaleDateString('en-US', {
         year: 'numeric',
         month: 'short',
         day: 'numeric'
       });
-    } catch {
+    } catch (error) {
+      console.warn('Date formatting error:', error);
       return 'Unknown date';
     }
   };
 
-  const renderJobItem = ({ item }) => (
-    <TouchableOpacity
-      onPress={() => handleJobPress(item)}
-      className="bg-white border border-gray-200 rounded-lg p-4 mb-3"
-    >
-      <View className="flex-row justify-between items-start mb-2">
-        <View className="flex-1 mr-3">
-          <Text className="text-lg font-semibold text-gray-900 mb-1">
-            {item.job.title}
-          </Text>
-          <Text className="text-gray-600 mb-1">{item.job.company_name}</Text>
-          <Text className="text-gray-500 text-sm">{item.job.location}</Text>
-        </View>
-        <View className={`px-2 py-1 rounded-full ${getStatusColor(item.status)}`}>
-          <Text className="text-xs font-medium capitalize">{item.status}</Text>
-        </View>
-      </View>
+  const renderJobItem = ({ item }) => {
 
-      {item.job.salary_range && (
-        <Text className="text-green-600 font-medium mb-2">
-          ${item.job.salary_range}
-        </Text>
-      )}
+    // Safety checks for job data
+    const job = item?.job || {};
+    const title = job.title || 'Unknown Position';
+    const companyName = job.company_name || job.company?.name || 'Unknown Company';
+    const location = typeof job.location === 'string' ? job.location :
+                    (job.location?.city || job.location?.name || 'Unknown Location');
+    const salaryRange = job.salary_range || job.salary || null;
 
-      <View className="flex-row justify-between items-center">
-        <Text className="text-gray-500 text-sm">
-          Applied: {formatDate(item.applied_at)}
-        </Text>
-        <Ionicons name="chevron-forward" size={16} color="#9CA3AF" />
-      </View>
-    </TouchableOpacity>
-  );
+    // Extract current status from the status array
+    let status = 'pending';
+    if (item.status && Array.isArray(item.status)) {
+      // Find the current active status
+      if (item.status.find(s => s.is_hired)) {
+        status = 'hired';
+      } else if (item.status.find(s => s.is_rejected)) {
+        status = 'rejected';
+      } else if (item.status.find(s => s.is_interviewscheduled)) {
+        status = 'interview scheduled';
+      } else if (item.status.find(s => s.is_shortlisted)) {
+        status = 'shortlisted';
+      } else if (item.status.find(s => s.is_reviewed)) {
+        status = 'reviewing';
+      } else if (item.status.find(s => s.is_applied)) {
+        status = 'applied';
+      }
+    } else if (typeof item.status === 'string') {
+      status = item.status;
+    }
+
+    try {
+      return (
+        <TouchableOpacity
+          onPress={() => handleJobPress(item)}
+          className="bg-white border border-gray-200 rounded-lg p-4 mb-3"
+        >
+          <View className="flex-row justify-between items-start mb-2">
+            <View className="flex-1 mr-3">
+              <Text className="text-lg font-semibold text-gray-900 mb-1">
+                {String(title)}
+              </Text>
+              <Text className="text-gray-600 mb-1">{String(companyName)}</Text>
+              <Text className="text-gray-500 text-sm">{String(location)}</Text>
+            </View>
+            <View className={`px-2 py-1 rounded-full ${getStatusColor(status)}`}>
+              <Text className="text-xs font-medium capitalize">{String(status)}</Text>
+            </View>
+          </View>
+
+          {salaryRange && (
+            <Text className="text-green-600 font-medium mb-2">
+              {typeof salaryRange === 'string' ? salaryRange : `$${salaryRange}`}
+            </Text>
+          )}
+
+          <View className="flex-row justify-between items-center">
+            <Text className="text-gray-500 text-sm">
+              Applied: {String(formatDate(item.applied_at || item.created_at || item.date))}
+            </Text>
+            <Ionicons name="chevron-forward" size={16} color="#9CA3AF" />
+          </View>
+        </TouchableOpacity>
+      );
+    } catch (error) {
+      console.error('Error rendering applied job item:', error);
+      return (
+        <View className="bg-red-50 border border-red-200 rounded-lg p-4 mb-3">
+          <Text className="text-red-600">Error displaying job application</Text>
+        </View>
+      );
+    }
+  };
 
   const renderFooter = () => {
     if (!hasMore) return null;
@@ -153,7 +224,7 @@ const AppliedJobsModal = ({
             <FlatList
               data={appliedJobs}
               renderItem={renderJobItem}
-              keyExtractor={(item) => item.id}
+              keyExtractor={(item, index) => item.id?.toString() || item._id?.toString() || index.toString()}
               contentContainerStyle={{ 
                 padding: 16,
                 flexGrow: 1

@@ -8,9 +8,22 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
+import { useJobApplication } from '../../contexts/JobApplicationContext';
 
-const JobDetailsModal = ({ visible, job, onClose, onApply, isApplied = false, onWithdraw }) => {
+const JobDetailsModal = ({ visible, job, onClose, onWithdraw }) => {
+  // Use global job application context
+  const {
+    openCoverLetterModal,
+    checkIfJobApplied,
+    applying,
+    withdrawApplication
+  } = useJobApplication();
+
   if (!job) return null;
+
+  // Check if this job is applied using global context
+  const jobId = job.id || job._id;
+  const isApplied = checkIfJobApplied(jobId);
 
   const handleApply = () => {
     if (isApplied) {
@@ -27,22 +40,86 @@ const JobDetailsModal = ({ visible, job, onClose, onApply, isApplied = false, on
             text: 'Withdraw',
             style: 'destructive',
             onPress: () => {
-              onWithdraw?.(job);
+              // Use global context or fallback to prop
+              if (withdrawApplication) {
+                withdrawApplication(jobId);
+              } else {
+                onWithdraw?.(job);
+              }
             },
           },
         ]
       );
     } else {
-      // Show apply confirmation
-      onApply?.(job);
+      // Use global context to open cover letter modal
+      openCoverLetterModal(job);
     }
   };
 
   const formatSalary = () => {
+    // Handle new API structure
+    if (job.salary?.min && job.salary?.max) {
+      const currency = job.salary.currency === 'INR' ? '₹' : '$';
+      return `${currency}${job.salary.min.toLocaleString()} - ${currency}${job.salary.max.toLocaleString()}`;
+    }
+    // Fallback for old API structure
     if (job.job_salaries?.salary_min && job.job_salaries?.salary_max) {
       return `₹${job.job_salaries.salary_min.toLocaleString()} - ₹${job.job_salaries.salary_max.toLocaleString()}`;
     }
     return 'Not Disclosed';
+  };
+
+  const formatLocation = () => {
+    if (job.location) {
+      const parts = [job.location.city, job.location.region || job.location.state, job.location.country];
+      return parts.filter(Boolean).join(', ');
+    }
+    return 'Location not specified';
+  };
+
+  const formatRequirements = () => {
+    if (typeof job.requirements === 'object' && job.requirements) {
+      const parts = [];
+      if (job.requirements.min_experience || job.requirements.max_experience) {
+        const minExp = job.requirements.min_experience || 0;
+        const maxExp = job.requirements.max_experience;
+        if (maxExp && maxExp !== minExp) {
+          parts.push(`Experience: ${minExp}-${maxExp} years`);
+        } else {
+          parts.push(`Experience: ${minExp}+ years`);
+        }
+      }
+      if (job.requirements.deposit_required && job.requirements.deposit_required > 0) {
+        parts.push(`Deposit Required: ₹${job.requirements.deposit_required}`);
+      }
+      return parts.join('\n') || 'No specific requirements mentioned';
+    }
+    return job.requirements || 'No specific requirements mentioned';
+  };
+
+  const formatSalaryDetails = () => {
+    if (!job.salary) return 'Not specified';
+
+    const parts = [];
+    const currency = job.salary.currency === 'INR' ? '₹' : '$';
+
+    if (job.salary.min && job.salary.max) {
+      parts.push(`Base: ${currency}${job.salary.min.toLocaleString()} - ${currency}${job.salary.max.toLocaleString()}`);
+    }
+
+    if (job.salary.incentive && job.salary.incentive > 0) {
+      parts.push(`Incentive: ${currency}${job.salary.incentive.toLocaleString()}`);
+    }
+
+    if (job.salary.earning_potential && job.salary.earning_potential > 0) {
+      parts.push(`Earning Potential: ${currency}${job.salary.earning_potential.toLocaleString()}`);
+    }
+
+    if (job.salary.detail) {
+      parts.push(`Details: ${job.salary.detail}`);
+    }
+
+    return parts.join('\n') || 'Not specified';
   };
 
   return (
@@ -67,11 +144,13 @@ const JobDetailsModal = ({ visible, job, onClose, onApply, isApplied = false, on
           {/* Job Title and Company */}
           <View style={styles.titleSection}>
             <Text style={styles.jobTitle}>{job.title}</Text>
-            <Text style={styles.companyName}>{job.organisation?.name}</Text>
+            <Text style={styles.companyName}>
+              {job.company?.name || job.organisation?.name}
+            </Text>
             <View style={styles.locationRow}>
               <MaterialIcons name="location-on" size={16} color="#6B7280" />
               <Text style={styles.location}>
-                {job.location?.city}, {job.location?.region}
+                {formatLocation()}
               </Text>
             </View>
           </View>
@@ -90,19 +169,43 @@ const JobDetailsModal = ({ visible, job, onClose, onApply, isApplied = false, on
               <Text style={styles.infoValue}>{formatSalary()}</Text>
             </View>
 
-            {job.experience_level && (
+            {(job.job_details?.experience_level || job.experience_level) && (
               <View style={styles.infoCard}>
                 <MaterialIcons name="trending-up" size={20} color="#F59E0B" />
                 <Text style={styles.infoLabel}>Experience Level</Text>
-                <Text style={styles.infoValue}>{job.experience_level}</Text>
+                <Text style={styles.infoValue}>
+                  {job.job_details?.experience_level || job.experience_level}
+                </Text>
               </View>
             )}
 
-            {job.category && (
+            {(job.job_details?.category || job.category) && (
               <View style={styles.infoCard}>
                 <MaterialIcons name="category" size={20} color="#8B5CF6" />
                 <Text style={styles.infoLabel}>Category</Text>
-                <Text style={styles.infoValue}>{job.category.name}</Text>
+                <Text style={styles.infoValue}>
+                  {job.job_details?.category || job.category?.name || job.category}
+                </Text>
+              </View>
+            )}
+
+            {job.job_details?.work_mode && (
+              <View style={styles.infoCard}>
+                <MaterialIcons name="work" size={20} color="#06B6D4" />
+                <Text style={styles.infoLabel}>Work Mode</Text>
+                <Text style={styles.infoValue} style={{ textTransform: 'capitalize' }}>
+                  {job.job_details.work_mode}
+                </Text>
+              </View>
+            )}
+
+            {job.job_details?.openings && (
+              <View style={styles.infoCard}>
+                <MaterialIcons name="people" size={20} color="#EC4899" />
+                <Text style={styles.infoLabel}>Openings</Text>
+                <Text style={styles.infoValue}>
+                  {job.job_details.openings} position{job.job_details.openings > 1 ? 's' : ''}
+                </Text>
               </View>
             )}
           </View>
@@ -119,7 +222,114 @@ const JobDetailsModal = ({ visible, job, onClose, onApply, isApplied = false, on
           {job.requirements && (
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Requirements</Text>
-              <Text style={styles.sectionContent}>{job.requirements}</Text>
+              <Text style={styles.sectionContent}>{formatRequirements()}</Text>
+            </View>
+          )}
+
+          {/* Salary Details */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Salary Details</Text>
+            <Text style={styles.sectionContent}>{formatSalaryDetails()}</Text>
+          </View>
+
+          {/* Job Details */}
+          {job.job_details && (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Job Details</Text>
+              <View style={styles.detailsGrid}>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Work Mode:</Text>
+                  <Text style={styles.detailValue} style={{ textTransform: 'capitalize' }}>
+                    {job.job_details.work_mode || 'Not specified'}
+                  </Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Work Shift:</Text>
+                  <Text style={styles.detailValue} style={{ textTransform: 'capitalize' }}>
+                    {job.job_details.work_shift || 'Not specified'}
+                  </Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Work Days:</Text>
+                  <Text style={styles.detailValue}>
+                    {job.job_details.work_days || 'Not specified'}
+                  </Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Work Hours:</Text>
+                  <Text style={styles.detailValue}>
+                    {job.job_details.work_hours || 'Not specified'}
+                  </Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Experience Required:</Text>
+                  <Text style={styles.detailValue}>
+                    {job.job_details.experience_required || 'Not specified'}
+                  </Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Job Type:</Text>
+                  <Text style={styles.detailValue} style={{ textTransform: 'capitalize' }}>
+                    {job.job_details.type || 'Not specified'}
+                  </Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Location Type:</Text>
+                  <Text style={styles.detailValue} style={{ textTransform: 'capitalize' }}>
+                    {job.job_details.location_type || 'Not specified'}
+                  </Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Sub Category:</Text>
+                  <Text style={styles.detailValue} style={{ textTransform: 'capitalize' }}>
+                    {job.job_details.sub_category || 'Not specified'}
+                  </Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>English Requirement:</Text>
+                  <Text style={styles.detailValue} style={{ textTransform: 'capitalize' }}>
+                    {job.job_details.english_requirement || 'Not specified'}
+                  </Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Gender Preference:</Text>
+                  <Text style={styles.detailValue} style={{ textTransform: 'capitalize' }}>
+                    {job.job_details.gender_preference || 'Not specified'}
+                  </Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Application Mode:</Text>
+                  <Text style={styles.detailValue} style={{ textTransform: 'capitalize' }}>
+                    {job.job_details.application_mode || 'Not specified'}
+                  </Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Part Time:</Text>
+                  <Text style={styles.detailValue}>
+                    {job.job_details.is_part_time ? 'Yes' : 'No'}
+                  </Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Flexible:</Text>
+                  <Text style={styles.detailValue}>
+                    {job.job_details.is_flexible ? 'Yes' : 'No'}
+                  </Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Has Incentives:</Text>
+                  <Text style={styles.detailValue}>
+                    {job.job_details.has_incentives ? 'Yes' : 'No'}
+                  </Text>
+                </View>
+                {job.job_details.job_highlights && (
+                  <View style={styles.detailRow}>
+                    <Text style={styles.detailLabel}>Highlights:</Text>
+                    <Text style={styles.detailValue}>
+                      {job.job_details.job_highlights}
+                    </Text>
+                  </View>
+                )}
+              </View>
             </View>
           )}
 
@@ -132,32 +342,62 @@ const JobDetailsModal = ({ visible, job, onClose, onApply, isApplied = false, on
           )}
 
           {/* Company Info */}
-          {job.organisation && (
+          {(job.company || job.organisation) && (
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>About Company</Text>
               <Text style={styles.companyDescription}>
-                {job.organisation.description || `${job.organisation.name} is a leading company in their industry.`}
+                {job.company?.description || job.organisation?.description ||
+                 `${job.company?.name || job.organisation?.name} is a leading company in their industry.`}
               </Text>
-              {job.organisation.website && (
-                <Text style={styles.website}>Website: {job.organisation.website}</Text>
+              {(job.company?.website || job.organisation?.website) && (
+                <Text style={styles.website}>
+                  Website: {job.company?.website || job.organisation?.website}
+                </Text>
               )}
-              {job.organisation.industry && (
-                <Text style={styles.industry}>Industry: {job.organisation.industry}</Text>
+              {(job.company?.industry_code || job.organisation?.industry) && (
+                <Text style={styles.industry}>
+                  Industry: {job.company?.industry_code || job.organisation?.industry}
+                </Text>
               )}
+              {job.company?.size && (
+                <Text style={styles.industry}>
+                  Company Size: {job.company.size} employees
+                </Text>
+              )}
+            </View>
+          )}
+
+          {/* Contact Preferences */}
+          {job.contact_preferences && (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Contact Preferences</Text>
+              <View style={styles.detailsGrid}>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Call Allowed:</Text>
+                  <Text style={styles.detailValue}>
+                    {job.contact_preferences.call_allowed ? 'Yes' : 'No'}
+                  </Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>WhatsApp Allowed:</Text>
+                  <Text style={styles.detailValue}>
+                    {job.contact_preferences.whatsapp_allowed ? 'Yes' : 'No'}
+                  </Text>
+                </View>
+              </View>
             </View>
           )}
 
           {/* Job Meta Info */}
           <View style={styles.metaSection}>
             <Text style={styles.metaTitle}>Job Information</Text>
-            <View style={styles.metaRow}>
-              <Text style={styles.metaLabel}>Job ID:</Text>
-              <Text style={styles.metaValue}>{job.id}</Text>
-            </View>
+
             <View style={styles.metaRow}>
               <Text style={styles.metaLabel}>Posted:</Text>
               <Text style={styles.metaValue}>
-                {job.created_at ? new Date(job.created_at).toLocaleDateString() : '2 days ago'}
+                {(job.published_at || job.created_at) ?
+                  new Date(job.published_at || job.created_at).toLocaleDateString() :
+                  'Recently'}
               </Text>
             </View>
             {job.expires_at && (
@@ -171,9 +411,17 @@ const JobDetailsModal = ({ visible, job, onClose, onApply, isApplied = false, on
             <View style={styles.metaRow}>
               <Text style={styles.metaLabel}>Status:</Text>
               <Text style={[styles.metaValue, styles.statusActive]}>
-                {job.status || 'Active'}
+                Active
               </Text>
             </View>
+            {job.department && (
+              <View style={styles.metaRow}>
+                <Text style={styles.metaLabel}>Department:</Text>
+                <Text style={styles.metaValue}>
+                  {job.department.name}
+                </Text>
+              </View>
+            )}
           </View>
         </ScrollView>
 
@@ -182,18 +430,27 @@ const JobDetailsModal = ({ visible, job, onClose, onApply, isApplied = false, on
           <TouchableOpacity
             style={[
               styles.applyButton,
-              isApplied && { backgroundColor: '#DC2626' }
+              isApplied ? { backgroundColor: '#10B981' } : applying ? { backgroundColor: '#9CA3AF' } : { backgroundColor: '#3B82F6' }
             ]}
             onPress={handleApply}
+            disabled={applying}
           >
-            <MaterialIcons
-              name={isApplied ? "cancel" : "send"}
-              size={20}
-              color="#fff"
-            />
-            <Text style={styles.applyButtonText}>
-              {isApplied ? "Withdraw Application" : "Apply Now"}
-            </Text>
+            {applying ? (
+              <>
+                <MaterialIcons name="hourglass-empty" size={20} color="#fff" />
+                <Text style={styles.applyButtonText}>Applying...</Text>
+              </>
+            ) : isApplied ? (
+              <>
+                <MaterialIcons name="check-circle" size={20} color="#fff" />
+                <Text style={styles.applyButtonText}>Applied</Text>
+              </>
+            ) : (
+              <>
+                <MaterialIcons name="send" size={20} color="#fff" />
+                <Text style={styles.applyButtonText}>Apply Now</Text>
+              </>
+            )}
           </TouchableOpacity>
         </View>
       </View>
@@ -365,6 +622,28 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     fontWeight: '600',
+  },
+  detailsGrid: {
+    gap: 12,
+  },
+  detailRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    paddingVertical: 4,
+  },
+  detailLabel: {
+    fontSize: 14,
+    color: '#6B7280',
+    fontWeight: '500',
+    flex: 1,
+  },
+  detailValue: {
+    fontSize: 14,
+    color: '#1F2937',
+    fontWeight: '400',
+    flex: 2,
+    textAlign: 'right',
   },
 });
 

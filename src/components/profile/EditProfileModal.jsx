@@ -2,19 +2,18 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import {
-  Alert,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  ScrollView,
-  Switch,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View
+    Alert,
+    KeyboardAvoidingView,
+    Modal,
+    Platform,
+    ScrollView,
+    Switch,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View
 } from 'react-native';
 import { updateProfileData } from '../../services/api/profileApi';
-import DatePicker from '../common/DatePicker';
 
 // Helper function to format location object for editing
 const formatLocationForEdit = (locationObj) => {
@@ -32,32 +31,20 @@ const formatLocationForEdit = (locationObj) => {
 
 const EditProfileModal = ({ visible, onClose, profileData }) => {
   const [formData, setFormData] = useState({
-    // Basic Info (Read-only)
+    // Basic Info (Editable)
     name: profileData?.name || '',
-    email: profileData?.email || '',
     phone: profileData?.phone || '',
 
-    // Editable Profile Fields (matching API payload)
+    // Profile Fields (matching new API payload structure)
     headline: profileData?.headline || '',
     bio: profileData?.bio || '',
-    years_of_experience: profileData?.years_of_experience?.toString() || profileData?.yearsOfExperience?.toString() || '',
-    highest_education_level: profileData?.highest_education_level || profileData?.highestEducationLevel || '',
-    current_monthly_salary: profileData?.current_monthly_salary?.toString() || profileData?.currentMonthlySalary?.toString() || '',
-    expected_monthly_salary: profileData?.expected_monthly_salary?.toString() || profileData?.maxExpectedSalary?.toString() || '',
+    years_of_experience: profileData?.years_of_experience?.toString() || '',
+    current_monthly_salary: profileData?.current_monthly_salary?.toString() || '',
+    expected_monthly_salary: profileData?.max_expected_salary?.toString() || '',
+    is_available_for_work: profileData?.is_available_for_work ?? true,
     notice_period_days: profileData?.notice_period_days?.toString() || '30',
-    location_id_fk: profileData?.location_id_fk || profileData?.currentLocationId || '',
-    is_available_for_work: profileData?.is_available_for_work !== undefined ? profileData?.is_available_for_work : true,
-
-    // Address Fields
-    addressLine1: profileData?.personalInfo?.permanentAddress?.addressLine1 || profileData?.addressLine1 || '',
-    addressLine2: profileData?.personalInfo?.permanentAddress?.addressLine2 || profileData?.addressLine2 || '',
-    city: profileData?.personalInfo?.permanentAddress?.city || profileData?.city || '',
-    state: profileData?.personalInfo?.permanentAddress?.state || profileData?.state || '',
-    postalCode: profileData?.personalInfo?.permanentAddress?.postalCode || profileData?.postalCode || '',
-
-    // Personal Info
-    dateOfBirth: profileData?.personalInfo?.dateOfBirth || profileData?.dateOfBirth || '',
-    gender: profileData?.personalInfo?.gender || profileData?.gender || '',
+    city: profileData?.city || '',
+    state: profileData?.state || '',
   });
   const [loading, setLoading] = useState(false);
 
@@ -65,32 +52,20 @@ const EditProfileModal = ({ visible, onClose, profileData }) => {
   useEffect(() => {
     if (profileData) {
       setFormData({
-        // Basic Info (Read-only)
+        // Basic Info (Editable)
         name: profileData?.name || '',
-        email: profileData?.email || '',
         phone: profileData?.phone || '',
 
-        // Editable Profile Fields (matching API payload)
+        // Profile Fields (matching new API payload structure)
         headline: profileData?.headline || '',
         bio: profileData?.bio || '',
-        years_of_experience: profileData?.years_of_experience?.toString() || profileData?.yearsOfExperience?.toString() || '',
-        highest_education_level: profileData?.highest_education_level || profileData?.highestEducationLevel || '',
-        current_monthly_salary: profileData?.current_monthly_salary?.toString() || profileData?.currentMonthlySalary?.toString() || '',
-        expected_monthly_salary: profileData?.expected_monthly_salary?.toString() || profileData?.maxExpectedSalary?.toString() || '',
+        years_of_experience: profileData?.years_of_experience?.toString() || '',
+        current_monthly_salary: profileData?.current_monthly_salary?.toString() || '',
+        expected_monthly_salary: profileData?.max_expected_salary?.toString() || '',
+        is_available_for_work: profileData?.is_available_for_work ?? true,
         notice_period_days: profileData?.notice_period_days?.toString() || '30',
-        location_id_fk: profileData?.location_id_fk || profileData?.currentLocationId || '',
-        is_available_for_work: profileData?.is_available_for_work !== undefined ? profileData?.is_available_for_work : true,
-
-        // Address Fields
-        addressLine1: profileData?.personalInfo?.permanentAddress?.addressLine1 || profileData?.addressLine1 || '',
-        addressLine2: profileData?.personalInfo?.permanentAddress?.addressLine2 || profileData?.addressLine2 || '',
-        city: profileData?.personalInfo?.permanentAddress?.city || profileData?.city || '',
-        state: profileData?.personalInfo?.permanentAddress?.state || profileData?.state || '',
-        postalCode: profileData?.personalInfo?.permanentAddress?.postalCode || profileData?.postalCode || '',
-
-        // Personal Info
-        dateOfBirth: profileData?.personalInfo?.dateOfBirth || profileData?.dateOfBirth || '',
-        gender: profileData?.personalInfo?.gender || profileData?.gender || '',
+        city: profileData?.city || '',
+        state: profileData?.state || '',
       });
     }
   }, [profileData]);
@@ -100,32 +75,31 @@ const EditProfileModal = ({ visible, onClose, profileData }) => {
       setLoading(true);
 
       // Basic validation
-      if (!formData.name.trim()) {
+      if (!formData.name || !formData.name.trim()) {
         Alert.alert('Error', 'Name is required');
         return;
       }
 
-      if (!formData.email.trim()) {
-        Alert.alert('Error', 'Email is required');
+      if (!formData.phone || !formData.phone.trim()) {
+        Alert.alert('Error', 'Phone number is required');
         return;
       }
 
-      // Prepare API payload according to your API structure
+      // Prepare API payload according to your new API structure
       const updatePayload = {
-        headline: formData.headline || null,
-        bio: formData.bio || null,
-        years_of_experience: formData.years_of_experience ? parseInt(formData.years_of_experience) : null,
-        highest_education_level: formData.highest_education_level || null,
-        current_monthly_salary: formData.current_monthly_salary ? parseInt(formData.current_monthly_salary) : null,
-        expected_monthly_salary: formData.expected_monthly_salary ? parseInt(formData.expected_monthly_salary) : null,
-        notice_period_days: formData.notice_period_days ? parseInt(formData.notice_period_days) : 30,
-        location_id_fk: formData.location_id_fk || null,
-        is_available_for_work: formData.is_available_for_work,
-        addressLine1: formData.addressLine1 || null,
-        addressLine2: formData.addressLine2 || null,
-        city: formData.city || null,
-        state: formData.state || null,
-        postalCode: formData.postalCode || null
+        name: formData.name,
+        phone: formData.phone,
+        profile: {
+          headline: formData.headline || null,
+          bio: formData.bio || null,
+          years_of_experience: formData.years_of_experience ? parseInt(formData.years_of_experience) : null,
+          current_monthly_salary: formData.current_monthly_salary ? parseInt(formData.current_monthly_salary) : null,
+          expected_monthly_salary: formData.expected_monthly_salary ? parseInt(formData.expected_monthly_salary) : null,
+          is_available_for_work: formData.is_available_for_work,
+          notice_period_days: formData.notice_period_days ? parseInt(formData.notice_period_days) : 30,
+          city: formData.city || null,
+          state: formData.state || null
+        }
       };
 
       // Call the API directly to update profile
@@ -203,31 +177,27 @@ const EditProfileModal = ({ visible, onClose, profileData }) => {
             nestedScrollEnabled={true}
           >
             <View className="space-y-4">
-              {/* Name (Read-only) */}
+              {/* Name */}
               <View>
                 <Text className="text-sm font-medium text-gray-700 mb-2">Full Name</Text>
-                <View className="border border-gray-200 rounded-lg px-4 py-3 bg-gray-50">
-                  <Text className="text-gray-600">{formData.name || 'Not provided'}</Text>
-                </View>
-                <Text className="text-xs text-gray-500 mt-1">Contact support to change your name</Text>
+                <TextInput
+                  className="border border-gray-300 rounded-lg px-4 py-3 text-gray-900"
+                  placeholder="Enter your full name"
+                  value={formData.name}
+                  onChangeText={(value) => handleInputChange('name', value)}
+                />
               </View>
 
-              {/* Email (Read-only) */}
-              <View>
-                <Text className="text-sm font-medium text-gray-700 mb-2">Email</Text>
-                <View className="border border-gray-200 rounded-lg px-4 py-3 bg-gray-50">
-                  <Text className="text-gray-600">{formData.email || 'Not provided'}</Text>
-                </View>
-                <Text className="text-xs text-gray-500 mt-1">Contact support to change your email</Text>
-              </View>
-
-              {/* Phone (Read-only) */}
+              {/* Phone */}
               <View>
                 <Text className="text-sm font-medium text-gray-700 mb-2">Phone Number</Text>
-                <View className="border border-gray-200 rounded-lg px-4 py-3 bg-gray-50">
-                  <Text className="text-gray-600">{formData.phone || 'Not provided'}</Text>
-                </View>
-                <Text className="text-xs text-gray-500 mt-1">Contact support to change your phone</Text>
+                <TextInput
+                  className="border border-gray-300 rounded-lg px-4 py-3 text-gray-900"
+                  placeholder="e.g., +91-9876543210"
+                  value={formData.phone}
+                  onChangeText={(value) => handleInputChange('phone', value)}
+                  keyboardType="phone-pad"
+                />
               </View>
 
               {/* Headline */}
@@ -242,39 +212,18 @@ const EditProfileModal = ({ visible, onClose, profileData }) => {
                 />
               </View>
 
-              {/* Education Status */}
+              {/* Bio */}
               <View>
-                <Text className="text-sm font-medium text-gray-700 mb-2">Currently Pursuing Education</Text>
-                <View className="flex-row items-center">
-                  <TouchableOpacity
-                    className={`flex-row items-center mr-6 ${formData.isCurrentlyPursuingEducation ? 'opacity-100' : 'opacity-60'}`}
-                    onPress={() => handleInputChange('isCurrentlyPursuingEducation', true)}
-                  >
-                    <View className={`w-5 h-5 rounded-full border-2 mr-2 ${formData.isCurrentlyPursuingEducation ? 'bg-blue-600 border-blue-600' : 'border-gray-300'}`}>
-                      {formData.isCurrentlyPursuingEducation && <View className="w-2 h-2 bg-white rounded-full m-auto" />}
-                    </View>
-                    <Text className="text-gray-700">Yes</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    className={`flex-row items-center ${!formData.isCurrentlyPursuingEducation ? 'opacity-100' : 'opacity-60'}`}
-                    onPress={() => handleInputChange('isCurrentlyPursuingEducation', false)}
-                  >
-                    <View className={`w-5 h-5 rounded-full border-2 mr-2 ${!formData.isCurrentlyPursuingEducation ? 'bg-blue-600 border-blue-600' : 'border-gray-300'}`}>
-                      {!formData.isCurrentlyPursuingEducation && <View className="w-2 h-2 bg-white rounded-full m-auto" />}
-                    </View>
-                    <Text className="text-gray-700">No</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-
-              {/* Highest Education Level */}
-              <View>
-                <Text className="text-sm font-medium text-gray-700 mb-2">Highest Education Level</Text>
+                <Text className="text-sm font-medium text-gray-700 mb-2">Bio</Text>
+                <Text className="text-xs text-gray-500 mb-2">Tell us about yourself and your professional experience</Text>
                 <TextInput
                   className="border border-gray-300 rounded-lg px-4 py-3 text-gray-900"
-                  placeholder="e.g., Bachelor's Degree, Master's Degree"
-                  value={formData.highest_education_level}
-                  onChangeText={(value) => handleInputChange('highest_education_level', value)}
+                  placeholder="e.g., Experienced MERN-stack developer with 5+ years in React and Node.js..."
+                  value={formData.bio}
+                  onChangeText={(value) => handleInputChange('bio', value)}
+                  multiline
+                  numberOfLines={4}
+                  textAlignVertical="top"
                 />
               </View>
 
@@ -314,7 +263,23 @@ const EditProfileModal = ({ visible, onClose, profileData }) => {
                 />
               </View>
 
-              {/* Notice Period */}
+              {/* Available for Work */}
+              <View>
+                <Text className="text-sm font-medium text-gray-700 mb-2">Available for Work</Text>
+                <View className="flex-row items-center">
+                  <Switch
+                    value={formData.is_available_for_work}
+                    onValueChange={(value) => handleInputChange('is_available_for_work', value)}
+                    trackColor={{ false: '#767577', true: '#3B82F6' }}
+                    thumbColor={formData.is_available_for_work ? '#ffffff' : '#f4f3f4'}
+                  />
+                  <Text className="ml-3 text-gray-700">
+                    {formData.is_available_for_work ? 'Yes, I am available' : 'Not available'}
+                  </Text>
+                </View>
+              </View>
+
+              {/* Notice Period Days */}
               <View>
                 <Text className="text-sm font-medium text-gray-700 mb-2">Notice Period (Days)</Text>
                 <TextInput
@@ -326,158 +291,31 @@ const EditProfileModal = ({ visible, onClose, profileData }) => {
                 />
               </View>
 
-              {/* Available for Work */}
-              <View className="flex-row items-center justify-between">
-                <Text className="text-sm font-medium text-gray-700">Available for Work</Text>
-                <Switch
-                  value={formData.is_available_for_work}
-                  onValueChange={(value) => handleInputChange('is_available_for_work', value)}
-                  trackColor={{ false: '#D1D5DB', true: '#3B82F6' }}
-                  thumbColor={formData.is_available_for_work ? '#FFFFFF' : '#F3F4F6'}
-                />
-              </View>
-
-              {/* Preferred Location */}
+              {/* Current City */}
               <View>
-                <Text className="text-sm font-medium text-gray-700 mb-2">Preferred Location ID</Text>
+                <Text className="text-sm font-medium text-gray-700 mb-2">Current City</Text>
                 <TextInput
                   className="border border-gray-300 rounded-lg px-4 py-3 text-gray-900"
-                  placeholder="e.g., mumbai-001"
-                  value={formData.location_id_fk}
-                  onChangeText={(value) => handleInputChange('location_id_fk', value)}
-                />
-              </View>
-
-              {/* Address Line 1 */}
-              <View>
-                <Text className="text-sm font-medium text-gray-700 mb-2">Address Line 1</Text>
-                <TextInput
-                  className="border border-gray-300 rounded-lg px-4 py-3 text-gray-900"
-                  placeholder="e.g., 123 Main Street"
-                  value={formData.addressLine1}
-                  onChangeText={(value) => handleInputChange('addressLine1', value)}
-                />
-              </View>
-
-              {/* Address Line 2 */}
-              <View>
-                <Text className="text-sm font-medium text-gray-700 mb-2">Address Line 2 (Optional)</Text>
-                <TextInput
-                  className="border border-gray-300 rounded-lg px-4 py-3 text-gray-900"
-                  placeholder="e.g., Apartment 4B"
-                  value={formData.addressLine2}
-                  onChangeText={(value) => handleInputChange('addressLine2', value)}
-                />
-              </View>
-
-              {/* City */}
-              <View>
-                <Text className="text-sm font-medium text-gray-700 mb-2">City</Text>
-                <TextInput
-                  className="border border-gray-300 rounded-lg px-4 py-3 text-gray-900"
-                  placeholder="e.g., Mumbai"
+                  placeholder="e.g., Chennai"
                   value={formData.city}
                   onChangeText={(value) => handleInputChange('city', value)}
                 />
               </View>
 
-              {/* State */}
+              {/* Current State */}
               <View>
-                <Text className="text-sm font-medium text-gray-700 mb-2">State</Text>
+                <Text className="text-sm font-medium text-gray-700 mb-2">Current State</Text>
                 <TextInput
                   className="border border-gray-300 rounded-lg px-4 py-3 text-gray-900"
-                  placeholder="e.g., Maharashtra"
+                  placeholder="e.g., Tamil Nadu"
                   value={formData.state}
                   onChangeText={(value) => handleInputChange('state', value)}
                 />
               </View>
 
-              {/* Postal Code */}
-              <View>
-                <Text className="text-sm font-medium text-gray-700 mb-2">Postal Code</Text>
-                <TextInput
-                  className="border border-gray-300 rounded-lg px-4 py-3 text-gray-900"
-                  placeholder="e.g., 400001"
-                  value={formData.postalCode}
-                  onChangeText={(value) => handleInputChange('postalCode', value)}
-                  keyboardType="numeric"
-                />
-              </View>
 
-              {/* Country Code */}
-              <View>
-                <Text className="text-sm font-medium text-gray-700 mb-2">Country Code</Text>
-                <TextInput
-                  className="border border-gray-300 rounded-lg px-4 py-3 text-gray-900"
-                  placeholder="e.g., IN"
-                  value={formData.countryCode}
-                  onChangeText={(value) => handleInputChange('countryCode', value)}
-                />
-              </View>
 
-              {/* Gender */}
-              <View>
-                <Text className="text-sm font-medium text-gray-700 mb-2">Gender</Text>
-                <TextInput
-                  className="border border-gray-300 rounded-lg px-4 py-3 text-gray-900"
-                  placeholder="e.g., Male, Female, Other"
-                  value={formData.gender}
-                  onChangeText={(value) => handleInputChange('gender', value)}
-                />
-              </View>
 
-              {/* Date of Birth */}
-              <DatePicker
-                label="Date of Birth"
-                value={formData.dateOfBirth}
-                onDateChange={(value) => handleInputChange('dateOfBirth', value)}
-                placeholder="Select your date of birth"
-                mode="date"
-              />
-
-              {/* Alternate Email */}
-              <View>
-                <Text className="text-sm font-medium text-gray-700 mb-2">Alternate Email</Text>
-                <TextInput
-                  className="border border-gray-300 rounded-lg px-4 py-3 text-gray-900"
-                  placeholder="Enter alternate email"
-                  value={formData.alternateEmail}
-                  onChangeText={(value) => handleInputChange('alternateEmail', value)}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                />
-              </View>
-
-              {/* Alternate Phone */}
-              <View>
-                <Text className="text-sm font-medium text-gray-700 mb-2">Alternate Phone</Text>
-                <TextInput
-                  className="border border-gray-300 rounded-lg px-4 py-3 text-gray-900"
-                  placeholder="Enter alternate phone number"
-                  value={formData.alternatePhone}
-                  onChangeText={(value) => handleInputChange('alternatePhone', value)}
-                  keyboardType="phone-pad"
-                />
-              </View>
-
-              {/* Bio */}
-              <View>
-                <Text className="text-sm font-medium text-gray-700 mb-2">Bio</Text>
-                <TextInput
-                  className="border border-gray-300 rounded-lg px-4 py-3 text-gray-900"
-                  placeholder="Tell us about yourself, your skills, and experience..."
-                  value={formData.bio}
-                  onChangeText={(value) => handleInputChange('bio', value)}
-                  multiline
-                  numberOfLines={6}
-                  textAlignVertical="top"
-                  style={{
-                    minHeight: 120,
-                    maxHeight: 200
-                  }}
-                  scrollEnabled={true}
-                />
-              </View>
             </View>
           </ScrollView>
         </View>

@@ -82,9 +82,12 @@ const ExperienceModal = ({ visible, onClose, onSave, editingExperience = null })
       // Add salary if provided (convert to number)
       if (formData.salary && formData.salary.toString().trim()) {
         const salaryValue = parseInt(formData.salary.toString().trim());
-        if (!isNaN(salaryValue)) {
+        if (!isNaN(salaryValue) && salaryValue > 0) {
           cleanedData.monthly_salary = salaryValue;
         }
+      } else {
+        // Ensure monthly_salary is not included if no salary provided
+        cleanedData.monthly_salary = null;
       }
 
       console.log('ExperienceModal - cleaned formData:', cleanedData);

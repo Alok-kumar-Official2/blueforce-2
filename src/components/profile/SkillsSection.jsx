@@ -111,8 +111,8 @@ const SkillsSection = () => {
 
         {skills.length > 0 ? (
           <View className="flex-row flex-wrap gap-4">
-            {skills.map((skill) => (
-              <View key={skill.id} className="relative">
+            {skills.map((skill, index) => (
+              <View key={skill.id || `skill-${index}`} className="relative">
                 <TouchableOpacity
                   onPress={() => handleEditSkill(skill)}
                   className={`rounded-full px-4 py-3 pr-8 ${getProficiencyColor(skill.proficiency)}`}

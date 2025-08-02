@@ -128,7 +128,7 @@ const ExperienceSection = () => {
     <>
       <View className="bg-white rounded-xl p-4 mb-4">
         <View className="flex-row items-center justify-between mb-3">
-          <View className=" ">
+          <View className="flex-row items-center">
             <Ionicons name="briefcase-outline" size={18} color="#4B5563" />
             <Text className="ml-2 font-semibold text-gray-800">Experience</Text>
           </View>
@@ -144,13 +144,13 @@ const ExperienceSection = () => {
         )}
 
         {experience.length > 0 ? (
-          <View className="border-l-2 border-blue-400 pl-4 mt-2 space-y-6">
+          <View className="mt-2">
             {experience.slice().reverse().map((exp, index) => (
-              <View key={exp.id || `experience-${index}`}>
+              <View key={exp.id || `experience-${index}`} className="border-l-2 border-blue-400 pl-4 pb-4 mb-4">
                 <TouchableOpacity onPress={() => handleEditExperience(exp)}>
                   <View className="flex-row justify-between items-start">
                     <View className="flex-1">
-                      <Text className={`text-base font-semibold ${exp.isCurrent ? 'text-gray-900' : 'text-blue-700'}`}>
+                      <Text className="text-base font-semibold text-gray-900">
                         {exp.position || 'Position'}
                       </Text>
                       <Text className="text-sm text-gray-600">
@@ -158,10 +158,10 @@ const ExperienceSection = () => {
                         {exp.isCurrent && <Text className="text-green-600 font-medium"> (Current)</Text>}
                       </Text>
                       {exp.description && (
-                        <Text className="text-sm text-gray-700 mt-1">{exp.description}</Text>
+                        <Text className="text-sm text-gray-500 mt-1">{exp.description}</Text>
                       )}
-                      {exp.salary && (
-                        <Text className="text-sm text-green-600 mt-1">Salary: ₹{exp.salary.toLocaleString()}</Text>
+                      {exp.salary && exp.salary > 0 && (
+                        <Text className="text-sm text-blue-600 mt-1">Salary: ₹{exp.salary.toLocaleString()}</Text>
                       )}
                     </View>
 
@@ -186,9 +186,10 @@ const ExperienceSection = () => {
             onPress={handleAddExperience}
             className="bg-gray-50 border border-dashed border-gray-300 rounded-lg p-4"
           >
-            <Text className="text-gray-500 text-sm text-center">
-              <Ionicons name="add-circle-outline" size={16} color="#9CA3AF" /> Add your work experience to showcase your professional background
-            </Text>
+            <View className="flex-row items-center justify-center">
+              <Ionicons name="add-circle-outline" size={16} color="#9CA3AF" />
+              <Text className="text-gray-500 text-sm ml-2">Add your work experience to showcase your professional background</Text>
+            </View>
           </TouchableOpacity>
         )}
       </View>
