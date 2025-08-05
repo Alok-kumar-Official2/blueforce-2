@@ -18,7 +18,7 @@ import DatePicker from '../common/DatePicker';
 const PersonalDetailsModal = ({ visible, onClose, profileData }) => {
   const [formData, setFormData] = useState({
     currentRole: profileData?.currentRole || '',
-    languagesKnown: profileData?.languagesKnown || [],
+    languagesKnown: Array.isArray(profileData?.languagesKnown) ? profileData.languagesKnown : [],
     languageInput: '', // For adding new languages
     permanentAddress: {
       addressLine1: profileData?.permanentAddress?.addressLine1 || '',
@@ -41,7 +41,7 @@ const PersonalDetailsModal = ({ visible, onClose, profileData }) => {
     if (profileData) {
       setFormData({
         currentRole: profileData?.currentRole || '',
-        languagesKnown: profileData?.languagesKnown || [],
+        languagesKnown: Array.isArray(profileData?.languagesKnown) ? profileData.languagesKnown : [],
         languageInput: '',
         permanentAddress: {
           addressLine1: profileData?.permanentAddress?.addressLine1 || '',

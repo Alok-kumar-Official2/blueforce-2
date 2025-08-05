@@ -1,44 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-    Dimensions,
-    FlatList,
-    Modal,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View
+  ActivityIndicator,
+  Dimensions,
+  FlatList,
+  Modal,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View
 } from 'react-native';
-
-// Simple industry list
-const INDUSTRIES = [
-  { code: 'agriculture', label: 'Agriculture' },
-  { code: 'automotive', label: 'Automotive' },
-  { code: 'biotechnology', label: 'Biotechnology' },
-  { code: 'construction', label: 'Construction' },
-  { code: 'cybersecurity', label: 'Cybersecurity' },
-  { code: 'data_analytics', label: 'Data Analytics' },
-  { code: 'design', label: 'Design' },
-  { code: 'education', label: 'Education' },
-  { code: 'energy', label: 'Energy' },
-  { code: 'environmental', label: 'Environmental' },
-  { code: 'fashion', label: 'Fashion' },
-  { code: 'finance', label: 'Finance' },
-  { code: 'healthcare', label: 'Healthcare' },
-  { code: 'hospitality', label: 'Hospitality' },
-  { code: 'information_technology', label: 'Information Technology' },
-  { code: 'legal', label: 'Legal' },
-  { code: 'legal_services', label: 'Legal Services' },
-  { code: 'logistics', label: 'Logistics' },
-  { code: 'manufacturing', label: 'Manufacturing' },
-  { code: 'media', label: 'Media' },
-  { code: 'retail', label: 'Retail' },
-  { code: 'retail_sales', label: 'Retail and Sales' },
-  { code: 'technology', label: 'Technology' },
-  { code: 'telecom', label: 'Telecom' },
-  { code: 'telecommunications', label: 'Telecommunications' },
-  { code: 'travel', label: 'Travel' },
-].sort((a, b) => a.label.localeCompare(b.label));
+import { getIndustries } from '../../services/api/referenceDataApi';
 
 const { width, height } = Dimensions.get('window');
 
@@ -55,6 +27,33 @@ const IndustryDropdown = ({
   error
 }) => {
   const [isVisible, setIsVisible] = useState(false);
+  const [industries, setIndustries] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  // Fetch industries from API
+  useEffect(() => {
+    const fetchIndustries = async () => {
+      try {
+        setLoading(true);
+        const response = await getIndustries();
+        if (response && response.industries) {
+          // Sort industries alphabetically by label
+          const sortedIndustries = response.industries.sort((a, b) =>
+            a.label.localeCompare(b.label)
+          );
+          setIndustries(sortedIndustries);
+        }
+      } catch (error) {
+        console.error('Error fetching industries:', error);
+        // Fallback to empty array if API fails
+        setIndustries([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchIndustries();
+  }, []);
 
   const handleSelect = (option) => {
     onSelect(option.label);
@@ -135,19 +134,26 @@ const IndustryDropdown = ({
             </View>
 
             {/* Options List */}
-            <FlatList
-              data={INDUSTRIES}
-              renderItem={renderItem}
-              keyExtractor={(item) => item.code}
-              style={styles.optionsList}
-              showsVerticalScrollIndicator={true}
-              nestedScrollEnabled={true}
-              ListEmptyComponent={
-                <View style={{ padding: 20, alignItems: 'center' }}>
-                  <Text style={{ color: '#999' }}>No industries available</Text>
-                </View>
-              }
-            />
+            {loading ? (
+              <View style={{ padding: 20, alignItems: 'center' }}>
+                <ActivityIndicator size="large" color="#4A90E2" />
+                <Text style={{ color: '#999', marginTop: 10 }}>Loading industries...</Text>
+              </View>
+            ) : (
+              <FlatList
+                data={industries}
+                renderItem={renderItem}
+                keyExtractor={(item) => item.code}
+                style={styles.optionsList}
+                showsVerticalScrollIndicator={true}
+                nestedScrollEnabled={true}
+                ListEmptyComponent={
+                  <View style={{ padding: 20, alignItems: 'center' }}>
+                    <Text style={{ color: '#999' }}>No industries available</Text>
+                  </View>
+                }
+              />
+            )}
           </TouchableOpacity>
         </TouchableOpacity>
       </Modal>

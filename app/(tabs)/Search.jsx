@@ -6,10 +6,13 @@ import JobDetailsModal from '../../src/components/job/JobDetailsModal';
 import FilterModal from '../../src/components/search/FilterModal';
 import JobResultsHeader from '../../src/components/search/JobResultsHeader';
 import SearchBarSection from '../../src/components/search/SearchBarSection';
+import { useProfile } from '../../src/hooks/useProfile';
 
+// Keep the old imports as fallback
 import { filterJobsAdvanced, getAllJobs, searchJobs, searchJobsByLocation } from '../../src/services/job/JobService';
 
 export default function SearchScreen() {
+  const { profileData } = useProfile();
   const [jobTitle, setJobTitle] = useState('');
   const [location, setLocation] = useState('');
   const [jobs, setJobs] = useState([]);
@@ -332,6 +335,7 @@ export default function SearchScreen() {
         visible={showJobDetails}
         job={selectedJob}
         onClose={handleCloseJobDetails}
+        profileData={profileData}
       />
 
 

@@ -44,14 +44,11 @@ const apiRequest = async (endpoint, options = {}) => {
 // Create a new job post
 export const createJob = async (jobData) => {
   try {
-    console.log('Creating job with data:', jobData);
-    
     const response = await apiRequest('/employer/jobs', {
       method: 'POST',
       body: JSON.stringify(jobData),
     });
 
-    console.log('Job created successfully:', response);
     return response;
   } catch (error) {
     console.error('Error creating job:', error);
@@ -62,11 +59,7 @@ export const createJob = async (jobData) => {
 // Get all jobs for the employer with pagination
 export const getEmployerJobs = async (page = 1, limit = 10) => {
   try {
-    console.log(`Fetching employer jobs - page: ${page}, limit: ${limit}`);
-    
     const response = await apiRequest(`/employer/jobs?page=${page}&limit=${limit}`);
-
-    console.log('Employer jobs fetched successfully:', response);
     return response;
   } catch (error) {
     console.error('Error fetching employer jobs:', error);
@@ -100,14 +93,11 @@ export const updateJob = async (jobId, jobData) => {
       throw new Error('Job ID is required');
     }
 
-    console.log(`Updating job ${jobId} with data:`, jobData);
-    
     const response = await apiRequest(`/employer/jobs/${jobId}`, {
       method: 'PUT',
       body: JSON.stringify(jobData),
     });
 
-    console.log('Job updated successfully:', response);
     return response;
   } catch (error) {
     console.error('Error updating job:', error);
@@ -143,11 +133,7 @@ export const getJobApplications = async (jobId, page = 1, limit = 10) => {
       throw new Error('Job ID is required');
     }
 
-    console.log(`Fetching applications for job ${jobId} - page: ${page}, limit: ${limit}`);
-    
     const response = await apiRequest(`/employer/jobs/${jobId}/applications?page=${page}&limit=${limit}`);
-
-    console.log('Job applications fetched successfully:', response);
     return response;
   } catch (error) {
     console.error('Error fetching job applications:', error);

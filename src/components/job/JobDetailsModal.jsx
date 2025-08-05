@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { useJobApplication } from '../../contexts/JobApplicationContext';
 
-const JobDetailsModal = ({ visible, job, onClose, onWithdraw }) => {
+const JobDetailsModal = ({ visible, job, onClose, onWithdraw, profileData }) => {
   // Use global job application context
   const {
     openCoverLetterModal,
@@ -51,6 +51,30 @@ const JobDetailsModal = ({ visible, job, onClose, onWithdraw }) => {
         ]
       );
     } else {
+      // Check if user has uploaded a resume
+      if (!profileData?.resumeUrl) {
+        Alert.alert(
+          'Resume Required',
+          'You need to upload your resume before applying for jobs. Please go to your Profile tab and upload your resume first.',
+          [
+            {
+              text: 'Cancel',
+              style: 'cancel',
+            },
+            {
+              text: 'Go to Profile',
+              style: 'default',
+              onPress: () => {
+                onClose(); // Close job details modal
+                // Navigate to Profile tab - this will be handled by the navigation system
+                // The user can manually navigate to Profile tab
+              },
+            },
+          ]
+        );
+        return;
+      }
+
       // Use global context to open cover letter modal
       openCoverLetterModal(job);
     }

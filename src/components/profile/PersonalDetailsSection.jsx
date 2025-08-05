@@ -69,7 +69,7 @@ const PersonalDetailsSection = ({ profileData, onRefresh }) => {
           {/* Languages Known */}
           <View className="mt-1">
             <Text className="text-gray-700 text-sm font-medium mb-2">Languages Known:</Text>
-            {profileData?.languagesKnown?.length > 0 ? (
+            {profileData?.languagesKnown && Array.isArray(profileData.languagesKnown) && profileData.languagesKnown.length > 0 ? (
               <View className="flex-row flex-wrap">
                 {profileData.languagesKnown.map((language, index) => (
                   <View key={index} className="bg-blue-50 rounded-full px-3 py-1 mr-2 mb-1">

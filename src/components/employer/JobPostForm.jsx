@@ -1,22 +1,27 @@
-import React, { useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
+import { useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  Modal,
-  TextInput,
+  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
+  Modal,
   Platform,
-  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../../../assets/Colors';
-import { scale, verticalScale, moderateScale } from '../../utils/scaling';
+import { useReferenceData } from '../../hooks/useReferenceData';
+import { moderateScale, scale, verticalScale } from '../../utils/scaling';
+import CustomDateTimePicker from '../common/DateTimePicker';
+import DropdownPicker from '../common/DropdownPicker';
 
 const JobPostForm = ({ visible, onClose, onSubmit, loading = false }) => {
+  // Load reference data
+  const { referenceData, loading: refDataLoading } = useReferenceData();
   // Form state
   const [formData, setFormData] = useState({
     title: '',
@@ -68,7 +73,7 @@ const JobPostForm = ({ visible, onClose, onSubmit, loading = false }) => {
       ...prev,
       [field]: value
     }));
-    
+
     // Clear error when user starts typing
     if (errors[field]) {
       setErrors(prev => ({
@@ -114,6 +119,18 @@ const JobPostForm = ({ visible, onClose, onSubmit, loading = false }) => {
       newErrors.category = 'Job category is required';
     }
 
+    if (!formData.department_id || formData.department_id <= 0) {
+      newErrors.department_id = 'Department ID is required';
+    }
+
+    if (!formData.education_id || formData.education_id <= 0) {
+      newErrors.education_id = 'Education ID is required';
+    }
+
+    if (!formData.location_id_fk || formData.location_id_fk <= 0) {
+      newErrors.location_id_fk = 'Location ID is required';
+    }
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -139,7 +156,7 @@ const JobPostForm = ({ visible, onClose, onSubmit, loading = false }) => {
       };
 
       await onSubmit(submitData);
-      
+
       // Reset form on successful submission
       setFormData({
         title: '',
@@ -201,7 +218,7 @@ const JobPostForm = ({ visible, onClose, onSubmit, loading = false }) => {
       presentationStyle="pageSheet"
       onRequestClose={handleClose}
     >
-      <KeyboardAvoidingView 
+      <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
@@ -212,7 +229,7 @@ const JobPostForm = ({ visible, onClose, onSubmit, loading = false }) => {
               <Ionicons name="close" size={24} color="#374151" />
             </TouchableOpacity>
             <Text style={styles.headerTitle}>Post New Job</Text>
-            <TouchableOpacity 
+            <TouchableOpacity
               onPress={handleSubmit}
               disabled={loading}
               style={[styles.submitButton, loading && styles.submitButtonDisabled]}
@@ -228,7 +245,7 @@ const JobPostForm = ({ visible, onClose, onSubmit, loading = false }) => {
           <ScrollView style={styles.form} showsVerticalScrollIndicator={false}>
             {/* Basic Information */}
             <Text style={styles.sectionTitle}>Basic Information</Text>
-            
+
             <View style={styles.inputContainer}>
               <Text style={styles.label}>Job Title *</Text>
               <TextInput
@@ -255,19 +272,114 @@ const JobPostForm = ({ visible, onClose, onSubmit, loading = false }) => {
             </View>
 
             <View style={styles.inputContainer}>
-              <Text style={styles.label}>Category *</Text>
-              <TextInput
-                style={[styles.input, errors.category && styles.inputError]}
-                placeholder="e.g. electrical, construction, IT"
+              <DropdownPicker
+                label="Category"
+                placeholder="Select Industry Category"
+                options={referenceData.industries}
                 value={formData.category}
-                onChangeText={(value) => updateFormData('category', value)}
+                onSelect={(value) => updateFormData('category', value)}
+                error={errors.category}
+                required={true}
+                searchable={true}
+                displayKey="label"
+                valueKey="code"
+                disabled={refDataLoading}
               />
-              {errors.category && <Text style={styles.errorText}>{errors.category}</Text>}
+            </View>
+
+            <View style={styles.inputContainer}>
+              <Text style={styles.label}>Sub Category</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="e.g. commercial-electrical, residential-electrical"
+                value={formData.sub_category_name}
+                onChangeText={(value) => updateFormData('sub_category_name', value)}
+              />
+            </View>
+
+            {/* Department & Education Requirements */}
+            <Text style={styles.sectionTitle}>Requirements</Text>
+
+            <View style={styles.row}>
+              <View style={[styles.inputContainer, styles.halfWidth]}>
+                <DropdownPicker
+                  label="Department"
+                  placeholder="Select Department"
+                  options={referenceData.departments}
+                  value={formData.department_id}
+                  onSelect={(value) => updateFormData('department_id', value)}
+                  error={errors.department_id}
+                  required={true}
+                  searchable={true}
+                  displayKey="name"
+                  valueKey="id"
+                  disabled={refDataLoading}
+                />
+              </View>
+
+              <View style={[styles.inputContainer, styles.halfWidth]}>
+                <DropdownPicker
+                  label="Education Level"
+                  placeholder="Select Education Level"
+                  options={referenceData.educationalQualifications}
+                  value={formData.education_id}
+                  onSelect={(value) => updateFormData('education_id', value)}
+                  error={errors.education_id}
+                  required={true}
+                  searchable={true}
+                  displayKey="name"
+                  valueKey="id"
+                  disabled={refDataLoading}
+                />
+              </View>
+            </View>
+
+            <View style={styles.inputContainer}>
+              <Text style={styles.label}>Location *</Text>
+              <View style={styles.pickerContainer}>
+                <TouchableOpacity
+                  style={[styles.pickerButton, formData.location_id_fk === 1 && styles.pickerButtonActive]}
+                  onPress={() => updateFormData('location_id_fk', 1)}
+                >
+                  <Text style={[styles.pickerText, formData.location_id_fk === 1 && styles.pickerTextActive]}>Mumbai</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.pickerButton, formData.location_id_fk === 2 && styles.pickerButtonActive]}
+                  onPress={() => updateFormData('location_id_fk', 2)}
+                >
+                  <Text style={[styles.pickerText, formData.location_id_fk === 2 && styles.pickerTextActive]}>Delhi</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.pickerButton, formData.location_id_fk === 3 && styles.pickerButtonActive]}
+                  onPress={() => updateFormData('location_id_fk', 3)}
+                >
+                  <Text style={[styles.pickerText, formData.location_id_fk === 3 && styles.pickerTextActive]}>Bangalore</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.pickerButton, formData.location_id_fk === 4 && styles.pickerButtonActive]}
+                  onPress={() => updateFormData('location_id_fk', 4)}
+                >
+                  <Text style={[styles.pickerText, formData.location_id_fk === 4 && styles.pickerTextActive]}>Chennai</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.pickerButton, formData.location_id_fk === 5 && styles.pickerButtonActive]}
+                  onPress={() => updateFormData('location_id_fk', 5)}
+                >
+                  <Text style={[styles.pickerText, formData.location_id_fk === 5 && styles.pickerTextActive]}>Pune</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.pickerButton, formData.location_id_fk === 6 && styles.pickerButtonActive]}
+                  onPress={() => updateFormData('location_id_fk', 6)}
+                >
+                  <Text style={[styles.pickerText, formData.location_id_fk === 6 && styles.pickerTextActive]}>Hyderabad</Text>
+                </TouchableOpacity>
+              </View>
+              {errors.location_id_fk && <Text style={styles.errorText}>{errors.location_id_fk}</Text>}
             </View>
 
             {/* Experience & Requirements */}
             <Text style={styles.sectionTitle}>Experience & Requirements</Text>
-            
+
             <View style={styles.inputContainer}>
               <Text style={styles.label}>Experience Range *</Text>
               <TextInput
@@ -305,7 +417,7 @@ const JobPostForm = ({ visible, onClose, onSubmit, loading = false }) => {
 
             {/* Salary Information */}
             <Text style={styles.sectionTitle}>Salary Information</Text>
-            
+
             <View style={styles.row}>
               <View style={[styles.inputContainer, styles.halfWidth]}>
                 <Text style={styles.label}>Min Salary (₹) *</Text>
@@ -344,9 +456,336 @@ const JobPostForm = ({ visible, onClose, onSubmit, loading = false }) => {
               {errors.no_of_openings && <Text style={styles.errorText}>{errors.no_of_openings}</Text>}
             </View>
 
+            <View style={styles.row}>
+              <View style={[styles.inputContainer, styles.halfWidth]}>
+                <Text style={styles.label}>Salary Incentive (₹)</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="5000"
+                  value={formData.salary_incentive}
+                  onChangeText={(value) => updateFormData('salary_incentive', value)}
+                  keyboardType="numeric"
+                />
+              </View>
+
+              <View style={[styles.inputContainer, styles.halfWidth]}>
+                <Text style={styles.label}>Earning Potential (₹)</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="50000"
+                  value={formData.earning_potential}
+                  onChangeText={(value) => updateFormData('earning_potential', value)}
+                  keyboardType="numeric"
+                />
+              </View>
+            </View>
+
+            <View style={styles.inputContainer}>
+              <Text style={styles.label}>Salary Details</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Monthly salary with overtime pay"
+                value={formData.salary_detail}
+                onChangeText={(value) => updateFormData('salary_detail', value)}
+              />
+            </View>
+
+            <View style={styles.inputContainer}>
+              <Text style={styles.label}>Deposit Amount (₹)</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="0"
+                value={formData.deposit.toString()}
+                onChangeText={(value) => updateFormData('deposit', parseInt(value) || 0)}
+                keyboardType="numeric"
+              />
+            </View>
+
+            {/* Job Timeline */}
+            <Text style={styles.sectionTitle}>Job Timeline</Text>
+
+            <CustomDateTimePicker
+              label="Start Date"
+              value={formData.start_date ? new Date(formData.start_date) : null}
+              onChange={(date) => {
+                try {
+                  updateFormData('start_date', date.toISOString().split('T')[0]);
+                } catch (error) {
+                  console.error('Error updating start date:', error);
+                }
+              }}
+              mode="date"
+              placeholder="Select start date"
+              format="YYYY-MM-DD"
+            />
+
+            <CustomDateTimePicker
+              label="End Date"
+              value={formData.end_date ? new Date(formData.end_date) : null}
+              onChange={(date) => {
+                try {
+                  updateFormData('end_date', date.toISOString().split('T')[0]);
+                } catch (error) {
+                  console.error('Error updating end date:', error);
+                }
+              }}
+              mode="date"
+              placeholder="Select end date"
+              format="YYYY-MM-DD"
+              minimumDate={formData.start_date ? new Date(formData.start_date) : new Date()}
+            />
+
+            <CustomDateTimePicker
+              label="Job Expires At (Date)"
+              value={formData.expires_at ? new Date(formData.expires_at) : null}
+              onChange={(date) => {
+                console.log('Job Expires At onChange called with:', date);
+                if (date) {
+                  // Set to end of day (23:59:59) for the selected date
+                  const endOfDay = new Date(date);
+                  endOfDay.setHours(23, 59, 59, 999);
+                  const isoString = endOfDay.toISOString();
+                  console.log('Setting expires_at to:', isoString);
+                  updateFormData('expires_at', isoString);
+                }
+              }}
+              mode="date"
+              placeholder="Select expiration date"
+              format="YYYY-MM-DD"
+            />
+
+
+            {/* Work Preferences */}
+            <Text style={styles.sectionTitle}>Work Preferences</Text>
+
+            <View style={styles.row}>
+              <View style={[styles.inputContainer, styles.halfWidth]}>
+                <DropdownPicker
+                  label="Work Mode"
+                  placeholder="Select Work Mode"
+                  options={referenceData.workModes}
+                  value={formData.work_mode}
+                  onSelect={(value) => updateFormData('work_mode', value)}
+                  searchable={false}
+                  displayKey="label"
+                  valueKey="code"
+                  disabled={refDataLoading}
+                />
+              </View>
+
+              <View style={[styles.inputContainer, styles.halfWidth]}>
+                <DropdownPicker
+                  label="Work Shift"
+                  placeholder="Select Work Shift"
+                  options={referenceData.workShifts}
+                  value={formData.work_shift}
+                  onSelect={(value) => updateFormData('work_shift', value)}
+                  searchable={false}
+                  displayKey="label"
+                  valueKey="code"
+                  disabled={refDataLoading}
+                />
+              </View>
+            </View>
+
+            <View style={styles.row}>
+              <View style={[styles.inputContainer, styles.halfWidth]}>
+                <Text style={styles.label}>Experience Level</Text>
+                <View style={styles.pickerContainer}>
+                  <TouchableOpacity
+                    style={[styles.pickerButton, formData.experience_level === 'entry-level' && styles.pickerButtonActive]}
+                    onPress={() => updateFormData('experience_level', 'entry-level')}
+                  >
+                    <Text style={[styles.pickerText, formData.experience_level === 'entry-level' && styles.pickerTextActive]}>Entry</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.pickerButton, formData.experience_level === 'mid-level' && styles.pickerButtonActive]}
+                    onPress={() => updateFormData('experience_level', 'mid-level')}
+                  >
+                    <Text style={[styles.pickerText, formData.experience_level === 'mid-level' && styles.pickerTextActive]}>Mid</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.pickerButton, formData.experience_level === 'senior-level' && styles.pickerButtonActive]}
+                    onPress={() => updateFormData('experience_level', 'senior-level')}
+                  >
+                    <Text style={[styles.pickerText, formData.experience_level === 'senior-level' && styles.pickerTextActive]}>Senior</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              <View style={[styles.inputContainer, styles.halfWidth]}>
+                <Text style={styles.label}>Gender Preference</Text>
+                <View style={styles.pickerContainer}>
+                  <TouchableOpacity
+                    style={[styles.pickerButton, formData.gender === 'any' && styles.pickerButtonActive]}
+                    onPress={() => updateFormData('gender', 'any')}
+                  >
+                    <Text style={[styles.pickerText, formData.gender === 'any' && styles.pickerTextActive]}>Any</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.pickerButton, formData.gender === 'male' && styles.pickerButtonActive]}
+                    onPress={() => updateFormData('gender', 'male')}
+                  >
+                    <Text style={[styles.pickerText, formData.gender === 'male' && styles.pickerTextActive]}>Male</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.pickerButton, formData.gender === 'female' && styles.pickerButtonActive]}
+                    onPress={() => updateFormData('gender', 'female')}
+                  >
+                    <Text style={[styles.pickerText, formData.gender === 'female' && styles.pickerTextActive]}>Female</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </View>
+
+            {/* Job Type & Application Settings */}
+            <Text style={styles.sectionTitle}>Job Type & Application Settings</Text>
+
+            <View style={styles.row}>
+              <View style={[styles.inputContainer, styles.halfWidth]}>
+                <Text style={styles.label}>Location Type</Text>
+                <View style={styles.pickerContainer}>
+                  <TouchableOpacity
+                    style={[styles.pickerButton, formData.location_type === 'onsite' && styles.pickerButtonActive]}
+                    onPress={() => updateFormData('location_type', 'onsite')}
+                  >
+                    <Text style={[styles.pickerText, formData.location_type === 'onsite' && styles.pickerTextActive]}>Onsite</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.pickerButton, formData.location_type === 'remote' && styles.pickerButtonActive]}
+                    onPress={() => updateFormData('location_type', 'remote')}
+                  >
+                    <Text style={[styles.pickerText, formData.location_type === 'remote' && styles.pickerTextActive]}>Remote</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              <View style={[styles.inputContainer, styles.halfWidth]}>
+                <Text style={styles.label}>Job Type</Text>
+                <View style={styles.pickerContainer}>
+                  <TouchableOpacity
+                    style={[styles.pickerButton, formData.type === 'skilled' && styles.pickerButtonActive]}
+                    onPress={() => updateFormData('type', 'skilled')}
+                  >
+                    <Text style={[styles.pickerText, formData.type === 'skilled' && styles.pickerTextActive]}>Skilled</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.pickerButton, formData.type === 'unskilled' && styles.pickerButtonActive]}
+                    onPress={() => updateFormData('type', 'unskilled')}
+                  >
+                    <Text style={[styles.pickerText, formData.type === 'unskilled' && styles.pickerTextActive]}>Unskilled</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </View>
+
+            <View style={styles.row}>
+              <View style={[styles.inputContainer, styles.halfWidth]}>
+                <Text style={styles.label}>English Level</Text>
+                <View style={styles.pickerContainer}>
+                  <TouchableOpacity
+                    style={[styles.pickerButton, formData.english === 'basic' && styles.pickerButtonActive]}
+                    onPress={() => updateFormData('english', 'basic')}
+                  >
+                    <Text style={[styles.pickerText, formData.english === 'basic' && styles.pickerTextActive]}>Basic</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.pickerButton, formData.english === 'intermediate' && styles.pickerButtonActive]}
+                    onPress={() => updateFormData('english', 'intermediate')}
+                  >
+                    <Text style={[styles.pickerText, formData.english === 'intermediate' && styles.pickerTextActive]}>Intermediate</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.pickerButton, formData.english === 'fluent' && styles.pickerButtonActive]}
+                    onPress={() => updateFormData('english', 'fluent')}
+                  >
+                    <Text style={[styles.pickerText, formData.english === 'fluent' && styles.pickerTextActive]}>Fluent</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              <View style={[styles.inputContainer, styles.halfWidth]}>
+                <Text style={styles.label}>Application Mode</Text>
+                <View style={styles.pickerContainer}>
+                  <TouchableOpacity
+                    style={[styles.pickerButton, formData.job_application_mode === 'online' && styles.pickerButtonActive]}
+                    onPress={() => updateFormData('job_application_mode', 'online')}
+                  >
+                    <Text style={[styles.pickerText, formData.job_application_mode === 'online' && styles.pickerTextActive]}>Online</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.pickerButton, formData.job_application_mode === 'offline' && styles.pickerButtonActive]}
+                    onPress={() => updateFormData('job_application_mode', 'offline')}
+                  >
+                    <Text style={[styles.pickerText, formData.job_application_mode === 'offline' && styles.pickerTextActive]}>Offline</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </View>
+
+            {/* Job Features */}
+            <Text style={styles.sectionTitle}>Job Features</Text>
+
+            <View style={styles.checkboxContainer}>
+              <TouchableOpacity
+                style={styles.checkboxRow}
+                onPress={() => updateFormData('is_part_time', !formData.is_part_time)}
+              >
+                <View style={[styles.checkbox, formData.is_part_time && styles.checkboxChecked]}>
+                  {formData.is_part_time && <Text style={styles.checkmark}>✓</Text>}
+                </View>
+                <Text style={styles.checkboxLabel}>Part-time Job</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.checkboxRow}
+                onPress={() => updateFormData('is_flexible_job', !formData.is_flexible_job)}
+              >
+                <View style={[styles.checkbox, formData.is_flexible_job && styles.checkboxChecked]}>
+                  {formData.is_flexible_job && <Text style={styles.checkmark}>✓</Text>}
+                </View>
+                <Text style={styles.checkboxLabel}>Flexible Job</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.checkboxRow}
+                onPress={() => updateFormData('is_incentives_involved', !formData.is_incentives_involved)}
+              >
+                <View style={[styles.checkbox, formData.is_incentives_involved && styles.checkboxChecked]}>
+                  {formData.is_incentives_involved && <Text style={styles.checkmark}>✓</Text>}
+                </View>
+                <Text style={styles.checkboxLabel}>Incentives Involved</Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* Contact Preferences */}
+            <Text style={styles.sectionTitle}>Contact Preferences</Text>
+
+            <View style={styles.checkboxContainer}>
+              <TouchableOpacity
+                style={styles.checkboxRow}
+                onPress={() => updateFormData('call', !formData.call)}
+              >
+                <View style={[styles.checkbox, formData.call && styles.checkboxChecked]}>
+                  {formData.call && <Text style={styles.checkmark}>✓</Text>}
+                </View>
+                <Text style={styles.checkboxLabel}>Allow Phone Calls</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.checkboxRow}
+                onPress={() => updateFormData('whatsapp', !formData.whatsapp)}
+              >
+                <View style={[styles.checkbox, formData.whatsapp && styles.checkboxChecked]}>
+                  {formData.whatsapp && <Text style={styles.checkmark}>✓</Text>}
+                </View>
+                <Text style={styles.checkboxLabel}>Allow WhatsApp</Text>
+              </TouchableOpacity>
+            </View>
+
             {/* Additional Details */}
             <Text style={styles.sectionTitle}>Additional Details</Text>
-            
+
             <View style={styles.inputContainer}>
               <Text style={styles.label}>Job Highlights</Text>
               <TextInput
@@ -479,6 +918,85 @@ const styles = StyleSheet.create({
   },
   bottomPadding: {
     height: verticalScale(40),
+  },
+  pickerContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: scale(8),
+  },
+  pickerButton: {
+    flex: 1,
+    minWidth: scale(60),
+    paddingVertical: verticalScale(8),
+    paddingHorizontal: scale(12),
+    borderWidth: 1,
+    borderColor: '#E9ECEF',
+    borderRadius: scale(6),
+    backgroundColor: '#F8F9FA',
+    alignItems: 'center',
+  },
+  pickerButtonActive: {
+    backgroundColor: Colors.PRIMARY,
+    borderColor: Colors.PRIMARY,
+  },
+  pickerText: {
+    fontSize: moderateScale(12),
+    color: '#666',
+    fontWeight: '500',
+  },
+  pickerTextActive: {
+    color: '#fff',
+  },
+  checkboxContainer: {
+    marginBottom: verticalScale(16),
+  },
+  checkboxRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: verticalScale(12),
+  },
+  checkbox: {
+    width: scale(20),
+    height: scale(20),
+    borderWidth: 2,
+    borderColor: '#E9ECEF',
+    borderRadius: scale(4),
+    marginRight: scale(12),
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#F8F9FA',
+  },
+  checkboxChecked: {
+    backgroundColor: Colors.PRIMARY,
+    borderColor: Colors.PRIMARY,
+  },
+  checkmark: {
+    color: '#fff',
+    fontSize: moderateScale(12),
+    fontWeight: 'bold',
+  },
+  checkboxLabel: {
+    fontSize: moderateScale(14),
+    color: '#333',
+    fontWeight: '500',
+  },
+  dropdownContainer: {
+    marginBottom: verticalScale(8),
+  },
+  loadingContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: verticalScale(12),
+    backgroundColor: '#F8F9FA',
+    borderRadius: scale(8),
+    borderWidth: 1,
+    borderColor: '#E9ECEF',
+  },
+  loadingText: {
+    marginLeft: scale(8),
+    fontSize: moderateScale(12),
+    color: '#666',
   },
 });
 

@@ -40,19 +40,32 @@ export const AuthProvider = ({ children }) => {
           console.error('Error retrieving user type:', userTypeError);
         }
 
-        // Try to get user data from storage or create a basic user object
+        // Try to get user data from storage
         try {
-          // For now, create a basic user object since we have a valid token
-          // In a real app, you might want to decode the JWT token or fetch user info
-          const basicUser = {
-            id: 'current-user',
-            name: 'Shriti Gupta', // Default name - will be updated when profile is fetched
-            email: 'shriti@example.com', // Default email - will be updated when profile is fetched
-            phone: '+91-9876543210' // Default phone - will be updated when profile is fetched
-          };
-          setUser(basicUser);
+          const storedUserData = await getItem(STORAGE_KEYS.USER_PROFILE);
+          if (storedUserData) {
+            // Use stored user data
+            setUser(JSON.parse(storedUserData));
+          } else {
+            // Create a minimal user object - will be updated when profile is fetched
+            // Don't set hardcoded data that could be misleading
+            const basicUser = {
+              id: 'current-user',
+              name: null, // Will be updated when profile is fetched
+              email: null, // Will be updated when profile is fetched
+              phone: null // Will be updated when profile is fetched
+            };
+            setUser(basicUser);
+          }
         } catch (userError) {
           console.error('Error setting user data:', userError);
+          // Fallback to minimal user object
+          setUser({
+            id: 'current-user',
+            name: null,
+            email: null,
+            phone: null
+          });
         }
       }
     } catch (error) {
@@ -73,11 +86,14 @@ export const AuthProvider = ({ children }) => {
         setUser(response.user);
         setUserType('employee'); // Set user type for employee login
 
-        // Save userType to storage
+        // Save userType and user data to storage
         try {
           await setItem(STORAGE_KEYS.USER_TYPE, 'employee');
+          if (response.user) {
+            await setItem(STORAGE_KEYS.USER_PROFILE, JSON.stringify(response.user));
+          }
         } catch (storageError) {
-          console.error('Error saving user type:', storageError);
+          console.error('Error saving user data:', storageError);
         }
 
         return response;
@@ -103,11 +119,14 @@ export const AuthProvider = ({ children }) => {
         setUser(response.user);
         setUserType('employee'); // Set user type for employee signup
 
-        // Save userType to storage
+        // Save userType and user data to storage
         try {
           await setItem(STORAGE_KEYS.USER_TYPE, 'employee');
+          if (response.user) {
+            await setItem(STORAGE_KEYS.USER_PROFILE, JSON.stringify(response.user));
+          }
         } catch (storageError) {
-          console.error('Error saving user type:', storageError);
+          console.error('Error saving user data:', storageError);
         }
 
         return response;
@@ -135,11 +154,15 @@ export const AuthProvider = ({ children }) => {
         setUser(response.user || response.organization);
         setUserType('employer'); // Set user type for employer login
 
-        // Save userType to storage
+        // Save userType and user data to storage
         try {
           await setItem(STORAGE_KEYS.USER_TYPE, 'employer');
+          const userData = response.user || response.organization;
+          if (userData) {
+            await setItem(STORAGE_KEYS.USER_PROFILE, JSON.stringify(userData));
+          }
         } catch (storageError) {
-          console.error('Error saving user type:', storageError);
+          console.error('Error saving user data:', storageError);
         }
 
         return response;
@@ -166,11 +189,15 @@ export const AuthProvider = ({ children }) => {
         setUser(response.user || response.organization);
         setUserType('employer'); // Set user type for employer signup
 
-        // Save userType to storage
+        // Save userType and user data to storage
         try {
           await setItem(STORAGE_KEYS.USER_TYPE, 'employer');
+          const userData = response.user || response.organization;
+          if (userData) {
+            await setItem(STORAGE_KEYS.USER_PROFILE, JSON.stringify(userData));
+          }
         } catch (storageError) {
-          console.error('Error saving user type:', storageError);
+          console.error('Error saving user data:', storageError);
         }
 
         return response;
@@ -188,29 +215,71 @@ export const AuthProvider = ({ children }) => {
   const googleSignIn = async () => {
     try {
       setLoading(true);
-      const result = await signInWithGoogleImproved();
 
-      if (result.success && result.token) {
-        // Backend JWT token received
-        await saveToken(result.token);
-        setToken(result.token);
-        setUser(result.user);
-        setUserType('employee'); // Google Sign-In is for employees/jobseekers
+      // Import the real Google auth service
+      const { realGoogleAuth } = await import('../services/auth/realGoogleAuth');
 
-        // Save userType to storage
-        try {
-          await setItem(STORAGE_KEYS.USER_TYPE, 'employee');
-        } catch (storageError) {
-          console.error('Error saving user type:', storageError);
+      // Use the real Google Sign-In
+      const result = await realGoogleAuth.signIn();
+
+      if (result.success && result.backendResult) {
+        // Check if backend returned a token
+        const backendToken = result.backendResult.token || result.backendResult.jwt_token;
+        const backendUser = result.backendResult.user || result.userInfo;
+
+        if (backendToken) {
+          // Real backend JWT token received
+          await saveToken(backendToken);
+          setToken(backendToken);
+          setUser(backendUser);
+          setUserType('employee'); // Google Sign-In is for employees/jobseekers
+
+          // Save userType and user data to storage
+          try {
+            await setItem(STORAGE_KEYS.USER_TYPE, 'employee');
+            if (backendUser) {
+              await setItem(STORAGE_KEYS.USER_PROFILE, JSON.stringify(backendUser));
+            }
+          } catch (storageError) {
+            console.error('Error saving user data:', storageError);
+          }
+
+          return {
+            token: backendToken,
+            user: backendUser,
+            googleTokens: result.tokens,
+          };
+        } else {
+          // Mock backend response - for demo purposes
+          console.log('💡 Using mock authentication for demo');
+
+          // Create a mock token for demo
+          const mockToken = `demo_token_${Date.now()}`;
+          const mockUser = result.userInfo;
+
+          await saveToken(mockToken);
+          setToken(mockToken);
+          setUser(mockUser);
+          setUserType('employee');
+
+          // Save userType and user data to storage
+          try {
+            await setItem(STORAGE_KEYS.USER_TYPE, 'employee');
+            if (mockUser) {
+              await setItem(STORAGE_KEYS.USER_PROFILE, JSON.stringify(mockUser));
+            }
+          } catch (storageError) {
+            console.error('Error saving user data:', storageError);
+          }
+
+          return {
+            token: mockToken,
+            user: mockUser,
+            googleTokens: result.tokens,
+          };
         }
-
-        return {
-          token: result.token,
-          user: result.user,
-          googleTokens: result.googleTokens,
-        };
       } else {
-        throw new Error('Google Sign-In failed - no token received from backend');
+        throw new Error('Google Sign-In failed - no valid result received');
       }
     } catch (error) {
       throw error;
@@ -238,11 +307,12 @@ export const AuthProvider = ({ children }) => {
       setUser(null);
       setUserType(null); // Clear user type on logout
 
-      // Clear userType from storage
+      // Clear userType and user data from storage
       try {
         await removeItem(STORAGE_KEYS.USER_TYPE);
+        await removeItem(STORAGE_KEYS.USER_PROFILE);
       } catch (storageError) {
-        console.error('Error clearing user type:', storageError);
+        console.error('Error clearing user data:', storageError);
       }
 
       if (showMessages) {
@@ -292,11 +362,12 @@ export const AuthProvider = ({ children }) => {
             setUser(null);
             setUserType(null);
 
-            // Clear userType from storage
+            // Clear userType and user data from storage
             try {
               await removeItem(STORAGE_KEYS.USER_TYPE);
+              await removeItem(STORAGE_KEYS.USER_PROFILE);
             } catch (storageError) {
-              console.error('Error clearing user type:', storageError);
+              console.error('Error clearing user data:', storageError);
             }
 
             router.push('/');

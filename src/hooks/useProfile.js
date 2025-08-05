@@ -120,7 +120,7 @@ export const useProfile = () => {
       dateOfBirth: personalInfo.dateOfBirth || '',
       alternateEmail: personalInfo.alternateEmail || '',
       alternatePhone: personalInfo.alternatePhone || '',
-      languagesKnown: personalInfo.languagesKnown || [],
+      languagesKnown: Array.isArray(personalInfo.languagesKnown) ? personalInfo.languagesKnown : [],
       currentLocation: personalInfo.currentLocation || null,
       permanentAddress: personalInfo.permanentAddress || null,
       skills: Array.isArray(apiData.skills) ? apiData.skills.map(skill => ({
@@ -160,7 +160,7 @@ export const useProfile = () => {
       })) : [],
       personalInfo: {
         currentRole: personalInfo.currentRole || '',
-        languagesKnown: personalInfo.languagesKnown || [],
+        languagesKnown: Array.isArray(personalInfo.languagesKnown) ? personalInfo.languagesKnown : [],
         rating: personalInfo.rating || 0,
         jobsApplied: personalInfo.jobsApplied || [],
         currentLocation: personalInfo.currentLocation,

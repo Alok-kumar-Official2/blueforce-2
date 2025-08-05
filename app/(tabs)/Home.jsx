@@ -297,6 +297,7 @@ const {
         visible={showJobDetails}
         job={selectedJob}
         onClose={handleCloseJobDetails}
+        profileData={profileData}
       />
 
       {/* Job Application Modals */}

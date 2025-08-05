@@ -98,6 +98,18 @@ ${profileData?.name || 'Applicant'}`;
 
   // Handle form submission
   const handleSubmit = async () => {
+    // Check if user has any resumes
+    if (availableResumes.length === 0) {
+      Alert.alert(
+        'Resume Required',
+        'You need to upload your resume before applying for jobs. Please go to your Profile tab and upload your resume first.',
+        [
+          { text: 'OK', style: 'default' }
+        ]
+      );
+      return;
+    }
+
     // Validation
     if (!selectedResumeId) {
       Alert.alert('Resume Required', 'Please select a resume to submit with your application.');
@@ -176,10 +188,10 @@ ${profileData?.name || 'Applicant'}`;
               <Ionicons name="close" size={24} color="#374151" />
             </TouchableOpacity>
             <Text className="text-lg font-semibold text-gray-900">Apply for Job</Text>
-            <TouchableOpacity 
+            <TouchableOpacity
               onPress={handleSubmit}
-              disabled={loading}
-              className={`px-4 py-2 rounded-lg ${loading ? 'bg-gray-300' : 'bg-blue-600'}`}
+              disabled={loading || availableResumes.length === 0}
+              className={`px-4 py-2 rounded-lg ${loading || availableResumes.length === 0 ? 'bg-gray-300' : 'bg-blue-600'}`}
             >
               {loading ? (
                 <ActivityIndicator size="small" color="#fff" />

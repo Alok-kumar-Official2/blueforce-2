@@ -44,6 +44,15 @@ const EmployerAuth = ({ onBack }) => {
   const [description, setDescription] = useState('');
   const [isAgency, setIsAgency] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [loadingMessage, setLoadingMessage] = useState('');
+
+  // Verification states
+  const [verificationStatus, setVerificationStatus] = useState({
+    mobile: false,
+    email: false,
+  });
+  const [showMobileModal, setShowMobileModal] = useState(false);
+  const [showEmailModal, setShowEmailModal] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -51,6 +60,65 @@ const EmployerAuth = ({ onBack }) => {
 
   const { employerLogin, employerSignup } = useAuth();
   const router = useRouter();
+
+  // Verification helper functions
+  const isValidEmail = (email) => {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  };
+
+  const isValidPhone = (phone) => {
+    return /^[6-9]\d{9}$/.test(phone);
+  };
+
+  const canVerifyMobile = () => {
+    return phone && isValidPhone(phone);
+  };
+
+  const canVerifyEmail = () => {
+    return email && isValidEmail(email);
+  };
+
+  // Verification handlers
+  const handleMobileVerify = () => {
+    if (!canVerifyMobile()) {
+      Alert.alert('Invalid Phone', 'Please enter a valid 10-digit mobile number');
+      return;
+    }
+    setShowMobileModal(true);
+  };
+
+  const handleEmailVerify = () => {
+    if (!canVerifyEmail()) {
+      Alert.alert('Invalid Email', 'Please enter a valid email address');
+      return;
+    }
+    setShowEmailModal(true);
+  };
+
+  const handleVerificationSuccess = (type) => {
+    setVerificationStatus(prev => ({ ...prev, [type]: true }));
+
+    if (type === 'mobile') {
+      setShowMobileModal(false);
+    } else {
+      setShowEmailModal(false);
+    }
+  };
+
+  // Reset verification when phone/email changes
+  const handlePhoneChange = (value) => {
+    setPhone(value);
+    if (verificationStatus.mobile) {
+      setVerificationStatus(prev => ({ ...prev, mobile: false }));
+    }
+  };
+
+  const handleEmailChange = (value) => {
+    setEmail(value);
+    if (verificationStatus.email) {
+      setVerificationStatus(prev => ({ ...prev, email: false }));
+    }
+  };
 
   useEffect(() => {
     Animated.parallel([
@@ -70,6 +138,7 @@ const EmployerAuth = ({ onBack }) => {
   const handleSignIn = async () => {
     try {
       setLoading(true);
+      setLoadingMessage('Signing you in...');
 
       // Validation
       if (!email.trim()) {
@@ -88,26 +157,34 @@ const EmployerAuth = ({ onBack }) => {
         return;
       }
 
-      const response = await employerLogin({ 
-        email: email.trim(), 
-        password: password.trim() 
+      setLoadingMessage('Authenticating credentials...');
+      const response = await employerLogin({
+        email: email.trim(),
+        password: password.trim()
       });
 
       if (response && response.token) {
-        router.push('/employer/Home');
+        setLoadingMessage('Login successful! Redirecting...');
+        setTimeout(() => {
+          router.push('/employer/Home');
+        }, 1000);
       } else {
         throw new Error('Employer login failed - no token received');
       }
     } catch (err) {
       Alert.alert('Login Failed', err.message || 'Sign in failed');
     } finally {
-      setLoading(false);
+      setTimeout(() => {
+        setLoading(false);
+        setLoadingMessage('');
+      }, 1500);
     }
   };
 
   const handleSignUp = async () => {
     try {
       setLoading(true);
+      setLoadingMessage('Preparing registration...');
 
       // Validation
       if (!name.trim()) {
@@ -127,6 +204,80 @@ const EmployerAuth = ({ onBack }) => {
 
       if (!password.trim()) {
         Alert.alert('Error', 'Please enter your password');
+        return;
+      }
+
+      // Check verification status and show specific alerts
+      if (!verificationStatus.mobile && !verificationStatus.email) {
+        Alert.alert(
+          'Verification Required',
+          'Please verify both your mobile number and email address before creating your account.',
+          [
+            {
+              text: 'Verify Mobile',
+              onPress: () => {
+                if (canVerifyMobile()) {
+                  handleMobileVerify();
+                } else {
+                  Alert.alert('Invalid Phone', 'Please enter a valid 10-digit mobile number first');
+                }
+              }
+            },
+            {
+              text: 'Verify Email',
+              onPress: () => {
+                if (canVerifyEmail()) {
+                  handleEmailVerify();
+                } else {
+                  Alert.alert('Invalid Email', 'Please enter a valid email address first');
+                }
+              }
+            },
+            { text: 'Cancel', style: 'cancel' }
+          ]
+        );
+        return;
+      }
+
+      if (!verificationStatus.mobile) {
+        Alert.alert(
+          'Mobile Verification Required',
+          'Please verify your mobile number before creating your account.',
+          [
+            {
+              text: 'Verify Now',
+              onPress: () => {
+                if (canVerifyMobile()) {
+                  handleMobileVerify();
+                } else {
+                  Alert.alert('Invalid Phone', 'Please enter a valid 10-digit mobile number first');
+                }
+              }
+            },
+            { text: 'Cancel', style: 'cancel' }
+          ]
+        );
+        return;
+      }
+
+      if (!verificationStatus.email) {
+        Alert.alert(
+          'Email Verification Required',
+          'Please verify your email address before creating your account.',
+          [
+            {
+              text: 'Verify Now',
+              onPress: () => {
+                if (canVerifyEmail()) {
+                  handleEmailVerify();
+                } else {
+                  Alert.alert('Invalid Email', 'Please enter a valid email address first');
+                }
+              }
+            },
+            { text: 'Cancel', style: 'cancel' }
+          ]
+        );
         return;
       }
 
@@ -183,18 +334,28 @@ const EmployerAuth = ({ onBack }) => {
         }
       };
 
+      setLoadingMessage('Creating your organization account...');
       const response = await employerSignup(employerData);
 
       if (response && response.token) {
-        router.push('/employer/Home');
+        setLoadingMessage('Account created! Redirecting...');
+        setTimeout(() => {
+          router.push('/employer/Home');
+        }, 1000);
       } else {
-        Alert.alert('Success', 'Registration successful! Please check your email for confirmation link.');
-        setAuthType('signin');
+        setLoadingMessage('Registration successful!');
+        setTimeout(() => {
+          Alert.alert('Success', 'Registration successful! Please check your email for confirmation link.');
+          setAuthType('signin');
+        }, 1000);
       }
     } catch (err) {
       Alert.alert('Registration Failed', err.message || 'Sign up failed');
     } finally {
-      setLoading(false);
+      setTimeout(() => {
+        setLoading(false);
+        setLoadingMessage('');
+      }, 1500);
     }
   };
 
@@ -283,12 +444,51 @@ const EmployerAuth = ({ onBack }) => {
                   <View style={styles.inputContainer}>
                     <Ionicons name="call-outline" size={20} color="#666" style={styles.inputIcon} />
                     <TextInput
-                      style={styles.input}
+                      style={[styles.input, authType === 'signup' && phone && styles.inputWithVerification]}
                       placeholder="Phone Number"
                       value={phone}
-                      onChangeText={setPhone}
+                      onChangeText={handlePhoneChange}
                       keyboardType="phone-pad"
+                      maxLength={10}
                     />
+                    {/* Phone Verification */}
+                    {authType === 'signup' && phone && (
+                      <TouchableOpacity
+                        style={styles.verificationButton}
+                        onPress={verificationStatus.mobile ? null : handleMobileVerify}
+                        disabled={!canVerifyMobile() || verificationStatus.mobile}
+                      >
+                        <Ionicons
+                          name={
+                            verificationStatus.mobile
+                              ? "checkmark-circle"
+                              : canVerifyMobile()
+                                ? "shield-outline"
+                                : "shield-outline"
+                          }
+                          size={16}
+                          color={
+                            verificationStatus.mobile
+                              ? "#10B981"
+                              : canVerifyMobile()
+                                ? "#2E5B8A"
+                                : "#9CA3AF"
+                          }
+                        />
+                        <Text style={[
+                          styles.verifyText,
+                          {
+                            color: verificationStatus.mobile
+                              ? "#10B981"
+                              : canVerifyMobile()
+                                ? "#2E5B8A"
+                                : "#9CA3AF"
+                          }
+                        ]}>
+                          {verificationStatus.mobile ? "Verified" : "Verify"}
+                        </Text>
+                      </TouchableOpacity>
+                    )}
                   </View>
 
                   <Text style={styles.sectionTitle}>Organization Details</Text>
@@ -375,13 +575,51 @@ const EmployerAuth = ({ onBack }) => {
               <View style={styles.inputContainer}>
                 <Ionicons name="mail-outline" size={20} color="#666" style={styles.inputIcon} />
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, authType === 'signup' && email && styles.inputWithVerification]}
                   placeholder="Email Address"
                   value={email}
-                  onChangeText={setEmail}
+                  onChangeText={handleEmailChange}
                   keyboardType="email-address"
                   autoCapitalize="none"
                 />
+                {/* Email Verification */}
+                {authType === 'signup' && email && (
+                  <TouchableOpacity
+                    style={styles.verificationButton}
+                    onPress={verificationStatus.email ? null : handleEmailVerify}
+                    disabled={!canVerifyEmail() || verificationStatus.email}
+                  >
+                    <Ionicons
+                      name={
+                        verificationStatus.email
+                          ? "checkmark-circle"
+                          : canVerifyEmail()
+                            ? "shield-outline"
+                            : "shield-outline"
+                      }
+                      size={16}
+                      color={
+                        verificationStatus.email
+                          ? "#10B981"
+                          : canVerifyEmail()
+                            ? "#2E5B8A"
+                            : "#9CA3AF"
+                      }
+                    />
+                    <Text style={[
+                      styles.verifyText,
+                      {
+                        color: verificationStatus.email
+                          ? "#10B981"
+                          : canVerifyEmail()
+                            ? "#2E5B8A"
+                            : "#9CA3AF"
+                      }
+                    ]}>
+                      {verificationStatus.email ? "Verified" : "Verify"}
+                    </Text>
+                  </TouchableOpacity>
+                )}
               </View>
 
               <View style={styles.inputContainer}>
@@ -421,7 +659,10 @@ const EmployerAuth = ({ onBack }) => {
                   style={styles.submitGradient}
                 >
                   {loading ? (
-                    <ActivityIndicator color="#FFFFFF" size="small" />
+                    <View style={styles.loadingContainer}>
+                      <ActivityIndicator color="#FFFFFF" size="small" />
+                      <Text style={styles.loadingText}>{loadingMessage}</Text>
+                    </View>
                   ) : (
                     <Text style={styles.submitButtonText}>
                       {authType === 'signin' ? 'Sign In' : 'Create Employer Account'}
@@ -651,6 +892,38 @@ const styles = StyleSheet.create({
     color: '#2E5B8A',
     fontSize: Math.min(width * 0.035, 13),
     fontWeight: '600',
+  },
+
+  // Verification Styles
+  inputWithVerification: {
+    paddingRight: scale(80), // Make space for verification button
+  },
+  verificationButton: {
+    position: 'absolute',
+    right: scale(12),
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: scale(8),
+    paddingVertical: scale(4),
+    borderRadius: scale(12),
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+    zIndex: 1,
+  },
+  verifyText: {
+    fontSize: moderateScale(11),
+    fontWeight: '600',
+    marginLeft: scale(4),
+  },
+  loadingContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  loadingText: {
+    color: '#FFFFFF',
+    fontSize: moderateScale(14),
+    fontWeight: '500',
+    marginLeft: scale(8),
   },
 });
 

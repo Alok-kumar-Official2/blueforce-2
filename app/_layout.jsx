@@ -5,6 +5,7 @@ import "../global.css";
 import CoverLetterModal from '../src/components/job/CoverLetterModal';
 import { AuthProvider } from '../src/contexts/AuthContext';
 import { JobApplicationProvider, useJobApplication } from '../src/contexts/JobApplicationContext';
+import { ThemeProvider } from '../src/contexts/ThemeContext';
 
 // Component to render the global CoverLetterModal
 function GlobalModals() {
@@ -30,19 +31,21 @@ function GlobalModals() {
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
-      <AuthProvider>
-        <JobApplicationProvider>
-          <>
-            <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="index" />
-              <Stack.Screen name="(tabs)" />
-              <Stack.Screen name="employer" />
-            </Stack>
-            <GlobalModals />
-            <Toast />
-          </>
-        </JobApplicationProvider>
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <JobApplicationProvider>
+            <>
+              <Stack screenOptions={{ headerShown: false }}>
+                <Stack.Screen name="index" />
+                <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="employer" />
+              </Stack>
+              <GlobalModals />
+              <Toast />
+            </>
+          </JobApplicationProvider>
+        </AuthProvider>
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }

@@ -452,3 +452,262 @@ export const extractFileInfoFromUrl = (signedUrl, defaultName = 'file') => {
     };
   }
 };
+
+// ============================================
+// EMPLOYER UPLOAD FUNCTIONS
+// ============================================
+
+/**
+ * Upload Employer PAN Document
+ * Endpoint: {{base_url}}/employer/upload/pan
+ * Payload: panDocument (file - PDF, JPG, PNG, max 5MB)
+ */
+export const uploadEmployerPan = async (panFile) => {
+  try {
+    if (!panFile || !panFile.uri) {
+      throw new Error('Invalid PAN document provided');
+    }
+
+    const token = await getToken();
+    if (!token) {
+      throw new Error('No authentication token found. Please login again.');
+    }
+
+    const formData = new FormData();
+    let mimeType = panFile.type || 'image/jpeg';
+    if (mimeType === 'image') {
+      mimeType = 'image/jpeg';
+    }
+
+    const fileObject = {
+      uri: panFile.uri,
+      type: mimeType,
+      name: panFile.name || 'company-pan.pdf',
+    };
+
+    formData.append('panDocument', fileObject);
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 30000);
+
+    const response = await fetch(`${API_BASE}/employer/upload/pan`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+      },
+      body: formData,
+      signal: controller.signal,
+    });
+
+    clearTimeout(timeoutId);
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Upload failed: ${response.status} ${response.statusText} - ${errorText}`);
+    }
+
+    const result = await response.json();
+    return result;
+
+  } catch (error) {
+    console.error('Upload Employer PAN error:', error);
+    throw error;
+  }
+};
+
+/**
+ * Upload Employer GST Document
+ * Endpoint: {{base_url}}/employer/upload/gst
+ * Payload: gstDocument (file - PDF, JPG, PNG, max 5MB)
+ */
+export const uploadEmployerGst = async (gstFile) => {
+  try {
+    if (!gstFile || !gstFile.uri) {
+      throw new Error('Invalid GST document provided');
+    }
+
+    const token = await getToken();
+    if (!token) {
+      throw new Error('No authentication token found. Please login again.');
+    }
+
+    const formData = new FormData();
+    let mimeType = gstFile.type || 'image/jpeg';
+    if (mimeType === 'image') {
+      mimeType = 'image/jpeg';
+    }
+
+    const fileObject = {
+      uri: gstFile.uri,
+      type: mimeType,
+      name: gstFile.name || 'company-gst.pdf',
+    };
+
+    formData.append('gstDocument', fileObject);
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 30000);
+
+    const response = await fetch(`${API_BASE}/employer/upload/gst`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+      },
+      body: formData,
+      signal: controller.signal,
+    });
+
+    clearTimeout(timeoutId);
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Upload failed: ${response.status} ${response.statusText} - ${errorText}`);
+    }
+
+    const result = await response.json();
+    return result;
+
+  } catch (error) {
+    console.error('Upload Employer GST error:', error);
+    throw error;
+  }
+};
+
+/**
+ * Upload Employer Company Registration Document
+ * Endpoint: {{base_url}}/employer/upload/company-registration
+ * Payload: companyRegistrationDocument (file - PDF, JPG, PNG, max 5MB)
+ */
+export const uploadEmployerCompanyRegistration = async (registrationFile) => {
+  try {
+    if (!registrationFile || !registrationFile.uri) {
+      throw new Error('Invalid company registration document provided');
+    }
+
+    const token = await getToken();
+    if (!token) {
+      throw new Error('No authentication token found. Please login again.');
+    }
+
+    const formData = new FormData();
+    let mimeType = registrationFile.type || 'image/jpeg';
+    if (mimeType === 'image') {
+      mimeType = 'image/jpeg';
+    }
+
+    const fileObject = {
+      uri: registrationFile.uri,
+      type: mimeType,
+      name: registrationFile.name || 'company-registration.pdf',
+    };
+
+    formData.append('companyRegistrationDocument', fileObject);
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 30000);
+
+    const response = await fetch(`${API_BASE}/employer/upload/company-registration`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+      },
+      body: formData,
+      signal: controller.signal,
+    });
+
+    clearTimeout(timeoutId);
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Upload failed: ${response.status} ${response.statusText} - ${errorText}`);
+    }
+
+    const result = await response.json();
+    return result;
+
+  } catch (error) {
+    console.error('Upload Employer Company Registration error:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get Employer Profile Data
+ * Endpoint: {{base_url}}/employer/profile
+ */
+export const getEmployerProfileData = async () => {
+  try {
+    const response = await fetch(`${API_BASE}/employer/profile`, {
+      method: 'GET',
+      headers: await getAuthHeaders(),
+    });
+
+    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(result.error || result.message || 'Failed to fetch employer profile data');
+    }
+
+    return result;
+  } catch (error) {
+    console.error('Get employer profile data error:', error);
+    throw error;
+  }
+};
+
+/**
+ * Upload Employer Aadhar Document
+ * Endpoint: {{base_url}}/employer/upload/aadhar
+ * Payload: aadharDocument (file - PDF, JPG, PNG, max 5MB)
+ */
+export const uploadEmployerAadhar = async (aadharFile) => {
+  try {
+    if (!aadharFile || !aadharFile.uri) {
+      throw new Error('Invalid Aadhar document provided');
+    }
+
+    const token = await getToken();
+    if (!token) {
+      throw new Error('No authentication token found. Please login again.');
+    }
+
+    const formData = new FormData();
+    let mimeType = aadharFile.type || 'image/jpeg';
+    if (mimeType === 'image') {
+      mimeType = 'image/jpeg';
+    }
+
+    const fileObject = {
+      uri: aadharFile.uri,
+      type: mimeType,
+      name: aadharFile.name || 'company-aadhar.pdf',
+    };
+
+    formData.append('aadharDocument', fileObject);
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 30000);
+
+    const response = await fetch(`${API_BASE}/employer/upload/aadhar`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+      },
+      body: formData,
+      signal: controller.signal,
+    });
+
+    clearTimeout(timeoutId);
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Upload failed: ${response.status} ${response.statusText} - ${errorText}`);
+    }
+
+    const result = await response.json();
+    return result;
+
+  } catch (error) {
+    console.error('Upload Employer Aadhar error:', error);
+    throw error;
+  }
+};

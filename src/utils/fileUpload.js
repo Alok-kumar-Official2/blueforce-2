@@ -6,6 +6,7 @@ import { Alert } from 'react-native';
 // File size limits (in bytes)
 const MAX_FILE_SIZE = {
   IMAGE: 5 * 1024 * 1024, // 5MB
+  LOGO: 2 * 1024 * 1024, // 2MB for company logos
   DOCUMENT: 10 * 1024 * 1024, // 10MB
 };
 
@@ -144,6 +145,50 @@ export const pickDocument = async (type = 'DOCUMENT') => {
 };
 
 /**
+ * Pick a company logo image with 2MB limit
+ */
+export const pickCompanyLogo = async (options = {}) => {
+  try {
+    // Request permissions
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permission Required', 'Please grant camera roll permissions to upload images.');
+      return null;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      allowsEditing: true,
+      aspect: options.aspect || [1, 1],
+      quality: options.quality || 0.8,
+      base64: false,
+    });
+
+    if (!result.canceled && result.assets[0]) {
+      const asset = result.assets[0];
+
+      // Check file size (2MB limit for logos)
+      if (asset.fileSize && asset.fileSize > MAX_FILE_SIZE.LOGO) {
+        Alert.alert('File Too Large', 'Please select a logo smaller than 2MB.');
+        return null;
+      }
+
+      return {
+        uri: asset.uri,
+        type: asset.type || 'image/jpeg',
+        name: asset.fileName || `company-logo_${Date.now()}.jpg`,
+        size: asset.fileSize || 0,
+      };
+    }
+
+    return null;
+  } catch (error) {
+    console.error('Error picking company logo:', error);
+    Alert.alert('Error', 'Failed to pick logo. Please try again.');
+    return null;
+  }
+};
+
+/**
  * Show image picker options (Gallery or Camera)
  */
 export const showImagePickerOptions = (onImageSelected, options = {}) => {
@@ -163,6 +208,40 @@ export const showImagePickerOptions = (onImageSelected, options = {}) => {
         text: 'Gallery',
         onPress: async () => {
           const image = await pickImage(options);
+          if (image) onImageSelected(image);
+        },
+      },
+    ]
+  );
+};
+
+/**
+ * Show company logo picker options (Gallery or Camera) with 2MB limit
+ */
+export const showCompanyLogoPickerOptions = (onImageSelected, options = {}) => {
+  Alert.alert(
+    'Select Company Logo',
+    'Choose an option to select your company logo (max 2MB)',
+    [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Camera',
+        onPress: async () => {
+          const image = await takePhoto({ ...options, maxSize: MAX_FILE_SIZE.LOGO });
+          if (image) {
+            // Check size for camera photos too
+            if (image.size > MAX_FILE_SIZE.LOGO) {
+              Alert.alert('File Too Large', 'Please take a smaller photo or reduce quality.');
+              return;
+            }
+            onImageSelected(image);
+          }
+        },
+      },
+      {
+        text: 'Gallery',
+        onPress: async () => {
+          const image = await pickCompanyLogo(options);
           if (image) onImageSelected(image);
         },
       },

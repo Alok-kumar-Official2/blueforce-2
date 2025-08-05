@@ -81,7 +81,7 @@ const PreferencesSection = () => {
             )}
 
             {/* Preferred Job Roles */}
-            {preferences.preferred_job_roles && preferences.preferred_job_roles.length > 0 && (
+            {preferences.preferred_job_roles && Array.isArray(preferences.preferred_job_roles) && preferences.preferred_job_roles.length > 0 && (
               <View>
                 <Text className="text-sm font-medium text-gray-700 mb-2">Preferred Roles:</Text>
                 <View className="flex-row flex-wrap gap-2">
@@ -95,7 +95,7 @@ const PreferencesSection = () => {
             )}
 
             {/* Preferred Work Modes */}
-            {preferences.preferred_work_modes && preferences.preferred_work_modes.length > 0 && (
+            {preferences.preferred_work_modes && Array.isArray(preferences.preferred_work_modes) && preferences.preferred_work_modes.length > 0 && (
               <View>
                 <Text className="text-sm font-medium text-gray-700 mb-2">Work Modes:</Text>
                 <View className="flex-row flex-wrap gap-2">
@@ -109,7 +109,7 @@ const PreferencesSection = () => {
             )}
 
             {/* Preferred Work Shifts */}
-            {preferences.preferred_work_shifts && preferences.preferred_work_shifts.length > 0 && (
+            {preferences.preferred_work_shifts && Array.isArray(preferences.preferred_work_shifts) && preferences.preferred_work_shifts.length > 0 && (
               <View>
                 <Text className="text-sm font-medium text-gray-700 mb-2">Work Shifts:</Text>
                 <View className="flex-row flex-wrap gap-2">
@@ -123,7 +123,7 @@ const PreferencesSection = () => {
             )}
 
             {/* Preferred Employment Types */}
-            {preferences.preferred_employment_types && preferences.preferred_employment_types.length > 0 && (
+            {preferences.preferred_employment_types && Array.isArray(preferences.preferred_employment_types) && preferences.preferred_employment_types.length > 0 && (
               <View>
                 <Text className="text-sm font-medium text-gray-700 mb-2">Employment Types:</Text>
                 <View className="flex-row flex-wrap gap-2">
@@ -137,7 +137,7 @@ const PreferencesSection = () => {
             )}
 
             {/* Preferred Languages */}
-            {preferences.preferred_languages && preferences.preferred_languages.length > 0 && (
+            {preferences.preferred_languages && Array.isArray(preferences.preferred_languages) && preferences.preferred_languages.length > 0 && (
               <View>
                 <Text className="text-sm font-medium text-gray-700 mb-2">Languages:</Text>
                 <View className="flex-row flex-wrap gap-2">
