@@ -1,6 +1,11 @@
 // Custom hook for managing experience
 import { useEffect, useState } from 'react';
-import { addExperience, deleteExperience, getExperience, updateExperience } from '../services/experienceService';
+import {
+    createWorkExperience,
+    deleteWorkExperience,
+    getWorkExperience,
+    updateWorkExperience
+} from '../services/experienceService';
 
 export const useExperience = () => {
   const [experience, setExperience] = useState([]);
@@ -14,19 +19,25 @@ export const useExperience = () => {
 
     return {
       id: apiData.id,
-      // Handle both fetch format (jobTitle) and update format (job_title)
-      position: apiData.jobTitle || apiData.job_title || apiData.position || apiData.title,
-      // Handle both fetch format (companyName) and update format (company_name)
-      company: apiData.companyName || apiData.company_name || apiData.company,
-      // Handle both fetch format (jobDescription) and update format (description)
-      description: apiData.jobDescription || apiData.description,
-      // Handle both formats for dates
-      startDate: apiData.startDate || apiData.start_date,
-      endDate: apiData.endDate || apiData.end_date,
-      // Handle both formats for current status
-      isCurrent: apiData.isCurrent || apiData.is_current || false,
-      // Handle both fetch format (salaryIssued) and update format (monthly_salary)
-      salary: apiData.salaryIssued || apiData.monthly_salary
+      // Handle both fetch format (jobTitle) and update format (job_title) - prioritize snake_case as it's more consistent
+      jobTitle: apiData.job_title || apiData.jobTitle || apiData.position || apiData.title,
+      companyName: apiData.company_name || apiData.companyName || apiData.company,
+      jobDescription: apiData.description || apiData.jobDescription,
+      startDate: apiData.start_date || apiData.startDate,
+      endDate: apiData.end_date || apiData.endDate,
+      isCurrent: apiData.is_current !== undefined ? apiData.is_current : (apiData.isCurrent || false),
+      salaryIssued: apiData.monthly_salary || apiData.salaryIssued,
+      technologiesUsed: apiData.technologies_used || apiData.technologiesUsed,
+      // Keep backend format for API calls
+      job_title: apiData.job_title || apiData.jobTitle,
+      company_name: apiData.company_name || apiData.companyName,
+      description: apiData.description || apiData.jobDescription,
+      start_date: apiData.start_date || apiData.startDate,
+      end_date: apiData.end_date || apiData.endDate,
+      is_current: apiData.is_current !== undefined ? apiData.is_current : (apiData.isCurrent || false),
+      monthly_salary: apiData.monthly_salary || apiData.salaryIssued,
+      created_at: apiData.created_at,
+      updated_at: apiData.updated_at
     };
   };
 
@@ -36,17 +47,22 @@ export const useExperience = () => {
       setLoading(true);
       setError(null);
 
-      const result = await getExperience();
+      const result = await getWorkExperience();
 
-      if (result.success) {
-        const transformedData = (result.data || []).map(transformExperienceData);
+      // Handle direct API response (array of experience records)
+      if (Array.isArray(result)) {
+        const transformedData = result.map(transformExperienceData);
+        setExperience(transformedData);
+      } else if (result && Array.isArray(result.data)) {
+        // Handle wrapped response if API changes
+        const transformedData = result.data.map(transformExperienceData);
         setExperience(transformedData);
       } else {
-        setError(result.error);
+        setExperience([]);
       }
     } catch (err) {
-      console.error('Experience fetch exception:', err);
       setError(err.message);
+      setExperience([]);
     } finally {
       setLoading(false);
     }
@@ -57,24 +73,18 @@ export const useExperience = () => {
     try {
       setError(null);
       
-      const result = await addExperience(experienceData);
+      const result = await createWorkExperience(experienceData);
       
-      if (result.success) {
-        // Handle the response - it might be an array
-        let newExperience = result.data;
-        if (Array.isArray(result.data) && result.data.length > 0) {
-          newExperience = result.data[0];
-        }
-        
+      // Handle direct API response - backend returns: {message: "...", experience: {...}}
+      if (result && result.message && result.experience) {
         // Transform the new experience data to match UI expectations
-        const transformedExperience = transformExperienceData(newExperience);
+        const transformedExperience = transformExperienceData(result.experience);
         
         // Add the new experience to the local state
         setExperience(prevExperience => [...prevExperience, transformedExperience]);
         return { success: true, data: transformedExperience };
       } else {
-        setError(result.error);
-        return { success: false, error: result.error };
+        throw new Error('Failed to create experience - invalid response format');
       }
     } catch (err) {
       setError(err.message);
@@ -87,15 +97,17 @@ export const useExperience = () => {
     try {
       setError(null);
       
-      const result = await deleteExperience(experienceId);
+      const result = await deleteWorkExperience(experienceId);
       
-      if (result.success) {
+      // Handle direct API response - delete returns: {message: "..."}
+      if (result && result.message) {
         // Remove experience from local state
         setExperience(prevExperience => prevExperience.filter(exp => exp.id !== experienceId));
         return { success: true };
       } else {
-        setError(result.error);
-        return { success: false, error: result.error };
+        // Even empty response can be success for delete
+        setExperience(prevExperience => prevExperience.filter(exp => exp.id !== experienceId));
+        return { success: true };
       }
     } catch (err) {
       setError(err.message);
@@ -107,44 +119,27 @@ export const useExperience = () => {
   const handleUpdateExperience = async (experienceId, experienceData) => {
     try {
       setError(null);
-      
-      const result = await updateExperience(experienceId, experienceData);
-      
-      if (result.success) {
-        // console.log('Raw experience update response:', result.data);
 
-        // Handle the response - it might be nested under 'work_experience' key
-        let updatedExperience = result.data;
+      const result = await updateWorkExperience(experienceId, experienceData);
 
-        // Check if the response has nested experience data
-        if (result.data.work_experience) {
-          updatedExperience = result.data.work_experience;
-        } else if (result.data.experience) {
-          updatedExperience = result.data.experience;
-        } else if (Array.isArray(result.data) && result.data.length > 0) {
-          updatedExperience = result.data[0];
-        }
-
-        // console.log('Extracted updated experience data:', updatedExperience);
-
+      // Handle direct API response - backend returns: {message: "...", experience: {...}, changes: {...}}
+      if (result && result.message && result.experience) {
+        const updatedExperience = result.experience;
+        
         // Transform the updated experience data to match UI expectations
         const transformedExperience = transformExperienceData(updatedExperience);
-
-        // console.log('Transformed updated experience:', transformedExperience);
 
         // Update experience in local state
         setExperience(prevExperience => {
           const newExperience = prevExperience.map(exp =>
             exp.id === experienceId ? transformedExperience : exp
           );
-          console.log('Updated experience list:', newExperience);
           return newExperience;
         });
 
         return { success: true, data: transformedExperience };
       } else {
-        setError(result.error);
-        return { success: false, error: result.error };
+        throw new Error('Unexpected response format');
       }
     } catch (err) {
       setError(err.message);

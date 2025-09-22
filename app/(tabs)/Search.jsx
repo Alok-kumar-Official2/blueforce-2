@@ -1,11 +1,14 @@
 
+import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
+import { COLORS } from '../../constant/colors';
 import JobCard from '../../src/components/job/JobCard';
 import JobDetailsModal from '../../src/components/job/JobDetailsModal';
 import FilterModal from '../../src/components/search/FilterModal';
 import JobResultsHeader from '../../src/components/search/JobResultsHeader';
 import SearchBarSection from '../../src/components/search/SearchBarSection';
+import { useAppliedJobs } from '../../src/hooks/useAppliedJobs';
 import { useProfile } from '../../src/hooks/useProfile';
 
 // Keep the old imports as fallback
@@ -13,6 +16,7 @@ import { filterJobsAdvanced, getAllJobs, searchJobs, searchJobsByLocation } from
 
 export default function SearchScreen() {
   const { profileData } = useProfile();
+  const { refreshAppliedJobs } = useAppliedJobs(); // Add this for refresh
   const [jobTitle, setJobTitle] = useState('');
   const [location, setLocation] = useState('');
   const [jobs, setJobs] = useState([]);
@@ -154,7 +158,12 @@ export default function SearchScreen() {
     fetchJobs(true); // Always fetch jobs on mount with force refresh
   }, []);
 
-
+  // Simple refresh when tab is focused - this will sync applied jobs
+  useFocusEffect(
+    useCallback(() => {
+      refreshAppliedJobs(); // Refresh applied jobs when user switches to this tab
+    }, [refreshAppliedJobs])
+  );
 
   // Debounced search effect
   useEffect(() => {
@@ -273,7 +282,7 @@ export default function SearchScreen() {
 
 
   return (
-    <View className="flex-1 bg-gray-100 px-4 py-4">
+    <View style={{ flex: 1, backgroundColor: COLORS.background.secondary, paddingHorizontal: 16, paddingVertical: 16 }}>
       <SearchBarSection
         jobTitle={jobTitle}
         location={location}
@@ -299,7 +308,7 @@ export default function SearchScreen() {
 
       {/* Job List */}
       {loading ? (
-        <ActivityIndicator size="large" color="#2563eb" />
+        <ActivityIndicator size="large" color={COLORS.primary.black} />
       ) : (
         <FlatList
           data={jobs}
@@ -315,8 +324,8 @@ export default function SearchScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={handleRefresh}
-              colors={['#0A66C2']}
-              tintColor="#0A66C2"
+              colors={[COLORS.primary.black]}
+              tintColor={COLORS.primary.black}
             />
           }
         />

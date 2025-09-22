@@ -71,7 +71,7 @@ const EmployerHome = () => {
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
       {/* Welcome Card */}
       <View style={styles.welcomeCard}>
-        <Text style={styles.welcomeTitle}>Welcome back, Google User!</Text>
+        <Text style={styles.welcomeTitle}>Welcome back!</Text>
         <Text style={styles.welcomeSubtitle}>You have 1 new applications to review</Text>
         
         <View style={styles.buttonRow}>

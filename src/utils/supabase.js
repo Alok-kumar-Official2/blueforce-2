@@ -36,7 +36,7 @@ if (supabaseUrl && supabaseAnonKey) {
     },
   });
 } else {
-  console.warn('Supabase environment variables not found. Google OAuth will not work.');
+  console.warn('Supabase environment variables not found. Supabase features will not work.');
 }
 
 export default supabase;

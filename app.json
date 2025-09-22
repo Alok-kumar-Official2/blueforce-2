@@ -3,8 +3,7 @@
     "name": "blueforce",
     "slug": "blueforce",
     "version": "1.0.0",
-     "extra": {
-      "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "1077220915596-2d7vvrpn87dc3dgi0g1h8s6too22a1am.apps.googleusercontent.com",
+    "extra": {
       "EXPO_PUBLIC_API_BASE_URL": "https://devapi.blueforce.app"
     },
     "orientation": "portrait",
@@ -14,7 +13,11 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.blueforce.app"
+      "bundleIdentifier": "com.blueforce.app",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "This app uses location to help you find nearby jobs and update your profile location for better job matching.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "This app uses location to help you find nearby jobs and update your profile location for better job matching."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -22,7 +25,11 @@
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
-      "package": "com.blueforce.app"
+      "package": "com.blueforce.app",
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION"
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -31,16 +38,14 @@
     },
     "plugins": [
       "expo-router",
+      "expo-secure-store",
+      "expo-font",
       [
-        "expo-splash-screen",
+        "expo-location",
         {
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 200,
-          "resizeMode": "contain",
-          "backgroundColor": "#ffffff"
+          "locationAlwaysAndWhenInUsePermission": "This app uses location to help you find nearby jobs and update your profile location for better job matching."
         }
-      ],
-      "expo-secure-store"
+      ]
     ],
     "experiments": {
       "typedRoutes": true

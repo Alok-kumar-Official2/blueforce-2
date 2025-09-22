@@ -9,8 +9,6 @@ const { execSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
-console.log('🔍 Running Code Quality Checks...\n');
-
 // 1. Check for hardcoded secrets
 console.log('1. Checking for hardcoded secrets...');
 const secretPatterns = [
@@ -53,12 +51,10 @@ function checkForSecrets(dir) {
 
 const secretIssues = checkForSecrets('.');
 if (secretIssues.length > 0) {
-  console.log('❌ Found potential hardcoded secrets:');
   secretIssues.forEach(issue => {
     console.log(`   ${issue.file}: ${issue.issue}`);
   });
 } else {
-  console.log('✅ No hardcoded secrets found');
 }
 
 // 2. Check for TODO/FIXME comments
@@ -94,7 +90,6 @@ function checkForTodos(dir) {
 
 const todos = checkForTodos('.');
 if (todos.length > 0) {
-  console.log(`⚠️  Found ${todos.length} TODO/FIXME comments:`);
   todos.slice(0, 10).forEach(todo => {
     console.log(`   ${todo.file}:${todo.line} - ${todo.content}`);
   });
@@ -102,7 +97,6 @@ if (todos.length > 0) {
     console.log(`   ... and ${todos.length - 10} more`);
   }
 } else {
-  console.log('✅ No TODO/FIXME comments found');
 }
 
 // 3. Check for console.log statements
@@ -141,7 +135,6 @@ function checkForConsoleLog(dir) {
 
 const consoleLogs = checkForConsoleLog('.');
 if (consoleLogs.length > 0) {
-  console.log(`⚠️  Found ${consoleLogs.length} console statements:`);
   consoleLogs.slice(0, 5).forEach(log => {
     console.log(`   ${log.file}:${log.line} - ${log.content}`);
   });
@@ -149,7 +142,6 @@ if (consoleLogs.length > 0) {
     console.log(`   ... and ${consoleLogs.length - 5} more`);
   }
 } else {
-  console.log('✅ No console statements found');
 }
 
 // 4. Check environment variables
@@ -159,29 +151,21 @@ const envFile = fs.existsSync('.env');
 const gitignoreContent = fs.readFileSync('.gitignore', 'utf8');
 
 if (envExample) {
-  console.log('✅ .env.example file exists');
 } else {
-  console.log('❌ .env.example file missing');
 }
 
 if (gitignoreContent.includes('.env')) {
-  console.log('✅ .env files are in .gitignore');
 } else {
-  console.log('❌ .env files not properly ignored in git');
 }
 
 // 5. Summary
-console.log('\n📊 Code Quality Summary:');
 console.log(`   Potential secrets: ${secretIssues.length}`);
 console.log(`   TODO/FIXME comments: ${todos.length}`);
 console.log(`   Console statements: ${consoleLogs.length}`);
-console.log(`   Environment config: ${envExample && gitignoreContent.includes('.env') ? '✅' : '❌'}`);
 
 const totalIssues = secretIssues.length + (consoleLogs.length > 0 ? 1 : 0);
 if (totalIssues === 0) {
-  console.log('\n🎉 Code quality checks passed!');
   process.exit(0);
 } else {
-  console.log(`\n⚠️  Found ${totalIssues} critical issues that should be fixed before SonarQube analysis`);
   process.exit(1);
 }

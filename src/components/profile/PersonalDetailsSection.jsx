@@ -104,6 +104,7 @@ const PersonalDetailsSection = ({ profileData, onRefresh }) => {
         visible={showPersonalDetailsModal}
         onClose={handleCloseModal}
         profileData={profileData}
+        onUpdateSuccess={onRefresh}
       />
     </>
   );

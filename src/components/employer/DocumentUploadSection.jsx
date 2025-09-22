@@ -8,6 +8,7 @@ import {
     TouchableOpacity,
     View
 } from 'react-native';
+import { useAuth } from '../../contexts/AuthContext';
 import {
     uploadEmployerAadhar,
     uploadEmployerCompanyRegistration,
@@ -76,7 +77,14 @@ const DocumentBadge = ({ title, status, onView, hasDocument, onUpload }) => {
 };
 
 const DocumentUploadSection = ({ profileData, onRefresh }) => {
+  const { userType } = useAuth();
   const [uploading, setUploading] = useState({});
+
+  // 🔥 SAFETY CHECK: Only render for employers
+  if (userType !== 'employer') {
+    
+    return null;
+  }
 
   // Debug: Log profile data to see what we're getting
   console.log('DocumentUploadSection profileData:', profileData);
@@ -211,8 +219,6 @@ const DocumentUploadSection = ({ profileData, onRefresh }) => {
           />
         ))}
       </View>
-
-
 
       {/* Show upload prompt and status information */}
       <View style={styles.infoSection}>

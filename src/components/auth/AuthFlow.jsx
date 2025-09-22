@@ -1,14 +1,12 @@
-import React, { useState, useEffect } from 'react';
-import { View, StyleSheet } from 'react-native';
-import SplashScreen from './SplashScreen';
-import UserTypeSelection from './UserTypeSelection';
-import EmployeeAuth from './EmployeeAuth';
-import EmployerAuth from './EmployerAuth';
-import { useAuth } from '../../contexts/AuthContext';
 import { useRouter } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { useAuth } from '../../contexts/AuthContext';
+import AnimatedLogo from '../common/AnimatedLogo';
+import UserTypeSelection from './UserTypeSelection';
 
 const AuthFlow = () => {
-  const [currentScreen, setCurrentScreen] = useState('splash'); // 'splash', 'userType', 'employee', 'employer'
+  const [showLogo, setShowLogo] = useState(true);
   const { token, loading, userType } = useAuth();
   const router = useRouter();
 
@@ -23,56 +21,60 @@ const AuthFlow = () => {
     }
   }, [token, loading, userType]);
 
-  // Don't render anything if we're loading or user is authenticated
+  useEffect(() => {
+    // Show animated logo for 2 seconds then go to user type selection
+    const timer = setTimeout(() => {
+      setShowLogo(false);
+    }, 2000);
+
+    return () => clearTimeout(timer);
+  }, []);
+
+  // Show animated logo while loading or if user is authenticated
   if (loading || token) {
-    return <View style={styles.container} />;
+    return (
+      <View style={styles.splashContainer}>
+        <AnimatedLogo size="large" showCompanyName={true} />
+      </View>
+    );
   }
 
-  const handleSplashComplete = () => {
-    setCurrentScreen('userType');
-  };
+  // Show animated logo first
+  if (showLogo) {
+    return (
+      <View style={styles.splashContainer}>
+        <AnimatedLogo size="large" showCompanyName={true} />
+      </View>
+    );
+  }
 
   const handleUserTypeSelect = (userType) => {
     if (userType === 'employee') {
-      setCurrentScreen('employee');
+      router.push('/auth/employee');
     } else if (userType === 'employer') {
-      setCurrentScreen('employer');
+      router.push('/auth/employer');
     }
   };
 
-  const handleBackToUserType = () => {
-    setCurrentScreen('userType');
-  };
-
-  const renderCurrentScreen = () => {
-    switch (currentScreen) {
-      case 'splash':
-        return <SplashScreen onComplete={handleSplashComplete} />;
-      
-      case 'userType':
-        return <UserTypeSelection onSelectUserType={handleUserTypeSelect} />;
-      
-      case 'employee':
-        return <EmployeeAuth onBack={handleBackToUserType} />;
-      
-      case 'employer':
-        return <EmployerAuth onBack={handleBackToUserType} />;
-      
-      default:
-        return <SplashScreen onComplete={handleSplashComplete} />;
-    }
-  };
-
+  // Show user type selection
   return (
     <View style={styles.container}>
-      {renderCurrentScreen()}
+      <UserTypeSelection onSelectUserType={handleUserTypeSelect} />
     </View>
   );
+
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: '#FFFFFF',
+  },
+  splashContainer: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 });
 

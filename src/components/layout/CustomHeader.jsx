@@ -1,10 +1,11 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { COLORS } from '../../../constant/colors';
 import { useAuth } from '../../contexts/AuthContext';
+import BFLogo from '../common/BFLogo';
 
-const CustomHeader = ({ title = "Blueforce", showLogout = true }) => {
+const CustomHeader = ({ title = "BLUEFORCE CERTIFIED", showLogout = false }) => {
   const { logout } = useAuth();
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -20,26 +21,25 @@ const CustomHeader = ({ title = "Blueforce", showLogout = true }) => {
   };
 
   return (
-    <SafeAreaView edges={['top']} className="bg-white">
-      <View className="flex-row items-center justify-between px-4 py-3 bg-white shadow mb-3">
-        {/* Left icon with initial */}
-        <View className="flex-row items-center">
-          <View className="bg-blue-600 w-8 h-8 rounded-full items-center justify-center mr-2">
-            <Text className="text-white font-bold text-sm">B</Text>
-          </View>
-          <Text className="font-semibold text-lg text-gray-900">{title}</Text>
+    <SafeAreaView edges={['top']} style={{ backgroundColor: COLORS.background.card }}>
+      <View 
+        style={{ 
+          backgroundColor: COLORS.background.card,
+          borderBottomColor: COLORS.border.light 
+        }}
+        className="flex-row items-center justify-between px-4 py-1 shadow-sm border-b"
+      >
+        {/* Left - BlueForce Logo and Name */}
+        <View className="flex-row items-center flex-1">
+          <BFLogo size="small" />
+          <Text 
+            style={{ color: COLORS.text.primary }} 
+            className="font-semibold text-lg"
+            numberOfLines={1}
+          >
+            BLUEFORCE
+          </Text>
         </View>
-
-        {/* Right action (optional) */}
-        {showLogout && (
-          <TouchableOpacity onPress={handleLogout} disabled={loggingOut}>
-            {loggingOut ? (
-              <ActivityIndicator size="small" color="#444" />
-            ) : (
-              <Ionicons name="log-out-outline" size={20} color="#444" />
-            )}
-          </TouchableOpacity>
-        )}
       </View>
     </SafeAreaView>
   );

@@ -58,6 +58,7 @@ export const ERROR_MESSAGES = {
   SERVER_ERROR: 'Server error. Please try again later.',
   VALIDATION_ERROR: 'Please check your input and try again.',
   UNKNOWN_ERROR: 'An unexpected error occurred.',
+  USER_NOT_FOUND: 'User not found. Please check your phone number or register first.',
 };
 
 export const SUCCESS_MESSAGES = {

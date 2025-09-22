@@ -1,17 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useRef } from 'react';
 import {
-  Animated,
-  Dimensions,
-  ScrollView,
-  StatusBar,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View
+    Animated,
+    Dimensions,
+    StatusBar,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import LogoWithName from '../common/LogoWithName';
 
 const { width, height } = Dimensions.get('window');
 
@@ -80,54 +79,44 @@ const UserTypeSelection = ({ onSelectUserType }) => {
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <StatusBar
         barStyle="dark-content"
         backgroundColor="#FFFFFF"
       />
 
-      <LinearGradient
-        colors={['#F8FAFE', '#FFFFFF', '#F0F7FF']}
-        style={styles.gradient}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-      >
-        <ScrollView
-          style={styles.scrollView}
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-        >
-          {/* Header with logo */}
-          <View style={styles.header}>
-            <View style={styles.staticLogo}>
-              <LinearGradient
-                colors={['#4A90E2', '#357ABD', '#2E5B8A']}
-                style={styles.logoBackground}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-              >
-                <Ionicons name="briefcase" size={scale(24)} color="#FFFFFF" />
-              </LinearGradient>
-            </View>
-          </View>
-
-          {/* Main content */}
+      <View style={styles.background}>
+        {/* Header with logo */}
+        <View style={styles.header}>
           <Animated.View
-            style={[
-              styles.content,
-              {
-                opacity: fadeAnim,
-                transform: [{ translateY: slideAnim }],
-              }
-            ]}
+            style={{
+              opacity: fadeAnim,
+              transform: [{ translateY: slideAnim }],
+            }}
           >
-            <Text style={styles.title}>Welcome to BlueForce</Text>
-            <Text style={styles.subtitle}>
-              Choose your path to discover amazing career opportunities
-            </Text>
+            <LogoWithName size="medium" />
+          </Animated.View>
+           
+        </View>
 
-          {/* User type cards */}
-          <View style={styles.cardsContainer}>
+        {/* Title and description */}
+        <Animated.View
+          style={[
+            styles.titleContainer,
+            {
+              opacity: fadeAnim,
+              transform: [{ translateY: slideAnim }],
+            }
+          ]}
+        >
+          <Text style={styles.title}>Choose Your Path</Text>
+          <Text style={styles.subtitle}>
+            Select how you'd like to use BlueForce
+          </Text>
+        </Animated.View>
+
+        {/* User type cards */}
+        <View style={styles.cardsContainer}>
             {/* Employee Card */}
             <Animated.View
               style={[
@@ -150,16 +139,13 @@ const UserTypeSelection = ({ onSelectUserType }) => {
                 onPress={() => handleUserTypeSelect('employee')}
                 activeOpacity={0.8}
               >
-                <LinearGradient
-                  colors={['#4A90E2', '#357ABD']}
-                  style={styles.cardGradient}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                >
-                  <View style={styles.cardIcon}>
-                    <Ionicons name="person" size={scale(28)} color="#FFFFFF" />
+                <View style={styles.cardContent}>
+                  <View style={styles.cardHeader}>
+                    <View style={styles.cardIcon}>
+                      <Ionicons name="person" size={scale(24)} color="#000000" />
+                    </View>
+                    <Text style={styles.cardTitle}>I'm Looking for a Job</Text>
                   </View>
-                  <Text style={styles.cardTitle}>I'm Looking for a Job</Text>
                   <Text style={styles.cardSubtitle}>
                     Find your dream career and connect with top employers
                   </Text>
@@ -168,7 +154,7 @@ const UserTypeSelection = ({ onSelectUserType }) => {
                     <Text style={styles.featureText}>• Apply with one click</Text>
                     <Text style={styles.featureText}>• Track applications</Text>
                   </View>
-                </LinearGradient>
+                </View>
               </TouchableOpacity>
             </Animated.View>
 
@@ -194,16 +180,13 @@ const UserTypeSelection = ({ onSelectUserType }) => {
                 onPress={() => handleUserTypeSelect('employer')}
                 activeOpacity={0.8}
               >
-                <LinearGradient
-                  colors={['#2E5B8A', '#1E3A5F']}
-                  style={styles.cardGradient}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                >
-                  <View style={styles.cardIcon}>
-                    <Ionicons name="briefcase" size={scale(28)} color="#FFFFFF" />
+                <View style={styles.cardContent}>
+                  <View style={styles.cardHeader}>
+                    <View style={styles.cardIcon}>
+                      <Ionicons name="briefcase" size={scale(24)} color="#000000" />
+                    </View>
+                    <Text style={styles.cardTitle}>I'm Hiring Talent</Text>
                   </View>
-                  <Text style={styles.cardTitle}>I'm Hiring Talent</Text>
                   <Text style={styles.cardSubtitle}>
                     Post jobs and find the perfect candidates for your team
                   </Text>
@@ -212,7 +195,7 @@ const UserTypeSelection = ({ onSelectUserType }) => {
                     <Text style={styles.featureText}>• Access talent pool</Text>
                     <Text style={styles.featureText}>• Manage applications</Text>
                   </View>
-                </LinearGradient>
+                </View>
               </TouchableOpacity>
             </Animated.View>
           </View>
@@ -225,12 +208,11 @@ const UserTypeSelection = ({ onSelectUserType }) => {
             ]}
           >
             <Text style={styles.footerText}>
-              Join thousands of professionals already using BlueForce
+              By continuing, you agree to our Terms of Service and Privacy Policy
             </Text>
           </Animated.View>
-        </Animated.View>
-        </ScrollView>
-      </LinearGradient>
+        
+      </View>
     </View>
   );
 };
@@ -240,70 +222,47 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#FFFFFF',
   },
-  gradient: {
+  background: {
     flex: 1,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    paddingBottom: verticalScale(25),
-    minHeight: height,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: scale(20),
+    justifyContent: 'space-between',
   },
   header: {
     alignItems: 'center',
-    paddingTop: Math.max(verticalScale(20), 20),
-    paddingBottom: Math.max(verticalScale(15), 15),
-    paddingHorizontal: scale(20),
-    minHeight: Math.max(verticalScale(90), 90),
+    paddingTop: verticalScale(15),
+    paddingBottom: verticalScale(10),
     justifyContent: 'center',
   },
-  staticLogo: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  logoBackground: {
-    width: scale(50),
-    height: scale(50),
-    borderRadius: scale(25),
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#4A90E2',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    elevation: 5,
-  },
+
   content: {
-    paddingHorizontal: scale(20),
-    paddingTop: verticalScale(20),
-    paddingBottom: verticalScale(15),
     flex: 1,
-    justifyContent: 'center',
+    justifyContent: 'space-between',
+  },
+  titleContainer: {
+    alignItems: 'center',
+    marginBottom: verticalScale(10),
   },
   title: {
-    fontSize: moderateScale(24),
-    fontWeight: 'bold',
-    color: '#2E5B8A',
+    fontSize: moderateScale(20),
+    fontFamily: 'Poppins-Bold',
+    fontWeight: '700',
+    color: '#000000',
     textAlign: 'center',
-    marginBottom: verticalScale(10),
-    marginTop: verticalScale(15),
+    marginBottom: verticalScale(6),
   },
   subtitle: {
-    fontSize: moderateScale(15),
-    color: '#666',
+    fontSize: moderateScale(13),
+    fontFamily: 'Poppins-Regular',
+    color: '#666666',
     textAlign: 'center',
-    marginBottom: verticalScale(30),
-    lineHeight: moderateScale(22),
-    paddingHorizontal: scale(10),
+    marginBottom: verticalScale(15),
+    lineHeight: moderateScale(18),
   },
   cardsContainer: {
-    gap: verticalScale(18),
-    marginBottom: verticalScale(20),
+    flex: 1,
+    justifyContent: 'center',
+    gap: verticalScale(15),
   },
   cardWrapper: {
     shadowColor: '#000',
@@ -318,49 +277,62 @@ const styles = StyleSheet.create({
   userTypeCard: {
     borderRadius: scale(16),
     overflow: 'hidden',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E5E5E5',
   },
-  cardGradient: {
-    padding: scale(20),
-    minHeight: verticalScale(160),
+  cardContent: {
+    padding: scale(14),
+    minHeight: verticalScale(100),
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: verticalScale(8),
+    gap: scale(12),
   },
   cardIcon: {
-    width: scale(50),
-    height: scale(50),
-    borderRadius: scale(25),
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    width: scale(40),
+    height: scale(40),
+    borderRadius: scale(20),
+    backgroundColor: '#F5F5F5',
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: verticalScale(12),
   },
   cardTitle: {
-    fontSize: moderateScale(18),
-    fontWeight: 'bold',
-    color: '#FFFFFF',
-    marginBottom: verticalScale(8),
+    fontSize: moderateScale(17),
+    fontFamily: 'Poppins-Bold',
+    fontWeight: '700',
+    color: '#000000',
+    flex: 1,
   },
   cardSubtitle: {
-    fontSize: moderateScale(13),
-    color: 'rgba(255, 255, 255, 0.9)',
-    marginBottom: verticalScale(12),
-    lineHeight: moderateScale(18),
+    fontSize: moderateScale(12),
+    fontFamily: 'Poppins-Regular',
+    color: '#666666',
+    marginBottom: verticalScale(8),
+    lineHeight: moderateScale(16),
+    textAlign: 'left',
   },
   cardFeatures: {
     gap: verticalScale(4),
   },
   featureText: {
-    fontSize: moderateScale(11),
-    color: 'rgba(255, 255, 255, 0.8)',
+    fontSize: moderateScale(10),
+    fontFamily: 'Poppins-Regular',
+    color: '#999999',
   },
   footer: {
-    padding: scale(15),
     alignItems: 'center',
-    marginTop: verticalScale(10),
+    paddingBottom: verticalScale(8),
+    paddingTop: verticalScale(5),
   },
   footerText: {
-    fontSize: moderateScale(12),
-    color: '#999',
+    fontSize: moderateScale(9),
+    fontFamily: 'Poppins-Regular',
+    color: '#999999',
     textAlign: 'center',
-    lineHeight: moderateScale(16),
+    lineHeight: moderateScale(12),
   },
 });
 

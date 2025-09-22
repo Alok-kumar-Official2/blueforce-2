@@ -76,8 +76,6 @@ const EducationModal = ({ visible, onClose, onSave, editingEducation = null }) =
           : null
       };
 
-      console.log('EducationModal - cleaned formData:', cleanedData);
-
       // Call the save function passed from parent
       const result = await onSave(cleanedData, editingEducation?.id);
 

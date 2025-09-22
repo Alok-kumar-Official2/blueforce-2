@@ -2,6 +2,8 @@
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Alert, Image, Text, TouchableOpacity, View } from 'react-native';
+import { uploadProfilePhoto } from '../../services/api/uploadApi';
+import { showImagePickerOptions } from '../../utils/fileUpload';
 
 const ProfilePhotoSection = ({ profileData, onPhotoUpdate }) => {
   const [uploading, setUploading] = useState(false);

@@ -48,15 +48,16 @@ const CertificationModal = ({ visible, onClose, onSave }) => {
         return;
       }
 
-      // Clean the form data - let the backend handle file upload
+      // Clean the form data - match the API payload format from the attachment
       const cleanedData = {
-        certificateName: formData.certificateName?.trim() || '',
-        certificateDescription: formData.certificateDescription?.trim() || '',
-        certificateFile: formData.certificateFile, // Pass the file directly
+        name: formData.certificateName?.trim() || '',
+        description: formData.certificateDescription?.trim() || '',
+        status: 'pending' // Default status
       };
 
       // Call the save function passed from parent (which uses certificationsService)
-      const result = await onSave(cleanedData);
+      // Pass file separately to match the service signature
+      const result = await onSave(cleanedData, formData.certificateFile);
 
       if (result && result.success) {
         Alert.alert('Success', 'Certificate added successfully! It will be reviewed by admin.');
@@ -88,7 +89,6 @@ const CertificationModal = ({ visible, onClose, onSave }) => {
         }));
       }
     } catch (error) {
-      console.error('Error picking file:', error);
       Alert.alert('Error', 'Failed to pick file. Please try again.');
     }
   };

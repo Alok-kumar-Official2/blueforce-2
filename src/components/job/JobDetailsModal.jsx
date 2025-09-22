@@ -1,31 +1,35 @@
 import { MaterialIcons } from '@expo/vector-icons';
+import { useState } from 'react';
 import {
-    Alert,
-    Modal,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  Alert,
+  Modal,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
-import { useJobApplication } from '../../contexts/JobApplicationContext';
+import { COLORS } from '../../../constant/colors';
+import { useAppliedJobs } from '../../hooks/useAppliedJobs';
 
 const JobDetailsModal = ({ visible, job, onClose, onWithdraw, profileData }) => {
-  // Use global job application context
+  const [applying, setApplying] = useState(false);
+  
+  // Use applied jobs hook
   const {
-    openCoverLetterModal,
-    checkIfJobApplied,
-    applying,
-    withdrawApplication
-  } = useJobApplication();
+    isJobApplied,
+    submitJobApplication,
+    withdrawJobApplication,
+    refreshAppliedJobs
+  } = useAppliedJobs();
 
   if (!job) return null;
 
-  // Check if this job is applied using global context
+  // Check if this job is applied using the hook
   const jobId = job.id || job._id;
-  const isApplied = checkIfJobApplied(jobId);
+  const isApplied = isJobApplied(jobId);
 
-  const handleApply = () => {
+  const handleApply = async () => {
     if (isApplied) {
       // Show withdraw confirmation
       Alert.alert(
@@ -39,44 +43,28 @@ const JobDetailsModal = ({ visible, job, onClose, onWithdraw, profileData }) => 
           {
             text: 'Withdraw',
             style: 'destructive',
-            onPress: () => {
-              // Use global context or fallback to prop
-              if (withdrawApplication) {
-                withdrawApplication(jobId);
-              } else {
+            onPress: async () => {
+              try {
+                // For now, use the onWithdraw prop if available
                 onWithdraw?.(job);
+              } catch (error) {
+                Alert.alert('Error', error.message || 'Failed to withdraw application');
               }
             },
           },
         ]
       );
     } else {
-      // Check if user has uploaded a resume
-      if (!profileData?.resumeUrl) {
-        Alert.alert(
-          'Resume Required',
-          'You need to upload your resume before applying for jobs. Please go to your Profile tab and upload your resume first.',
-          [
-            {
-              text: 'Cancel',
-              style: 'cancel',
-            },
-            {
-              text: 'Go to Profile',
-              style: 'default',
-              onPress: () => {
-                onClose(); // Close job details modal
-                // Navigate to Profile tab - this will be handled by the navigation system
-                // The user can manually navigate to Profile tab
-              },
-            },
-          ]
-        );
-        return;
+      // Apply for the job using the hook's function
+      try {
+        setApplying(true);
+        await submitJobApplication(jobId);
+        Alert.alert('Success', 'Application submitted successfully!');
+      } catch (error) {
+        Alert.alert('Error', error.message || 'Failed to submit application');
+      } finally {
+        setApplying(false);
       }
-
-      // Use global context to open cover letter modal
-      openCoverLetterModal(job);
     }
   };
 
@@ -217,7 +205,7 @@ const JobDetailsModal = ({ visible, job, onClose, onWithdraw, profileData }) => 
               <View style={styles.infoCard}>
                 <MaterialIcons name="work" size={20} color="#06B6D4" />
                 <Text style={styles.infoLabel}>Work Mode</Text>
-                <Text style={styles.infoValue} style={{ textTransform: 'capitalize' }}>
+                <Text style={[styles.infoValue, { textTransform: 'capitalize' }]}>
                   {job.job_details.work_mode}
                 </Text>
               </View>
@@ -263,13 +251,13 @@ const JobDetailsModal = ({ visible, job, onClose, onWithdraw, profileData }) => 
               <View style={styles.detailsGrid}>
                 <View style={styles.detailRow}>
                   <Text style={styles.detailLabel}>Work Mode:</Text>
-                  <Text style={styles.detailValue} style={{ textTransform: 'capitalize' }}>
+                  <Text style={[styles.detailValue, { textTransform: 'capitalize' }]}>
                     {job.job_details.work_mode || 'Not specified'}
                   </Text>
                 </View>
                 <View style={styles.detailRow}>
                   <Text style={styles.detailLabel}>Work Shift:</Text>
-                  <Text style={styles.detailValue} style={{ textTransform: 'capitalize' }}>
+                  <Text style={[styles.detailValue, { textTransform: 'capitalize' }]}>
                     {job.job_details.work_shift || 'Not specified'}
                   </Text>
                 </View>
@@ -293,37 +281,37 @@ const JobDetailsModal = ({ visible, job, onClose, onWithdraw, profileData }) => 
                 </View>
                 <View style={styles.detailRow}>
                   <Text style={styles.detailLabel}>Job Type:</Text>
-                  <Text style={styles.detailValue} style={{ textTransform: 'capitalize' }}>
+                  <Text style={styles.detailValue}>
                     {job.job_details.type || 'Not specified'}
                   </Text>
                 </View>
                 <View style={styles.detailRow}>
                   <Text style={styles.detailLabel}>Location Type:</Text>
-                  <Text style={styles.detailValue} style={{ textTransform: 'capitalize' }}>
+                  <Text style={styles.detailValue}>
                     {job.job_details.location_type || 'Not specified'}
                   </Text>
                 </View>
                 <View style={styles.detailRow}>
                   <Text style={styles.detailLabel}>Sub Category:</Text>
-                  <Text style={styles.detailValue} style={{ textTransform: 'capitalize' }}>
+                  <Text style={styles.detailValue}>
                     {job.job_details.sub_category || 'Not specified'}
                   </Text>
                 </View>
                 <View style={styles.detailRow}>
                   <Text style={styles.detailLabel}>English Requirement:</Text>
-                  <Text style={styles.detailValue} style={{ textTransform: 'capitalize' }}>
+                  <Text style={styles.detailValue}>
                     {job.job_details.english_requirement || 'Not specified'}
                   </Text>
                 </View>
                 <View style={styles.detailRow}>
                   <Text style={styles.detailLabel}>Gender Preference:</Text>
-                  <Text style={styles.detailValue} style={{ textTransform: 'capitalize' }}>
+                  <Text style={styles.detailValue}>
                     {job.job_details.gender_preference || 'Not specified'}
                   </Text>
                 </View>
                 <View style={styles.detailRow}>
                   <Text style={styles.detailLabel}>Application Mode:</Text>
-                  <Text style={styles.detailValue} style={{ textTransform: 'capitalize' }}>
+                  <Text style={styles.detailValue}>
                     {job.job_details.application_mode || 'Not specified'}
                   </Text>
                 </View>
@@ -454,24 +442,28 @@ const JobDetailsModal = ({ visible, job, onClose, onWithdraw, profileData }) => 
           <TouchableOpacity
             style={[
               styles.applyButton,
-              isApplied ? { backgroundColor: '#10B981' } : applying ? { backgroundColor: '#9CA3AF' } : { backgroundColor: '#3B82F6' }
+              isApplied 
+                ? { backgroundColor: COLORS.accent.success } 
+                : applying 
+                  ? { backgroundColor: COLORS.text.tertiary } 
+                  : { backgroundColor: COLORS.accent.info }
             ]}
             onPress={handleApply}
             disabled={applying}
           >
             {applying ? (
               <>
-                <MaterialIcons name="hourglass-empty" size={20} color="#fff" />
+                <MaterialIcons name="hourglass-empty" size={20} color={COLORS.primary.white} />
                 <Text style={styles.applyButtonText}>Applying...</Text>
               </>
             ) : isApplied ? (
               <>
-                <MaterialIcons name="check-circle" size={20} color="#fff" />
+                <MaterialIcons name="check-circle" size={20} color={COLORS.primary.white} />
                 <Text style={styles.applyButtonText}>Applied</Text>
               </>
             ) : (
               <>
-                <MaterialIcons name="send" size={20} color="#fff" />
+                <MaterialIcons name="send" size={20} color={COLORS.primary.white} />
                 <Text style={styles.applyButtonText}>Apply Now</Text>
               </>
             )}
@@ -485,7 +477,7 @@ const JobDetailsModal = ({ visible, job, onClose, onWithdraw, profileData }) => 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F9FAFB',
+    backgroundColor: COLORS.background.secondary,
   },
   header: {
     flexDirection: 'row',
@@ -493,9 +485,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 20,
     paddingVertical: 16,
-    backgroundColor: '#fff',
+    backgroundColor: COLORS.background.card,
     borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
+    borderBottomColor: COLORS.border.light,
   },
   closeButton: {
     padding: 4,
@@ -503,7 +495,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#1F2937',
+    color: COLORS.text.primary,
   },
   placeholder: {
     width: 32,
@@ -513,7 +505,7 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   titleSection: {
-    backgroundColor: '#fff',
+    backgroundColor: COLORS.background.card,
     padding: 20,
     borderRadius: 12,
     marginBottom: 16,
@@ -521,13 +513,13 @@ const styles = StyleSheet.create({
   jobTitle: {
     fontSize: 24,
     fontWeight: '700',
-    color: '#1F2937',
+    color: COLORS.text.primary,
     marginBottom: 8,
   },
   companyName: {
     fontSize: 18,
     fontWeight: '500',
-    color: '#3B82F6',
+    color: COLORS.primary.black,
     marginBottom: 8,
   },
   locationRow: {
@@ -536,7 +528,7 @@ const styles = StyleSheet.create({
   },
   location: {
     fontSize: 14,
-    color: '#6B7280',
+    color: COLORS.text.secondary,
     marginLeft: 4,
   },
   infoCards: {
@@ -546,7 +538,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   infoCard: {
-    backgroundColor: '#fff',
+    backgroundColor: COLORS.background.card,
     padding: 16,
     borderRadius: 12,
     flex: 1,
@@ -555,19 +547,19 @@ const styles = StyleSheet.create({
   },
   infoLabel: {
     fontSize: 12,
-    color: '#6B7280',
+    color: COLORS.text.tertiary,
     marginTop: 8,
     textAlign: 'center',
   },
   infoValue: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#1F2937',
+    color: COLORS.text.primary,
     marginTop: 4,
     textAlign: 'center',
   },
   section: {
-    backgroundColor: '#fff',
+    backgroundColor: COLORS.background.card,
     padding: 20,
     borderRadius: 12,
     marginBottom: 16,
@@ -575,31 +567,31 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#1F2937',
+    color: COLORS.text.primary,
     marginBottom: 12,
   },
   sectionContent: {
     fontSize: 14,
-    color: '#4B5563',
+    color: COLORS.text.secondary,
     lineHeight: 20,
   },
   companyDescription: {
     fontSize: 14,
-    color: '#4B5563',
+    color: COLORS.text.secondary,
     lineHeight: 20,
     marginBottom: 8,
   },
   website: {
     fontSize: 14,
-    color: '#3B82F6',
+    color: COLORS.primary.black,
     marginBottom: 4,
   },
   industry: {
     fontSize: 14,
-    color: '#6B7280',
+    color: COLORS.text.tertiary,
   },
   metaSection: {
-    backgroundColor: '#fff',
+    backgroundColor: COLORS.background.card,
     padding: 20,
     borderRadius: 12,
     marginBottom: 16,
@@ -607,7 +599,7 @@ const styles = StyleSheet.create({
   metaTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#1F2937',
+    color: COLORS.text.primary,
     marginBottom: 12,
   },
   metaRow: {
@@ -617,24 +609,24 @@ const styles = StyleSheet.create({
   },
   metaLabel: {
     fontSize: 14,
-    color: '#6B7280',
+    color: COLORS.text.secondary,
   },
   metaValue: {
     fontSize: 14,
     fontWeight: '500',
-    color: '#1F2937',
+    color: COLORS.text.primary,
   },
   statusActive: {
-    color: '#10B981',
+    color: COLORS.text.primary,
   },
   footer: {
     padding: 20,
-    backgroundColor: '#fff',
+    backgroundColor: COLORS.background.card,
     borderTopWidth: 1,
-    borderTopColor: '#E5E7EB',
+    borderTopColor: COLORS.border.light,
   },
   applyButton: {
-    backgroundColor: '#3B82F6',
+    backgroundColor: COLORS.primary.black,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -643,7 +635,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   applyButtonText: {
-    color: '#fff',
+    color: COLORS.primary.white,
     fontSize: 16,
     fontWeight: '600',
   },
@@ -658,13 +650,13 @@ const styles = StyleSheet.create({
   },
   detailLabel: {
     fontSize: 14,
-    color: '#6B7280',
+    color: COLORS.text.secondary,
     fontWeight: '500',
     flex: 1,
   },
   detailValue: {
     fontSize: 14,
-    color: '#1F2937',
+    color: COLORS.text.primary,
     fontWeight: '400',
     flex: 2,
     textAlign: 'right',

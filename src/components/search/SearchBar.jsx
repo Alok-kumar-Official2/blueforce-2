@@ -1,7 +1,7 @@
 // Search Bar component
-import React from 'react';
-import { View, TextInput, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { TextInput, TouchableOpacity, View } from 'react-native';
+import { COLORS } from '../../../constant/colors';
 
 const SearchBar = ({ 
   value, 
@@ -13,12 +13,20 @@ const SearchBar = ({
   className = '' 
 }) => {
   return (
-    <View className={`flex-row items-center bg-white rounded-lg shadow-sm border border-gray-200 ${className}`}>
+    <View 
+      style={{ 
+        backgroundColor: COLORS.background.card,
+        borderColor: COLORS.border.light 
+      }}
+      className={`flex-row items-center rounded-lg shadow-sm border ${className}`}
+    >
       <View className="flex-1 flex-row items-center px-4 py-3">
-        <Ionicons name="search" size={20} color="#9CA3AF" />
+        <Ionicons name="search" size={20} color={COLORS.text.tertiary} />
         <TextInput
-          className="flex-1 ml-3 text-gray-900"
+          style={{ color: COLORS.text.primary }}
+          className="flex-1 ml-3"
           placeholder={placeholder}
+          placeholderTextColor={COLORS.text.tertiary}
           value={value}
           onChangeText={onChangeText}
           onSubmitEditing={onSearch}
@@ -29,9 +37,10 @@ const SearchBar = ({
       {showFilterButton && (
         <TouchableOpacity
           onPress={onFilter}
-          className="px-4 py-3 border-l border-gray-200"
+          style={{ borderLeftColor: COLORS.border.light }}
+          className="px-4 py-3 border-l"
         >
-          <Ionicons name="options" size={20} color="#6B7280" />
+          <Ionicons name="options" size={20} color={COLORS.text.secondary} />
         </TouchableOpacity>
       )}
     </View>

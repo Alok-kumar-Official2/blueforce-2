@@ -1,122 +1,67 @@
 // Job Application API Service
-import { API_BASE_URL } from '../../config/api';
-import { getToken } from '../../utils/secureStore';
+import { API_ENDPOINTS } from '../../config/apiEndpoints';
+import { apiClient } from './apiClient';
 
-const API_BASE = API_BASE_URL;
-
-// Helper function for authenticated API requests
-const apiRequest = async (endpoint, options = {}) => {
-  const token = await getToken();
-
-  if (!token) {
-    throw new Error('No authentication token found. Please login again.');
-  }
-
-  const response = await fetch(`${API_BASE}${endpoint}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`,
-      ...options.headers,
-    },
-  });
-
-  if (!response.ok) {
-    let errorData;
-    try {
-      errorData = await response.json();
-    } catch (parseError) {
-      errorData = {};
-    }
-
-    // Create a more descriptive error message
-    const errorMessage = errorData.message ||
-                        errorData.error ||
-                        errorData.details ||
-                        `HTTP ${response.status}: ${response.statusText}`;
-
-    throw new Error(errorMessage);
-  }
-
-  const responseData = await response.json();
-  return responseData;
-};
+// Note: Using centralized apiClient instead of custom apiRequest helper
 
 // Apply for a job
 export const applyForJob = async (jobId, coverLetter = '') => {
   try {
-    // Validate jobId
     if (!jobId) {
       throw new Error('Job ID is required');
     }
 
-    // Ensure jobId is a string or number, not an object
-    let validJobId;
-    if (typeof jobId === 'object') {
-      validJobId = jobId.id || jobId._id || jobId.jobId;
-      if (!validJobId) {
-        console.error('Invalid job object:', jobId);
-        throw new Error('Invalid job ID format');
-      }
-    } else {
-      validJobId = jobId;
+    // Handle jobId if it's an object
+    const validJobId = typeof jobId === 'object' ? (jobId.id || jobId._id || jobId.jobId) : jobId;
+
+    if (!validJobId) {
+      throw new Error('Invalid job ID format');
     }
 
-    // Note: Resume is automatically handled by the backend using the user's authentication token
-    // The backend will fetch the user's resume from their profile based on the Bearer token
     const payload = {
-      jobId: validJobId.toString(),
-      coverLetter: coverLetter || `Dear Hiring Manager,
-
-I am very interested in this position and believe my skills and experience make me a perfect fit for your team. I would love to discuss how I can contribute to your organization.
-
-Best regards`
+      jobId: validJobId.toString()
     };
 
-    const response = await apiRequest('/jobseeker/applications', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-
+    const response = await apiClient.post(API_ENDPOINTS.WORKER_JOB_APPLICATION, payload);
     return response;
   } catch (error) {
-    console.error('Apply for job error:', error);
+    // Handle specific error responses as per API spec
+    if (error.response?.status === 400) {
+      const errorData = error.response?.data;
+      if (errorData?.message === "Job ID is required") {
+        throw new Error('Job ID is required');
+      } else if (errorData?.message === "Already applied to this job") {
+        throw new Error('Already applied to this job');
+      }
+    } else if (error.response?.status === 401) {
+      throw new Error('Unauthorized');
+    } else if (error.response?.status === 500) {
+      const errorData = error.response?.data;
+      if (errorData?.message === "Failed to submit application") {
+        throw new Error(errorData.message);
+      } else {
+        throw new Error('Error submitting application');
+      }
+    }
 
-    // Provide more specific error messages based on the actual error
-    const errorMessage = error.message || 'Unknown error occurred';
-
-    if (errorMessage.includes('401') || errorMessage.includes('Unauthorized')) {
+    // Fallback error handling
+    if (error.message.includes('401')) {
       throw new Error('Authentication failed. Please login again.');
-    } else if (errorMessage.includes('400') || errorMessage.includes('Bad Request')) {
-      throw new Error('Invalid application data. Please check your information and try again.');
-    } else if (errorMessage.includes('409') || errorMessage.includes('Conflict')) {
+    } else if (error.message.includes('409')) {
       throw new Error('You have already applied for this job.');
-    } else if (errorMessage.includes('404') || errorMessage.includes('Not Found')) {
+    } else if (error.message.includes('404')) {
       throw new Error('Job not found. It may have been removed or expired.');
-    } else if (errorMessage.includes('500') || errorMessage.includes('Internal Server Error')) {
+    } else if (error.message.includes('500')) {
       throw new Error('Server error. Please try again later.');
-    } else if (errorMessage.includes('Network')) {
-      throw new Error('Network error. Please check your connection and try again.');
     }
 
-    // If it's already a user-friendly message, pass it through
-    if (errorMessage.includes('Job ID') || errorMessage.includes('Invalid')) {
-      throw new Error(errorMessage);
-    }
-
-    // Default error message
     throw new Error('Failed to submit application. Please try again.');
   }
 };
 
 // Get user's resume ID from the database
 export const getUserResumeId = async () => {
-  try {
-    const response = await apiRequest('/jobseeker/profile/resume');
-    return response;
-  } catch (error) {
-    throw error;
-  }
+  return await apiClient.get(API_ENDPOINTS.WORKER_RESUME);
 };
 
 // Get applied jobs with pagination and filters
@@ -129,11 +74,46 @@ export const getAppliedJobs = async (params = {}) => {
       ...params
     });
 
-    const response = await apiRequest(`/jobseeker/applications?${queryParams}`);
-
+    const response = await apiClient.get(`${API_ENDPOINTS.WORKER_JOB_APPLICATION}?${queryParams}`);
+    
+    // The new API returns an array directly, not wrapped in success/data object
+    if (Array.isArray(response.data)) {
+      return {
+        success: true,
+        data: response.data,
+        pagination: {
+          // Calculate pagination info from response if not provided
+          total: response.data.length,
+          page: parseInt(params.page) || 1,
+          limit: parseInt(params.limit) || 10,
+          totalPages: Math.ceil(response.data.length / (parseInt(params.limit) || 10))
+        }
+      };
+    }
+    
     return response;
   } catch (error) {
-    console.error('Get applied jobs error:', error);
+    // Handle specific error responses as per API spec
+    if (error.response?.status === 401) {
+      throw new Error('Unauthorized');
+    } else if (error.response?.status === 500) {
+      throw new Error('Failed to retrieve applications');
+    }
+
+    // Return empty result for not found errors
+    if (error.message.includes('404') || error.message.includes('not found')) {
+      return {
+        success: true,
+        data: [],
+        pagination: {
+          total: 0,
+          page: 1,
+          limit: 10,
+          totalPages: 0
+        }
+      };
+    }
+
     throw error;
   }
 };
@@ -141,49 +121,139 @@ export const getAppliedJobs = async (params = {}) => {
 // Get specific application details
 export const getApplicationDetails = async (applicationId) => {
   try {
-    const response = await apiRequest(`/jobseeker/applications/${applicationId}`);
+    if (!applicationId) {
+      throw new Error('Application ID is required');
+    }
+
+    const response = await apiClient.get(`${API_ENDPOINTS.WORKER_JOB_APPLICATION}/${applicationId}`);
     return response;
   } catch (error) {
+    // Handle specific error responses as per API spec
+    if (error.response?.status === 400) {
+      throw new Error('Application ID is required');
+    } else if (error.response?.status === 401) {
+      throw new Error('Unauthorized');
+    } else if (error.response?.status === 404) {
+      throw new Error('Application not found');
+    } else if (error.response?.status === 500) {
+      const errorData = error.response?.data;
+      throw new Error(errorData?.message || 'Failed to get application details');
+    }
+
     throw error;
   }
 };
 
 // Update application (if needed for future features)
 export const updateApplication = async (applicationId, updateData) => {
-  try {
-    const response = await apiRequest(`/jobseeker/applications/${applicationId}`, {
-      method: 'PUT',
-      body: JSON.stringify(updateData),
-    });
-    return response;
-  } catch (error) {
-    throw error;
-  }
+  return await apiClient.put(`${API_ENDPOINTS.WORKER_JOB_APPLICATION}/${applicationId}`, updateData);
 };
 
 // Cancel/withdraw application
 export const withdrawApplication = async (applicationId) => {
   try {
-    console.log('Withdrawing application:', applicationId);
+    if (!applicationId) {
+      throw new Error('Application ID is required');
+    }
 
-    const response = await apiRequest(`/jobseeker/applications/${applicationId}`, {
-      method: 'DELETE',
-    });
-
-    console.log('Application withdrawn successfully:', response);
+    const response = await apiClient.delete(`${API_ENDPOINTS.WORKER_JOB_APPLICATION}/${applicationId}`);
     return response;
   } catch (error) {
-    console.error('Withdraw application error:', error);
+    // Handle specific error responses as per API spec
+    if (error.response?.status === 400) {
+      const errorData = error.response?.data;
+      if (errorData?.message === "Application ID is required") {
+        throw new Error('Application ID is required');
+      } else if (errorData?.message === "Application already withdrawn") {
+        throw new Error('Application already withdrawn');
+      }
+    } else if (error.response?.status === 401) {
+      throw new Error('Unauthorized');
+    } else if (error.response?.status === 404) {
+      throw new Error('Application not found');
+    } else if (error.response?.status === 500) {
+      const errorData = error.response?.data;
+      if (errorData?.message === "Failed to withdraw application") {
+        throw new Error(errorData.message);
+      } else {
+        throw new Error('Error withdrawing application');
+      }
+    }
 
-    // Provide more specific error messages
-    if (error.message.includes('401')) {
+    // Provide user-friendly error messages for backward compatibility
+    if (error.message.includes('Authentication failed')) {
       throw new Error('Authentication failed. Please login again.');
-    } else if (error.message.includes('404')) {
+    } else if (error.message.includes('not found')) {
       throw new Error('Application not found or already withdrawn.');
-    } else if (error.message.includes('500')) {
+    } else if (error.message.includes('Server error')) {
       throw new Error('Server error. Please try again later.');
     }
 
     throw error;
   }
+};
+
+// Utility functions for handling new status format
+export const getCurrentStatus = (statusArray) => {
+  if (!Array.isArray(statusArray)) {
+    // Fallback for old format (string)
+    return statusArray;
+  }
+
+  // Find the most recent active status
+  const statusOrder = ['hired', 'rejected', 'interviewscheduled', 'shortlisted', 'reviewed', 'applied'];
+  
+  for (const statusType of statusOrder) {
+    const statusObj = statusArray.find(s => {
+      switch (statusType) {
+        case 'hired': return s.is_hired === true;
+        case 'rejected': return s.is_rejected === true;
+        case 'interviewscheduled': return s.is_interviewscheduled === true;
+        case 'shortlisted': return s.is_shortlisted === true;
+        case 'reviewed': return s.is_reviewed === true;
+        case 'applied': return s.is_applied === true;
+        default: return false;
+      }
+    });
+    
+    if (statusObj) {
+      return statusType;
+    }
+  }
+  
+  return 'applied'; // Default fallback
+};
+
+export const getDisplayStatus = (status) => {
+  const currentStatus = getCurrentStatus(status);
+  
+  switch (currentStatus?.toLowerCase()) {
+    case 'applied': return 'Applied';
+    case 'reviewed':
+    case 'reviewing': return 'Under Review';
+    case 'shortlisted': return 'Shortlisted';
+    case 'interview scheduled':
+    case 'interviewscheduled': return 'Interview Scheduled';
+    case 'hired': return 'Hired';
+    case 'rejected': return 'Rejected';
+    default: return 'Applied';
+  }
+};
+
+export const getStatusDate = (statusArray, statusType) => {
+  if (!Array.isArray(statusArray)) return null;
+  
+  const statusObj = statusArray.find(s => {
+    switch (statusType) {
+      case 'hired': return s.is_hired === true;
+      case 'rejected': return s.is_rejected === true;
+      case 'interviewscheduled': return s.is_interviewscheduled === true;
+      case 'shortlisted': return s.is_shortlisted === true;
+      case 'reviewed': return s.is_reviewed === true;
+      case 'applied': return s.is_applied === true;
+      default: return false;
+    }
+  });
+  
+  return statusObj?.date || null;
 };

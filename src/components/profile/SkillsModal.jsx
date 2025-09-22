@@ -2,15 +2,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import {
-  Alert,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  ScrollView,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View
+    Alert,
+    KeyboardAvoidingView,
+    Modal,
+    Platform,
+    ScrollView,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View
 } from 'react-native';
 
 const SkillsModal = ({ visible, onClose, onSave, editingSkill = null }) => {
@@ -51,10 +51,6 @@ const SkillsModal = ({ visible, onClose, onSave, editingSkill = null }) => {
         Alert.alert('Error', 'Skill name is required');
         return;
       }
-
-      console.log('SkillsModal - editingSkill:', editingSkill);
-      console.log('SkillsModal - editingSkill?.id:', editingSkill?.id);
-      console.log('SkillsModal - formData:', formData);
 
       // Call the save function passed from parent
       const result = await onSave(formData, editingSkill?.id);

@@ -6,7 +6,15 @@ const API_BASE = API_BASE_URL;
 
 // Helper function for authenticated API requests
 const apiRequest = async (endpoint, options = {}) => {
-  const token = await getToken();
+  let token = await getToken();
+
+  // Enhanced retry mechanism for token retrieval
+  let retryCount = 0;
+  while (!token && retryCount < 5) {
+    await new Promise(resolve => setTimeout(resolve, 500 + (retryCount * 200))); // Increasing delay
+    token = await getToken();
+    retryCount++;
+  }
 
   if (!token) {
     throw new Error('No authentication token found. Please login again.');

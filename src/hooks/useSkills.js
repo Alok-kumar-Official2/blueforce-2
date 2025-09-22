@@ -15,13 +15,18 @@ export const useSkills = () => {
       
       const result = await getSkills();
       
-      if (result.success) {
-        setSkills(result.data || []);
+      // Handle direct API response (array of skills)
+      if (Array.isArray(result)) {
+        setSkills(result);
+      } else if (result && Array.isArray(result.skills)) {
+        // Handle wrapped response if API changes
+        setSkills(result.skills);
       } else {
-        setError(result.error);
+        setSkills([]);
       }
     } catch (err) {
       setError(err.message);
+      setSkills([]); // Set empty array on error
     } finally {
       setLoading(false);
     }
@@ -34,23 +39,24 @@ export const useSkills = () => {
 
       const result = await addSkill(skillData);
 
-      if (result.success) {
-        // Handle the response - API returns {message: "...", skills: [...]}
-        let newSkill = result.data;
-
-        // Extract skill from the response structure
-        if (result.data.skills && Array.isArray(result.data.skills) && result.data.skills.length > 0) {
-          newSkill = result.data.skills[0];
-        } else if (Array.isArray(result.data) && result.data.length > 0) {
-          newSkill = result.data[0];
+      // Handle direct API response - backend returns: {message: "...", skills: [...]}
+      if (result && result.message) {
+        let newSkills = [];
+        
+        // Extract skills from response
+        if (Array.isArray(result.skills)) {
+          newSkills = result.skills;
         }
-
-        // Add the new skill to the local state instead of refetching
-        setSkills(prevSkills => [...prevSkills, newSkill]);
-        return { success: true, data: newSkill };
+        
+        // Add new skills to local state
+        if (newSkills.length > 0) {
+          setSkills(prevSkills => [...prevSkills, ...newSkills]);
+          return { success: true, data: newSkills };
+        }
+        
+        return { success: true, message: result.message };
       } else {
-        setError(result.error);
-        return { success: false, error: result.error };
+        throw new Error('Unexpected response format');
       }
     } catch (err) {
       setError(err.message);
@@ -65,13 +71,15 @@ export const useSkills = () => {
       
       const result = await deleteSkill(skillId);
       
-      if (result.success) {
+      // Handle direct API response - delete usually returns success message or empty response
+      if (result) {
         // Remove skill from local state
         setSkills(prevSkills => prevSkills.filter(skill => skill.id !== skillId));
         return { success: true };
       } else {
-        setError(result.error);
-        return { success: false, error: result.error };
+        // Even empty response can be success for delete
+        setSkills(prevSkills => prevSkills.filter(skill => skill.id !== skillId));
+        return { success: true };
       }
     } catch (err) {
       setError(err.message);
@@ -86,34 +94,21 @@ export const useSkills = () => {
 
       const result = await updateSkill(skillId, skillData);
 
-      if (result.success) {
-        // console.log('Raw skill update response:', result.data);
-
-        // Handle the response - it might be nested under 'skill' key or be an array
-        let updatedSkill = result.data;
-
-        // Check if the response has nested skill data (similar to education)
-        if (result.data.skill) {
-          updatedSkill = result.data.skill;
-        } else if (Array.isArray(result.data) && result.data.length > 0) {
-          updatedSkill = result.data[0];
-        }
-
-        // console.log('Extracted updated skill:', updatedSkill);
-
+      // Handle direct API response - backend returns: {message: "...", skill: {...}, changes: {...}}
+      if (result && result.message && result.skill) {
+        const updatedSkill = result.skill;
+        
         // Update skill in local state
         setSkills(prevSkills => {
           const newSkills = prevSkills.map(skill =>
             skill.id === skillId ? { ...skill, ...updatedSkill } : skill
           );
-          // console.log('Updated skills list:', newSkills);
           return newSkills;
         });
 
         return { success: true, data: updatedSkill };
       } else {
-        setError(result.error);
-        return { success: false, error: result.error };
+        throw new Error('Unexpected response format');
       }
     } catch (err) {
       setError(err.message);

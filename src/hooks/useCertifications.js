@@ -1,6 +1,10 @@
 // Custom hook for managing certifications
 import { useEffect, useState } from 'react';
-import { addCertification, deleteCertification, getCertifications } from '../services/certificationsService';
+import {
+  createCertification as addCertification,
+  deleteCertification,
+  getCertifications
+} from '../services/certificationsService';
 
 export const useCertifications = () => {
   const [certifications, setCertifications] = useState([]);
@@ -16,7 +20,7 @@ export const useCertifications = () => {
       id: apiData.id,
       name: apiData.certificateName || apiData.certificate_name || apiData.name,
       description: apiData.certificateDescription || apiData.certificate_description || apiData.description,
-      file: apiData.certificateFile || apiData.certificate_file || apiData.file,
+      link: apiData.certificateLink || apiData.certificate_url || apiData.link,
       status: apiData.status || 'pending',
       created_at: apiData.created_at,
       updated_at: apiData.updated_at
@@ -31,8 +35,9 @@ export const useCertifications = () => {
       
       const result = await getCertifications();
 
-      if (result.success) {
-        const transformedData = (result.data || []).map(transformCertificationData).filter(Boolean);
+      // Handle direct API response (array of certification records)
+      if (Array.isArray(result)) {
+        const transformedData = result.map(transformCertificationData).filter(Boolean);
 
         // Remove duplicates based on id
         const uniqueCertifications = transformedData.filter((cert, index, self) =>
@@ -40,48 +45,43 @@ export const useCertifications = () => {
         );
 
         setCertifications(uniqueCertifications);
+      } else if (result && Array.isArray(result.data)) {
+        // Handle wrapped response if API changes
+        const transformedData = result.data.map(transformCertificationData).filter(Boolean);
+        
+        const uniqueCertifications = transformedData.filter((cert, index, self) =>
+          index === self.findIndex(c => c.id === cert.id)
+        );
+
+        setCertifications(uniqueCertifications);
       } else {
-        setError(result.error);
+        setCertifications([]);
       }
     } catch (err) {
-      console.error('Certifications fetch exception:', err);
       setError(err.message);
+      setCertifications([]);
     } finally {
       setLoading(false);
     }
   };
 
   // Add a new certification
-  const handleAddCertification = async (certificationData) => {
+  const handleAddCertification = async (certificationData, certificateFile = null) => {
     try {
       setError(null);
       
-      // console.log('Adding certification with data:', certificationData);
-      const result = await addCertification(certificationData);
+      const result = await addCertification(certificationData, certificateFile);
       
-      if (result.success) {
-        // console.log('Raw certification add response:', result.data);
-        
-        // Handle the response - it might be an array or nested
-        let newCertification = result.data;
-        if (Array.isArray(result.data) && result.data.length > 0) {
-          newCertification = result.data[0];
-        } else if (result.data.certification) {
-          newCertification = result.data.certification;
-        }
-        
-        // console.log('Extracted new certification data:', newCertification);
-        
+      // Handle direct API response - backend returns direct certification object with message
+      if (result && result.id && result.certificateName) {
         // Transform the new certification data to match UI expectations
-        const transformedCertification = transformCertificationData(newCertification);
-        console.log('Transformed new certification:', transformedCertification);
+        const transformedCertification = transformCertificationData(result);
         
         // Add the new certification to the local state
         setCertifications(prevCertifications => [...prevCertifications, transformedCertification]);
         return { success: true, data: transformedCertification };
       } else {
-        setError(result.error);
-        return { success: false, error: result.error };
+        throw new Error('Failed to create certification - invalid response format');
       }
     } catch (err) {
       setError(err.message);
@@ -94,19 +94,21 @@ export const useCertifications = () => {
     try {
       setError(null);
       
-      // console.log('Deleting certification with ID:', certificationId);
       const result = await deleteCertification(certificationId);
       
-      if (result.success) {
-        // console.log('Certification deleted successfully');
+      // Handle direct API response - delete returns: {message: "..."}
+      if (result && result.message) {
         // Remove certification from local state
         setCertifications(prevCertifications => 
           prevCertifications.filter(cert => cert.id !== certificationId)
         );
         return { success: true };
       } else {
-        setError(result.error);
-        return { success: false, error: result.error };
+        // Even empty response can be success for delete
+        setCertifications(prevCertifications => 
+          prevCertifications.filter(cert => cert.id !== certificationId)
+        );
+        return { success: true };
       }
     } catch (err) {
       setError(err.message);

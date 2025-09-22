@@ -1,12 +1,13 @@
-import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { COLORS } from '../../constant/colors';
 
 const messages = [
   {
     id: 1,
     company: 'TechCorp Solutions',
     tag: 'Interview',
-    statusColor: 'bg-green-100 text-green-800',
+    statusColor: { bg: COLORS.background.secondary, text: COLORS.accent.success },
     title: 'Interview Invitation - Senior Software Engineer',
     message: "We're impressed with your application and would like to...",
     time: '2 hours ago',
@@ -17,7 +18,7 @@ const messages = [
     id: 2,
     company: 'Design Studio',
     tag: 'Update',
-    statusColor: 'bg-gray-100 text-gray-800',
+    statusColor: { bg: COLORS.background.secondary, text: COLORS.text.secondary },
     title: 'Application Update',
     message: 'Thank you for your interest in the UX Designer role...',
     time: '1 day ago',
@@ -28,7 +29,7 @@ const messages = [
     id: 3,
     company: 'Analytics Pro',
     tag: 'Offer',
-    statusColor: 'bg-blue-100 text-blue-800',
+    statusColor: { bg: COLORS.background.secondary, text: COLORS.accent.info },
     title: 'Welcome to Analytics Pro!',
     message: "Congratulations! We're excited to offer you the...",
     time: '3 days ago',
@@ -39,53 +40,81 @@ const messages = [
 
 export default function Message() {
   return (
-    <ScrollView className="flex-1 bg-gray-100 px-4 pt-4">
+    <ScrollView style={{ flex: 1, backgroundColor: COLORS.background.secondary, paddingHorizontal: 16, paddingTop: 16 }}>
       {/* Heading */}
-      <Text className="text-lg font-semibold text-gray-800 mb-2">Messages</Text>
-      <Text className="text-xs text-blue-600 bg-blue-100 self-start px-2 py-1 rounded-full mb-4">1 unread</Text>
+      <Text style={{ color: COLORS.text.primary }} className="text-lg font-semibold mb-2">Messages</Text>
+      <Text 
+        style={{ 
+          color: COLORS.primary.black, 
+          backgroundColor: COLORS.background.secondary 
+        }}
+        className="text-xs self-start px-2 py-1 rounded-full mb-4 border"
+      >
+        1 unread
+      </Text>
 
       {/* Messages List */}
       {messages.map((msg) => (
         <TouchableOpacity
           key={msg.id}
-          className={`bg-white rounded-xl p-4 mb-4 border ${
-            msg.unread ? 'border-blue-200' : 'border-gray-200'
-          }`}
+          style={{ 
+            backgroundColor: COLORS.background.card,
+            borderColor: msg.unread ? COLORS.primary.black : COLORS.border.light
+          }}
+          className="rounded-xl p-4 mb-4 border"
         >
           <View className="flex-row items-start justify-between">
             {/* Icon */}
             <View className="flex-row">
-              <View className="w-10 h-10 rounded-full bg-blue-200 items-center justify-center mr-3">
-                <Text className="text-white font-bold">{msg.initial}</Text>
+              <View 
+                style={{ backgroundColor: COLORS.primary.black }}
+                className="w-10 h-10 rounded-full items-center justify-center mr-3"
+              >
+                <Text style={{ color: COLORS.text.inverse }} className="font-bold">{msg.initial}</Text>
               </View>
 
               <View className="flex-1">
                 {/* Company and Tag */}
                 <View className="flex-row items-center mb-1">
-                  <Text className="text-sm font-semibold text-gray-800 mr-2">{msg.company}</Text>
-                  <Text className={`text-xs px-2 py-0.5 rounded-full ${msg.statusColor}`}>
+                  <Text style={{ color: COLORS.text.primary }} className="text-sm font-semibold mr-2">
+                    {msg.company}
+                  </Text>
+                  <Text 
+                    style={{ 
+                      color: msg.statusColor.text, 
+                      backgroundColor: msg.statusColor.bg 
+                    }}
+                    className="text-xs px-2 py-0.5 rounded-full"
+                  >
                     {msg.tag}
                   </Text>
                 </View>
 
                 {/* Subject */}
-                <Text className="text-sm font-medium text-gray-700 mb-0.5">{msg.title}</Text>
+                <Text style={{ color: COLORS.text.primary }} className="text-sm font-medium mb-0.5">
+                  {msg.title}
+                </Text>
 
                 {/* Preview */}
-                <Text className="text-sm text-gray-500" numberOfLines={1}>
+                <Text style={{ color: COLORS.text.secondary }} className="text-sm" numberOfLines={1}>
                   {msg.message}
                 </Text>
               </View>
             </View>
 
             {/* Unread dot */}
-            {msg.unread && <View className="w-2 h-2 rounded-full bg-blue-600 mt-1 ml-2" />}
+            {msg.unread && (
+              <View 
+                style={{ backgroundColor: COLORS.primary.black }}
+                className="w-2 h-2 rounded-full mt-1 ml-2" 
+              />
+            )}
           </View>
 
           {/* Timestamp */}
           <View className="flex-row items-center mt-2">
-            <Ionicons name="time-outline" size={14} color="#9ca3af" />
-            <Text className="text-xs text-gray-500 ml-1">{msg.time}</Text>
+            <Ionicons name="time-outline" size={14} color={COLORS.text.tertiary} />
+            <Text style={{ color: COLORS.text.secondary }} className="text-xs ml-1">{msg.time}</Text>
           </View>
         </TouchableOpacity>
       ))}

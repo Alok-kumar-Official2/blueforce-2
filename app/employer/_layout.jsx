@@ -1,25 +1,39 @@
 import AntDesign from '@expo/vector-icons/AntDesign';
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Tabs } from 'expo-router';
+import { Tabs, useRouter } from 'expo-router';
+import { useEffect } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Colors } from '../../assets/Colors';
+import { COLORS } from '../../constant/colors';
 import CustomHeader from '../../src/components/layout/CustomHeader';
+import { useAuth } from '../../src/contexts/AuthContext';
 
 const EmployerTabLayout = () => {
+    const { userType } = useAuth();
+    const router = useRouter();
     const insets = useSafeAreaInsets();
+
+    // 🔥 CRITICAL: Redirect if not an employer
+    useEffect(() => {
+        if (userType && userType !== 'employer') {
+            
+            router.replace('/');
+        }
+    }, [userType, router]);
 
     return (
         <Tabs screenOptions={{
             headerShown: true,
             header: () => <CustomHeader />,
-            tabBarActiveTintColor: Colors.PRIMARY,
-            tabBarInActiveTintColor: Colors.dark.text,
+            tabBarActiveTintColor: COLORS.text.primary, // Black for active
+            tabBarInActiveTintColor: COLORS.text.secondary, // Gray for inactive
              tabBarStyle: {
-        //   backgroundColor: Colors.SECONDARY,
+          backgroundColor: COLORS.background.primary, // White background
           paddingBottom: Math.max(insets.bottom, 10),
           height: 70 + insets.bottom,
+          borderTopWidth: 1,
+          borderTopColor: COLORS.border,
         },
-        tabBarLabelStyle: { fontSize: 12, fontWeight: "bold" },
+        tabBarLabelStyle: { fontSize: 12, fontWeight: "600", color: COLORS.text.primary },
 
         }} >
             <Tabs.Screen name='Home' options={{ title: "Home" ,   tabBarIcon: ({ color }) => (

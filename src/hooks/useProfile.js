@@ -1,13 +1,14 @@
 // Custom hook for managing user profile data
 import { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
+import { apiClient } from '../services/api/apiClient';
 import { getProfileData } from '../services/api/profileApi';
+import { profileStorage } from '../services/storage/profileStorage';
+import { calculateJobseekerProfileCompletion } from '../utils/profileCompletion';
 import { getToken } from '../utils/secureStore';
 
- 
-
 export const useProfile = () => {
-  const { user, isAuthenticated, token } = useAuth();
+  const { user, isAuthenticated, token, userType } = useAuth();
   const [profileData, setProfileData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -17,6 +18,13 @@ export const useProfile = () => {
     try {
       setLoading(true);
       setError(null);
+
+      // Validate user type consistency
+      if (user && userType && user.userType !== userType) {
+        setProfileData(null);
+        setLoading(false);
+        return;
+      }
 
       const authToken = token || await getToken();
 
@@ -81,7 +89,7 @@ export const useProfile = () => {
       email: userInfo.email || '',
       phone: userInfo.phone || '',
       role: 'jobseeker',
-      location: formatLocation(personalInfo.currentLocation) || 'Not specified',
+      location: formatLocation(apiData.current_location) || 'Not specified', // Use apiData.current_location from API
       title: apiData.headline || personalInfo.currentRole || 'Professional',
       avatar: (userInfo.name || 'U').charAt(0).toUpperCase(),
       bio: apiData.bio || '',
@@ -95,8 +103,8 @@ export const useProfile = () => {
         expected_monthly_salary: apiData.max_expected_salary || null,
         is_available_for_work: apiData.öpen_to_work ?? true,
         notice_period_days: parseInt(apiData.notice_period?.replace(/\D/g, '')) || 30,
-        city: personalInfo.currentLocation?.city || '',
-        state: personalInfo.currentLocation?.state || '',
+        city: apiData.current_location?.city || '', // Use apiData.current_location from API
+        state: apiData.current_location?.state || '', // Use apiData.current_location from API
       },
 
       // Direct access fields for backward compatibility and components
@@ -110,10 +118,13 @@ export const useProfile = () => {
       is_available_for_work: apiData.öpen_to_work ?? true,
       notice_period: apiData.notice_period || '30 days',
       notice_period_days: parseInt(apiData.notice_period?.replace(/\D/g, '')) || 30,
-      city: personalInfo.currentLocation?.city || '',
-      state: personalInfo.currentLocation?.state || '',
+      city: apiData.current_location?.city || '', // Use apiData.current_location from API  
+      state: apiData.current_location?.state || '', // Use apiData.current_location from API
       is_active: apiData.is_active ?? true,
       is_currently_pursuing_education: apiData.is_currently_pursuing_education ?? false,
+
+      // Add current_location to the top level for Profile.jsx access
+      current_location: apiData.current_location,
 
       // Personal info fields for PersonalDetailsModal
       gender: personalInfo.gender || '',
@@ -179,7 +190,7 @@ export const useProfile = () => {
       },
       verifications: {
         email: userInfo.email ? true : false,
-        phone: userInfo.phone ? true : false,
+        phone: true, // Always verified since OTP login requires phone verification
         pan: apiData.pan_verified || apiData.is_pan_verified || false,
         aadhaar: apiData.aadhar_verified || apiData.is_aadhar_verified || false
       },
@@ -210,47 +221,21 @@ export const useProfile = () => {
     return transformed;
   };
 
-  // Calculate profile completion percentage
+  // Calculate profile completion percentage using the enhanced system
   const calculateProfileCompletion = (apiData) => {
-    let completed = 0;
-    let total = 15; // Total fields to check
-
-    // Basic info
-    if (apiData.user?.name) completed++;
-    if (apiData.user?.email) completed++;
-    if (apiData.user?.phone) completed++;
-    if (apiData.bio) completed++;
-    if (apiData.headline) completed++;
-
-    // Professional info
-    if (apiData.years_of_experience) completed++;
-    if (apiData.current_monthly_salary) completed++;
-    if (apiData.highest_education_level) completed++;
-
-    // Location info
-    if (apiData.city) completed++;
-    if (apiData.state) completed++;
-
-    // Personal info
-    if (apiData.dateOfBirth) completed++;
-    if (apiData.gender) completed++;
-
-    // Additional sections
-    if (apiData.skills?.length > 0) completed++;
-    if (apiData.workExperience?.length > 0) completed++;
-    if (apiData.education?.length > 0) completed++;
-
-    return Math.round((completed / total) * 100);
+    return calculateJobseekerProfileCompletion(apiData);
   };
 
   // Generate realistic profile data based on user information
   const generateProfileData = (userData) => {
-    if (!userData) return null;
+    if (!userData) {
+      return null;
+    }
 
     const userName = userData.name || 'John Doe';
     const userEmail = userData.email || 'john.doe@email.com';
     const userPhone = userData.phone || '+91 98765 43210';
-    const userRole = userData.role || 'jobseeker';
+    const userRole = userData.role || userData.userType || 'jobseeker';
 
     // Role-based data generation
     const roleData = {
@@ -328,7 +313,7 @@ export const useProfile = () => {
       },
       verifications: {
         email: true,
-        phone: !!userPhone,
+        phone: true, // Always verified since OTP login requires phone verification
         pan: Math.random() > 0.5,
         aadhaar: Math.random() > 0.7
       },
@@ -380,39 +365,19 @@ export const useProfile = () => {
 
       // console.log('Flattened payload for API:', flattenedPayload);
 
-      const response = await fetch(`${API_BASE_URL}/jobseeker/profile`, {
-        method: 'PUT',
-        headers: {
-          'Authorization': `Bearer ${authToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(apiPayload),
-      });
+      const response = await apiClient.put('/jobseeker/profile', apiPayload);
 
       // console.log('Update API response status:', response.status);
 
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.log('Update API error response:', errorText);
-
-        if (response.status === 401) {
-          throw new Error('Authentication failed. Please login again.');
-        }
-        throw new Error(`HTTP ${response.status}: ${errorText || response.statusText}`);
-      }
-
-      const updatedData = await response.json();
-      // console.log('Update API success response:', updatedData);
-
       // Check if the response contains the updated profile data or just a success message
-      if (updatedData.message && !updatedData.user) {
+      if (response.message && !response.user) {
         // API returned success message only, need to refetch profile data
         // console.log('API returned success message only, refetching profile...');
         await fetchUserProfile();
-        return { success: true, message: updatedData.message };
+        return { success: true, message: response.message };
       } else {
         // API returned updated profile data
-        const transformedProfile = transformApiResponse(updatedData);
+        const transformedProfile = transformApiResponse(response);
         setProfileData(transformedProfile);
         return { success: true, data: transformedProfile };
       }
@@ -427,13 +392,24 @@ export const useProfile = () => {
 
   // Fetch profile when user changes
   useEffect(() => {
+    // Clear profile data immediately when user type changes or user changes
+    if (user?.loginTimestamp || user?.id) {
+      setProfileData(null);
+      setError(null);
+
+      // Clear cached data for previous user
+      if (user?.id && userType === 'employee') {
+        profileStorage.clearJobseekerProfile(user.id);
+      }
+    }
+
     if (isAuthenticated && (user || token)) {
       fetchUserProfile();
     } else {
       setProfileData(null);
       setLoading(false);
     }
-  }, [user, isAuthenticated, token]);
+  }, [user?.id, user?.loginTimestamp, isAuthenticated, token, userType]); // Added user.id dependency
 
   return {
     profileData,

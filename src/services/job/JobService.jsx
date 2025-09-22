@@ -28,8 +28,6 @@ export const getAllJobs = async (page = 1, searchQuery = '', jobType = '') => {
       params.page = page;
     }
 
-    console.log('Fetching jobs with params:', params);
-
     const response = await API.get('/jobs', { params });
 
     // Handle the new API response structure

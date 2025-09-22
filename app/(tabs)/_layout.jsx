@@ -2,7 +2,7 @@ import AntDesign from '@expo/vector-icons/AntDesign';
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Colors } from '../../assets/Colors';
+import { COLORS } from '../../constant/colors';
 import CustomHeader from '../../src/components/layout/CustomHeader';
 
 const TabLayout = () => {
@@ -12,14 +12,20 @@ const TabLayout = () => {
         <Tabs screenOptions={{
             headerShown: true,
             header: () => <CustomHeader />,
-            tabBarActiveTintColor: Colors.PRIMARY,
-            tabBarInActiveTintColor: Colors.dark.text,
-             tabBarStyle: {
-        //   backgroundColor: Colors.SECONDARY,
-          paddingBottom: Math.max(insets.bottom, 10),
-          height: 70 + insets.bottom,
-        },
-        tabBarLabelStyle: { fontSize: 12, fontWeight: "bold" },
+            tabBarActiveTintColor: COLORS.primary.black,
+            tabBarInactiveTintColor: COLORS.text.tertiary,
+            tabBarStyle: {
+                backgroundColor: COLORS.background.card,
+                borderTopColor: COLORS.border.light,
+                paddingBottom: Math.max(insets.bottom, 10),
+                height: 70 + insets.bottom,
+                borderTopWidth: 1,
+            },
+            tabBarLabelStyle: { 
+                fontSize: 12, 
+                fontWeight: "600",
+                color: COLORS.text.primary
+            },
 
         }} >
             <Tabs.Screen name='Home' options={{ title: "Home" ,   tabBarIcon: ({ color }) => (

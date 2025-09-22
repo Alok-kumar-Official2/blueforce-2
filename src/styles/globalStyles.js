@@ -231,6 +231,100 @@ export const commonStyles = StyleSheet.create({
   marginBottom24: { marginBottom: spacing[6] },
   paddingHorizontal16: { paddingHorizontal: spacing[4] },
   paddingVertical12: { paddingVertical: spacing[3] },
+
+  // Auth Screen Styles
+  authContainer: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+  },
+  authScrollView: {
+    flex: 1,
+  },
+  authScrollContent: {
+    flexGrow: 1,
+    paddingHorizontal: 20,
+  },
+  authHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 20,
+    gap: 15,
+  },
+  authBackButton: {
+    padding: 8,
+  },
+  authContent: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingBottom: 40,
+  },
+  authTitle: {
+    fontSize: 28,
+    fontFamily: 'Poppins-Bold',
+    fontWeight: '700',
+    color: '#000000',
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  authSubtitle: {
+    fontSize: 16,
+    fontFamily: 'Poppins-Regular',
+    color: '#666666',
+    textAlign: 'center',
+    marginBottom: 40,
+    lineHeight: 24,
+  },
+  authFormContainer: {
+    gap: 20,
+  },
+  authButton: {
+    marginTop: 10,
+  },
+
+  // Logo and Company Name Styles
+  logoContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  companyName: {
+    fontSize: 18,
+    fontFamily: 'Poppins-Bold',
+    fontWeight: '700',
+    color: '#000000',
+    letterSpacing: 2,
+    textAlign: 'center',
+    marginTop: 8,
+  },
+  logoWithNameContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 20,
+  },
+
+  // Form specific styles
+  formRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  formField: {
+    flex: 1,
+  },
+  blackButton: {
+    backgroundColor: '#000000',
+    marginBottom: 20,
+  },
+  linkContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 20,
+    gap: 8,
+  },
+  linkText: {
+    fontSize: 14,
+    fontFamily: 'Poppins-Regular',
+    color: '#666666',
+  },
   
   // Shadow styles
   shadowSm: {

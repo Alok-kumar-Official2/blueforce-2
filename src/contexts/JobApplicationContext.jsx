@@ -1,7 +1,6 @@
-import React, { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useState } from 'react';
 import { Alert } from 'react-native';
 import { useAppliedJobs } from '../hooks/useAppliedJobs';
-import { applyForJob } from '../services/api/jobApplicationApi';
 
 const JobApplicationContext = createContext();
 
@@ -21,6 +20,7 @@ export const JobApplicationProvider = ({ children }) => {
   // Use the applied jobs hook for state management
   const {
     appliedJobs,
+    submitJobApplication,
     refreshAppliedJobs,
     withdrawJobApplication,
     isJobApplied
@@ -51,14 +51,11 @@ export const JobApplicationProvider = ({ children }) => {
         throw new Error('Job ID not found');
       }
 
-      // Apply for the job
-      await applyForJob(jobId, coverLetter);
+      // Apply for the job using the hook's method for immediate state updates
+      await submitJobApplication(jobId, coverLetter);
       
       // Close modal
       closeCoverLetterModal();
-      
-      // Refresh applied jobs list
-      await refreshAppliedJobs();
       
       // Show success message
       Alert.alert(

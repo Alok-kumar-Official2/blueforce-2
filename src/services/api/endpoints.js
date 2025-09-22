@@ -24,6 +24,7 @@ export const endpoints = {
   // Jobseeker endpoints
   jobseeker: {
     profile: `${API_BASE}/jobseeker/profile`,
+    applications: `${API_BASE}/jobseeker/applications`,
     preferences: `${API_BASE}/jobseeker/profile/preferences`,
   },
 

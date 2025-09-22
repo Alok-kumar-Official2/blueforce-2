@@ -2,12 +2,17 @@
 import { useRouter } from 'expo-router';
 import { createContext, useContext, useEffect, useState } from 'react';
 import { Alert } from 'react-native';
-import { login as apiLogin, signup as apiSignup, setAuthTokenExpirationHandler } from '../services/api/client';
+import { setAuthTokenExpirationHandler } from '../services/api/client';
 import { setTokenExpirationHandler } from '../services/api/profileApi';
+import { profileStorage } from '../services/storage/profileStorage';
 import { STORAGE_KEYS } from '../utils/constants';
 import { getItem, getToken, removeItem, removeToken, saveToken, setItem } from '../utils/secureStore';
 
 const AuthContext = createContext();
+
+// Global login timestamp to track fresh logins across all API services
+let globalLoginTimestamp = null;
+let tokenExpirationInProgress = false;
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
@@ -38,253 +43,165 @@ export const AuthProvider = ({ children }) => {
           }
         } catch (userTypeError) {
           console.error('Error retrieving user type:', userTypeError);
+          // Clear corrupted data
+          await removeItem(STORAGE_KEYS.USER_TYPE);
         }
 
         // Try to get user data from storage
         try {
           const storedUserData = await getItem(STORAGE_KEYS.USER_PROFILE);
-          if (storedUserData) {
-            // Use stored user data
-            setUser(JSON.parse(storedUserData));
+          if (storedUserData && typeof storedUserData === 'object') {
+            setUser(storedUserData);
+          } else if (storedUserData) {
+            // Clear corrupted data
+            await removeItem(STORAGE_KEYS.USER_PROFILE);
+            setUser(null);
           } else {
-            // Create a minimal user object - will be updated when profile is fetched
-            // Don't set hardcoded data that could be misleading
-            const basicUser = {
-              id: 'current-user',
-              name: null, // Will be updated when profile is fetched
-              email: null, // Will be updated when profile is fetched
-              phone: null // Will be updated when profile is fetched
-            };
-            setUser(basicUser);
+            setUser(null);
           }
         } catch (userError) {
-          console.error('Error setting user data:', userError);
-          // Fallback to minimal user object
-          setUser({
-            id: 'current-user',
-            name: null,
-            email: null,
-            phone: null
-          });
+          console.error('Error retrieving user data:', userError);
+          await removeItem(STORAGE_KEYS.USER_PROFILE);
+          setUser(null);
         }
+      } else {
+        // No token found, ensure clean state
+        setToken(null);
+        setUser(null);
+        setUserType(null);
       }
     } catch (error) {
       console.error('Error checking auth state:', error);
+      // Ensure clean state on error
+      setToken(null);
+      setUser(null);
+      setUserType(null);
     } finally {
       setLoading(false);
     }
   };
 
-  const login = async (credentials) => {
+  // Unified OTP-based Authentication for both Jobseekers and Employers
+  const loginWithOTP = async (token, userData) => {
     try {
       setLoading(true);
-      const response = await apiLogin(credentials);
 
-      if (response && response.token) {
-        await saveToken(response.token);
-        setToken(response.token);
-        setUser(response.user);
-        setUserType('employee'); // Set user type for employee login
-
-        // Save userType and user data to storage
-        try {
-          await setItem(STORAGE_KEYS.USER_TYPE, 'employee');
-          if (response.user) {
-            await setItem(STORAGE_KEYS.USER_PROFILE, JSON.stringify(response.user));
-          }
-        } catch (storageError) {
-          console.error('Error saving user data:', storageError);
-        }
-
-        return response;
-      } else {
-        throw new Error('Login failed. Please try again.');
+      if (!token || !userData) {
+        throw new Error('Invalid authentication data');
       }
+
+      // CRITICAL: Clear ALL existing data first to prevent cross-contamination
+      await clearAllUserData();
+
+      // Reset state immediately after clearing
+      setToken(null);
+      setUser(null);
+      setUserType(null);
+
+      // Small delay to ensure cleanup is complete
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      // Save new authentication data
+      await saveToken(token);
+      setToken(token);
+
+      // Verify token was saved correctly
+      let savedToken = await getToken();
+      let retryCount = 0;
+      while (!savedToken && retryCount < 3) {
+        await new Promise(resolve => setTimeout(resolve, 300));
+        await saveToken(token); // Try saving again
+        savedToken = await getToken();
+        retryCount++;
+      }
+
+      if (!savedToken) {
+        throw new Error('Failed to save authentication token');
+      }
+
+      // Determine user type from userData
+      // Handle backend inconsistency: "authenticated" tokens from jobseeker endpoints should be "employee"
+      let userTypeToSet;
+      if (userData.userType === 'authenticated') {
+        // If token says "authenticated", determine type from the login context
+        userTypeToSet = userData.role === 'employer' ? 'employer' : 'employee';
+        
+      } else {
+        userTypeToSet = userData.userType || (userData.role === 'employer' ? 'employer' : 'employee');
+      }
+
+      // Set global login timestamp for all API services
+      globalLoginTimestamp = Date.now();
+      tokenExpirationInProgress = false; // Reset expiration flag
+
+      // Create clean user object with explicit user type and corrected role
+      // Backend expects employees to have role=jobseeker
+      const correctedRole = userTypeToSet === 'employee' ? 'jobseeker' : userData.role;
+
+      const cleanUserData = {
+        ...userData,
+        role: correctedRole, // Use corrected role for backend compatibility
+        userType: userTypeToSet,
+        loginTimestamp: globalLoginTimestamp // Add timestamp to track login session
+      };
+
+      setUser(cleanUserData);
+      setUserType(userTypeToSet);
+
+      // Save to storage (setItem already handles JSON.stringify)
+      await setItem(STORAGE_KEYS.USER_TYPE, userTypeToSet);
+      await setItem(STORAGE_KEYS.USER_PROFILE, cleanUserData);
+
+
+      return { success: true, user: cleanUserData, token };
     } catch (error) {
-      // Don't modify the error message - pass it through as-is
+      console.error('Login failed:', error);
+      // Ensure clean state on error
+      setToken(null);
+      setUser(null);
+      setUserType(null);
       throw error;
     } finally {
       setLoading(false);
     }
   };
 
-  const signup = async (userData) => {
+  // Centralized data clearing function
+  const clearAllUserData = async () => {
     try {
-      setLoading(true);
-      const response = await apiSignup(userData);
+      // Clear global login timestamp and reset expiration flag
+      globalLoginTimestamp = null;
+      tokenExpirationInProgress = false;
 
-      if (response && response.token) {
-        await saveToken(response.token);
-        setToken(response.token);
-        setUser(response.user);
-        setUserType('employee'); // Set user type for employee signup
+      // Clear SecureStore data
+      await removeToken();
+      await removeItem(STORAGE_KEYS.USER_TYPE);
+      await removeItem(STORAGE_KEYS.USER_PROFILE);
+      await removeItem(STORAGE_KEYS.USER_PREFERENCES);
+      await removeItem(STORAGE_KEYS.SEARCH_HISTORY);
 
-        // Save userType and user data to storage
-        try {
-          await setItem(STORAGE_KEYS.USER_TYPE, 'employee');
-          if (response.user) {
-            await setItem(STORAGE_KEYS.USER_PROFILE, JSON.stringify(response.user));
-          }
-        } catch (storageError) {
-          console.error('Error saving user data:', storageError);
-        }
+      // Clear AsyncStorage profile caches
+      await profileStorage.clearAllCaches();
 
-        return response;
-      } else {
-        throw new Error('Registration failed. Please try again.');
+      // Force clear any remaining AsyncStorage data that might interfere
+      const AsyncStorage = require('@react-native-async-storage/async-storage').default;
+      const allKeys = await AsyncStorage.getAllKeys();
+      const userDataKeys = allKeys.filter(key =>
+        key.includes('profile') ||
+        key.includes('user') ||
+        key.includes('employer') ||
+        key.includes('jobseeker') ||
+        key.includes('auth')
+      );
+
+      if (userDataKeys.length > 0) {
+        await AsyncStorage.multiRemove(userDataKeys);
+        
       }
+
     } catch (error) {
-      // Don't modify the error message - pass it through as-is
+      console.error('❌ Error clearing user data:', error);
       throw error;
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Employer Authentication Functions
-  const employerLogin = async (credentials) => {
-    try {
-      setLoading(true);
-      const { employerLogin: apiEmployerLogin } = await import('../services/api/client');
-      const response = await apiEmployerLogin(credentials);
-
-      if (response && response.token) {
-        await saveToken(response.token);
-        setToken(response.token);
-        setUser(response.user || response.organization);
-        setUserType('employer'); // Set user type for employer login
-
-        // Save userType and user data to storage
-        try {
-          await setItem(STORAGE_KEYS.USER_TYPE, 'employer');
-          const userData = response.user || response.organization;
-          if (userData) {
-            await setItem(STORAGE_KEYS.USER_PROFILE, JSON.stringify(userData));
-          }
-        } catch (storageError) {
-          console.error('Error saving user data:', storageError);
-        }
-
-        return response;
-      } else {
-        throw new Error('Login failed. Please try again.');
-      }
-    } catch (error) {
-      // Don't modify the error message - pass it through as-is
-      throw error;
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const employerSignup = async (userData) => {
-    try {
-      setLoading(true);
-      const { employerSignup: apiEmployerSignup } = await import('../services/api/client');
-      const response = await apiEmployerSignup(userData);
-
-      if (response && response.token) {
-        await saveToken(response.token);
-        setToken(response.token);
-        setUser(response.user || response.organization);
-        setUserType('employer'); // Set user type for employer signup
-
-        // Save userType and user data to storage
-        try {
-          await setItem(STORAGE_KEYS.USER_TYPE, 'employer');
-          const userData = response.user || response.organization;
-          if (userData) {
-            await setItem(STORAGE_KEYS.USER_PROFILE, JSON.stringify(userData));
-          }
-        } catch (storageError) {
-          console.error('Error saving user data:', storageError);
-        }
-
-        return response;
-      } else {
-        throw new Error('Registration failed. Please try again.');
-      }
-    } catch (error) {
-      // Don't modify the error message - pass it through as-is
-      throw error;
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const googleSignIn = async () => {
-    try {
-      setLoading(true);
-
-      // Import the real Google auth service
-      const { realGoogleAuth } = await import('../services/auth/realGoogleAuth');
-
-      // Use the real Google Sign-In
-      const result = await realGoogleAuth.signIn();
-
-      if (result.success && result.backendResult) {
-        // Check if backend returned a token
-        const backendToken = result.backendResult.token || result.backendResult.jwt_token;
-        const backendUser = result.backendResult.user || result.userInfo;
-
-        if (backendToken) {
-          // Real backend JWT token received
-          await saveToken(backendToken);
-          setToken(backendToken);
-          setUser(backendUser);
-          setUserType('employee'); // Google Sign-In is for employees/jobseekers
-
-          // Save userType and user data to storage
-          try {
-            await setItem(STORAGE_KEYS.USER_TYPE, 'employee');
-            if (backendUser) {
-              await setItem(STORAGE_KEYS.USER_PROFILE, JSON.stringify(backendUser));
-            }
-          } catch (storageError) {
-            console.error('Error saving user data:', storageError);
-          }
-
-          return {
-            token: backendToken,
-            user: backendUser,
-            googleTokens: result.tokens,
-          };
-        } else {
-          // Mock backend response - for demo purposes
-          console.log('💡 Using mock authentication for demo');
-
-          // Create a mock token for demo
-          const mockToken = `demo_token_${Date.now()}`;
-          const mockUser = result.userInfo;
-
-          await saveToken(mockToken);
-          setToken(mockToken);
-          setUser(mockUser);
-          setUserType('employee');
-
-          // Save userType and user data to storage
-          try {
-            await setItem(STORAGE_KEYS.USER_TYPE, 'employee');
-            if (mockUser) {
-              await setItem(STORAGE_KEYS.USER_PROFILE, JSON.stringify(mockUser));
-            }
-          } catch (storageError) {
-            console.error('Error saving user data:', storageError);
-          }
-
-          return {
-            token: mockToken,
-            user: mockUser,
-            googleTokens: result.tokens,
-          };
-        }
-      } else {
-        throw new Error('Google Sign-In failed - no valid result received');
-      }
-    } catch (error) {
-      throw error;
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -292,7 +209,6 @@ export const AuthProvider = ({ children }) => {
     try {
       if (showMessages) {
         setLoading(true);
-        // Show "Logging out..." toast
         const Toast = require('react-native-toast-message').default;
         Toast.show({
           type: 'info',
@@ -302,18 +218,13 @@ export const AuthProvider = ({ children }) => {
         });
       }
 
-      await removeToken();
+      // Clear all data using centralized function
+      await clearAllUserData();
+
+      // Reset state
       setToken(null);
       setUser(null);
-      setUserType(null); // Clear user type on logout
-
-      // Clear userType and user data from storage
-      try {
-        await removeItem(STORAGE_KEYS.USER_TYPE);
-        await removeItem(STORAGE_KEYS.USER_PROFILE);
-      } catch (storageError) {
-        console.error('Error clearing user data:', storageError);
-      }
+      setUserType(null);
 
       if (showMessages) {
         const Toast = require('react-native-toast-message').default;
@@ -349,32 +260,40 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const handleTokenExpiration = () => {
-    Alert.alert(
-      'Session Expired',
-      'Your session has expired. Please log in again.',
-      [
-        {
-          text: 'Login',
-          onPress: async () => {
-            await removeToken();
-            setToken(null);
-            setUser(null);
-            setUserType(null);
+  const handleTokenExpiration = async () => {
+    try {
+      // Prevent multiple simultaneous token expiration handlers
+      if (tokenExpirationInProgress) {
+        return;
+      }
 
-            // Clear userType and user data from storage
-            try {
-              await removeItem(STORAGE_KEYS.USER_TYPE);
-              await removeItem(STORAGE_KEYS.USER_PROFILE);
-            } catch (storageError) {
-              console.error('Error clearing user data:', storageError);
-            }
+      // Check if this is a fresh login using global timestamp (more reliable)
+      const timeSinceLogin = globalLoginTimestamp ? Date.now() - globalLoginTimestamp : Infinity;
 
-            router.push('/');
-          },
-        },
-      ]
-    );
+      if (timeSinceLogin < 15000) { // 15 seconds buffer for fresh logins
+        return;
+      }
+
+
+      tokenExpirationInProgress = true;
+
+      // Clear all data using centralized function (this will remove the token)
+      await clearAllUserData();
+      setToken(null);
+      setUser(null);
+      setUserType(null);
+
+      Alert.alert(
+        'Session Expired',
+        'Your session has expired. Please log in again.',
+        [{ text: 'OK', onPress: () => router.push('/') }]
+      );
+    } catch (error) {
+      console.error('❌ Error handling token expiration:', error);
+      router.push('/');
+    } finally {
+      tokenExpirationInProgress = false;
+    }
   };
 
   const value = {
@@ -382,13 +301,8 @@ export const AuthProvider = ({ children }) => {
     token,
     loading,
     userType,
-    login,
-    signup,
-    employerLogin,
-    employerSignup,
-    googleSignIn,
+    loginWithOTP,
     logout,
-    handleTokenExpiration,
     isAuthenticated: !!token,
   };
 

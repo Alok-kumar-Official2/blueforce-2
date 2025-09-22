@@ -2,22 +2,22 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import {
-    Alert,
-    KeyboardAvoidingView,
-    Modal,
-    Platform,
-    ScrollView,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View
+  Alert,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  ScrollView,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View
 } from 'react-native';
 import { updatePersonalInfo } from '../../services/api/profileApi';
 import DatePicker from '../common/DatePicker';
 
-const PersonalDetailsModal = ({ visible, onClose, profileData }) => {
+const PersonalDetailsModal = ({ visible, onClose, profileData, onUpdateSuccess }) => {
   const [formData, setFormData] = useState({
-    currentRole: profileData?.currentRole || '',
+    name: profileData?.name || '', // Add name field to match backend
     languagesKnown: Array.isArray(profileData?.languagesKnown) ? profileData.languagesKnown : [],
     languageInput: '', // For adding new languages
     permanentAddress: {
@@ -40,7 +40,7 @@ const PersonalDetailsModal = ({ visible, onClose, profileData }) => {
   useEffect(() => {
     if (profileData) {
       setFormData({
-        currentRole: profileData?.currentRole || '',
+        name: profileData?.name || '', // Add name field to match backend
         languagesKnown: Array.isArray(profileData?.languagesKnown) ? profileData.languagesKnown : [],
         languageInput: '',
         permanentAddress: {
@@ -109,15 +109,15 @@ const PersonalDetailsModal = ({ visible, onClose, profileData }) => {
     try {
       setLoading(true);
 
-      // Basic validation
-      if (!formData.currentRole || !formData.currentRole.trim()) {
-        Alert.alert('Error', 'Current Role is required');
+      // Basic validation - name is required
+      if (!formData.name || !formData.name.trim()) {
+        Alert.alert('Error', 'Name is required');
         return;
       }
 
-      // Prepare API payload according to your API structure
+      // Prepare API payload according to backend updatePersonalInfo endpoint
       const updatePayload = {
-        currentRole: formData.currentRole,
+        name: formData.name.trim(),
         languagesKnown: formData.languagesKnown,
         permanentAddress: {
           addressLine1: formData.permanentAddress.addressLine1 || null,
@@ -139,6 +139,7 @@ const PersonalDetailsModal = ({ visible, onClose, profileData }) => {
       // Check if we got a successful response
       if (result) {
         Alert.alert('Success', 'Personal details updated successfully!');
+        onUpdateSuccess?.(); // Call the callback to refresh profile data
         // Small delay to ensure API call completes before refresh
         setTimeout(() => {
           onClose();
@@ -195,14 +196,14 @@ const PersonalDetailsModal = ({ visible, onClose, profileData }) => {
             nestedScrollEnabled={true}
           >
             <View className="space-y-4">
-              {/* Current Role */}
+              {/* Full Name */}
               <View>
-                <Text className="text-sm font-medium text-gray-700 mb-2">Current Role</Text>
+                <Text className="text-sm font-medium text-gray-700 mb-2">Full Name</Text>
                 <TextInput
                   className="border border-gray-300 rounded-lg px-4 py-3 text-gray-900"
-                  placeholder="e.g., Senior Software Developer JAVA"
-                  value={formData.currentRole}
-                  onChangeText={(value) => handleInputChange('currentRole', value)}
+                  placeholder="Enter your full name"
+                  value={formData.name}
+                  onChangeText={(value) => handleInputChange('name', value)}
                 />
               </View>
 

@@ -1,6 +1,6 @@
 // Search Results component
-import React from 'react';
-import { View, Text } from 'react-native';
+import { Text, View } from 'react-native';
+import { COLORS } from '../../../constant/colors';
 import JobList from '../job/JobList';
 
 const SearchResults = ({ 
@@ -32,8 +32,8 @@ const SearchResults = ({
     <View className={`flex-1 ${className}`}>
       {/* Results header */}
       {searchQuery.trim() && !loading && (
-        <View className="px-4 py-2 bg-gray-50">
-          <Text className="text-gray-600 text-sm">
+        <View style={{ backgroundColor: COLORS.background.secondary }} className="px-4 py-2">
+          <Text style={{ color: COLORS.text.secondary }} className="text-sm">
             {getResultsCount()}
             {searchQuery && ` for "${searchQuery}"`}
           </Text>

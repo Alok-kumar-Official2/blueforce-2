@@ -75,23 +75,21 @@ class ProfileStorageService {
   /**
    * Save jobseeker profile data to storage
    */
-  async saveJobseekerProfile(profileData) {
+  async saveJobseekerProfile(profileData, userId) {
     try {
       const dataToStore = {
         ...profileData,
+        userId: userId, // Store user ID with profile
         timestamp: Date.now(),
         version: '1.0',
       };
-      
-      await AsyncStorage.setItem(
-        STORAGE_KEYS.JOBSEEKER_PROFILE,
-        JSON.stringify(dataToStore)
-      );
-      
-      console.log('Jobseeker profile saved to storage');
+
+      // Use user-specific key
+      const storageKey = `${STORAGE_KEYS.JOBSEEKER_PROFILE}_${userId}`;
+      await AsyncStorage.setItem(storageKey, JSON.stringify(dataToStore));
+
       return true;
     } catch (error) {
-      console.error('Error saving jobseeker profile:', error);
       return false;
     }
   }
@@ -99,26 +97,40 @@ class ProfileStorageService {
   /**
    * Get jobseeker profile data from storage
    */
-  async getJobseekerProfile() {
+  async getJobseekerProfile(userId) {
     try {
-      const storedData = await AsyncStorage.getItem(STORAGE_KEYS.JOBSEEKER_PROFILE);
-      
-      if (!storedData) {
+      if (!userId) {
+        console.log('No userId provided for jobseeker profile retrieval');
         return null;
       }
-      
+
+      const storageKey = `${STORAGE_KEYS.JOBSEEKER_PROFILE}_${userId}`;
+      const storedData = await AsyncStorage.getItem(storageKey);
+
+      if (!storedData) {
+        
+        return null;
+      }
+
       const parsedData = JSON.parse(storedData);
-      
+
+      // Verify this data belongs to the correct user
+      if (parsedData.userId !== userId) {
+        console.log('Cached profile belongs to different user, clearing...');
+        await this.clearJobseekerProfile(userId);
+        return null;
+      }
+
       // Check if data is still valid
       const isExpired = Date.now() - parsedData.timestamp > CACHE_DURATION;
-      
+
       if (isExpired) {
         console.log('Cached jobseeker profile data expired');
-        await this.clearJobseekerProfile();
+        await this.clearJobseekerProfile(userId);
         return null;
       }
-      
-      console.log('Jobseeker profile loaded from storage');
+
+      console.log(`Jobseeker profile loaded from storage for user: ${userId}`);
       return parsedData;
     } catch (error) {
       console.error('Error loading jobseeker profile:', error);
@@ -247,10 +259,24 @@ class ProfileStorageService {
   /**
    * Clear jobseeker profile cache
    */
-  async clearJobseekerProfile() {
+  async clearJobseekerProfile(userId = null) {
     try {
-      await AsyncStorage.removeItem(STORAGE_KEYS.JOBSEEKER_PROFILE);
-      console.log('Jobseeker profile cache cleared');
+      if (userId) {
+        // Clear specific user's profile
+        const storageKey = `${STORAGE_KEYS.JOBSEEKER_PROFILE}_${userId}`;
+        await AsyncStorage.removeItem(storageKey);
+        
+      } else {
+        // Clear all jobseeker profiles (for complete logout)
+        const allKeys = await AsyncStorage.getAllKeys();
+        const jobseekerKeys = allKeys.filter(key =>
+          key.startsWith(STORAGE_KEYS.JOBSEEKER_PROFILE)
+        );
+        if (jobseekerKeys.length > 0) {
+          await AsyncStorage.multiRemove(jobseekerKeys);
+          console.log('All jobseeker profile caches cleared');
+        }
+      }
       return true;
     } catch (error) {
       console.error('Error clearing jobseeker profile cache:', error);
@@ -263,17 +289,26 @@ class ProfileStorageService {
    */
   async clearAllCaches() {
     try {
-      await AsyncStorage.multiRemove([
-        STORAGE_KEYS.EMPLOYER_PROFILE,
-        STORAGE_KEYS.JOBSEEKER_PROFILE,
-        STORAGE_KEYS.COMPANY_LOGO_CACHE,
-        STORAGE_KEYS.DOCUMENTS_CACHE,
-      ]);
-      
-      console.log('All profile caches cleared');
+      // Get all keys and find profile-related ones
+      const allKeys = await AsyncStorage.getAllKeys();
+      const profileKeys = allKeys.filter(key =>
+        key.startsWith(STORAGE_KEYS.EMPLOYER_PROFILE) ||
+        key.startsWith(STORAGE_KEYS.JOBSEEKER_PROFILE) ||
+        key === STORAGE_KEYS.PROFILE_CACHE_TIMESTAMP ||
+        key === STORAGE_KEYS.COMPANY_LOGO_CACHE ||
+        key === STORAGE_KEYS.DOCUMENTS_CACHE
+      );
+
+      if (profileKeys.length > 0) {
+        await AsyncStorage.multiRemove(profileKeys);
+        
+      } else {
+        
+      }
+
       return true;
     } catch (error) {
-      console.error('Error clearing all caches:', error);
+      console.error('❌ Error clearing all caches:', error);
       return false;
     }
   }

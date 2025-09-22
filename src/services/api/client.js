@@ -1,7 +1,7 @@
 // utils/api.js
 
 import { API_BASE_URL } from '../../config/api';
-import { removeToken, saveToken } from '../auth/tokenManager';
+import { removeToken } from '../../utils/secureStore';
 
 const API_BASE = API_BASE_URL;
 
@@ -17,10 +17,12 @@ export const setAuthTokenExpirationHandler = (handler) => {
 export const handleApiResponse = async (response, isAuthenticatedEndpoint = true) => {
   if (response.status === 401 && isAuthenticatedEndpoint) {
     // Only treat 401 as token expiration for authenticated endpoints
-    await removeToken();
+    // DON'T remove token immediately - let the expiration handler decide
     if (tokenExpirationHandler) {
       tokenExpirationHandler();
     } else {
+      // Only remove token if no handler is set
+      await removeToken();
       throw new Error('Session expired. Please log in again.');
     }
     return null;
@@ -44,117 +46,69 @@ export const handleApiResponse = async (response, isAuthenticatedEndpoint = true
   return result;
 };
 
-export const signup = async ({ name, phone, email, password, role }) => {
-  const response = await fetch(`${API_BASE}/auth/jobseeker/register`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name, phone, email, password, role }),
-  });
+// Note: Jobseeker authentication now uses OTP-based login
+// See /src/services/auth/otpAuthService.js for new authentication methods
 
-  // Handle signup-specific errors (don't treat as token expiration)
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-
-    if (response.status === 400) {
-      throw new Error(errorData.message || errorData.error || 'Invalid registration data. Please check your information.');
-    } else if (response.status === 409) {
-      throw new Error(errorData.message || errorData.error || 'Email already exists. Please use a different email.');
-    } else if (response.status === 422) {
-      throw new Error(errorData.message || errorData.error || 'Validation failed. Please check your input.');
-    } else {
-      throw new Error(errorData.message || errorData.error || 'Registration failed. Please try again.');
-    }
-  }
-
-  const result = await response.json();
-
-  if (result.token) {
-    await saveToken(result.token);
-  }
-
-  return result;
-};
-
-export const login = async ({ email, password }) => {
-  const response = await fetch(`${API_BASE}/auth/jobseeker/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-  });
-
-  // Handle login-specific errors (don't treat as token expiration)
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-
-    // Use the message field from backend
-    const backendMessage = errorData.message || 'Login failed. Please try again.';
-    throw new Error(backendMessage);
-  }
-
-  const result = await response.json();
-
-  if (result.token) {
-    await saveToken(result.token);
-  }
-
-  return result;
-};
+// Old login function removed - now using OTP authentication
 
 // Employer Authentication Functions
-export const employerLogin = async ({ email, password }) => {
-  const response = await fetch(`${API_BASE}/auth/organization/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-  });
+// export const employerLogin = async ({ email, password }) => {
+//   const response = await fetch(`${API_BASE}/auth/organization/login`, {
+//     method: 'POST',
+//     headers: { 'Content-Type': 'application/json' },
+//     body: JSON.stringify({ 
+//         "mobile": email,
+//         "password": password }
+//       ),
+//   });
 
-  // Handle login-specific errors (don't treat as token expiration)
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
+//   // Handle login-specific errors (don't treat as token expiration)
+//   if (!response.ok) {
+//     const errorData = await response.json().catch(() => ({}));
 
-    // Use the message field from backend
-    const backendMessage = errorData.message || 'Login failed. Please try again.';
-    throw new Error(backendMessage);
-  }
+//     // Use the message field from backend
+//     const backendMessage = errorData.message || 'Login failed. Please try again.';
+//     throw new Error(backendMessage);
+//   }
 
-  const result = await response.json();
+//   const result = await response.json();
 
-  if (result.token) {
-    await saveToken(result.token);
-  }
+//   if (result.token) {
+//     await saveToken(result.token);
+//   }
 
-  return result;
-};
+//   return result;
+// };
 
-export const employerSignup = async (userData) => {
-  const response = await fetch(`${API_BASE}/auth/organization/register`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(userData),
-  });
+// export const employerSignup = async (userData) => {
+//   const response = await fetch(`${API_BASE}/auth/organization/register`, {
+//     method: 'POST',
+//     headers: { 'Content-Type': 'application/json' },
+//     body: JSON.stringify(userData),
+//   });
 
-  // Handle signup-specific errors (don't treat as token expiration)
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
+//   // Handle signup-specific errors (don't treat as token expiration)
+//   if (!response.ok) {
+//     const errorData = await response.json().catch(() => ({}));
 
-    if (response.status === 400) {
-      throw new Error(errorData.message || errorData.error || 'Invalid registration data. Please check your information.');
-    } else if (response.status === 409) {
-      throw new Error(errorData.message || errorData.error || 'Email already exists. Please use a different email.');
-    } else if (response.status === 422) {
-      throw new Error(errorData.message || errorData.error || 'Validation failed. Please check your input.');
-    } else {
-      throw new Error(errorData.message || errorData.error || 'Registration failed. Please try again.');
-    }
-  }
+//     if (response.status === 400) {
+//       throw new Error(errorData.message || errorData.error || 'Invalid registration data. Please check your information.');
+//     } else if (response.status === 409) {
+//       throw new Error(errorData.message || errorData.error || 'Email already exists. Please use a different email.');
+//     } else if (response.status === 422) {
+//       throw new Error(errorData.message || errorData.error || 'Validation failed. Please check your input.');
+//     } else {
+//       throw new Error(errorData.message || errorData.error || 'Registration failed. Please try again.');
+//     }
+//   }
 
-  const result = await response.json();
+//   const result = await response.json();
 
-  if (result.token) {
-    await saveToken(result.token);
-  }
+//   if (result.token) {
+//     await saveToken(result.token);
+//   }
 
-  return result;
-};
+//   return result;
+// };
 
 

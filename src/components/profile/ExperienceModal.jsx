@@ -30,15 +30,14 @@ const ExperienceModal = ({ visible, onClose, onSave, editingExperience = null })
   // Update form data when editing experience changes
   useEffect(() => {
     if (editingExperience) {
-
       setFormData({
-        company: editingExperience.company || '',
-        position: editingExperience.position || '',
+        company: editingExperience.companyName || '',
+        position: editingExperience.jobTitle || '',
         start_date: editingExperience.startDate || '',
         end_date: editingExperience.endDate || '',
-        description: editingExperience.description || '',
+        description: editingExperience.jobDescription || '',
         is_current: editingExperience.isCurrent || false,
-        salary: editingExperience.salary ? editingExperience.salary.toString() : ''
+        salary: editingExperience.salaryIssued ? editingExperience.salaryIssued.toString() : ''
       });
     } else {
       setFormData({
@@ -89,8 +88,6 @@ const ExperienceModal = ({ visible, onClose, onSave, editingExperience = null })
         // Ensure monthly_salary is not included if no salary provided
         cleanedData.monthly_salary = null;
       }
-
-      console.log('ExperienceModal - cleaned formData:', cleanedData);
 
       // Call the save function passed from parent
       const result = await onSave(cleanedData, editingExperience?.id);

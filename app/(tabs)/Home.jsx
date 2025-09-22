@@ -15,9 +15,9 @@ import {
     View
 } from 'react-native';
 import Toast from 'react-native-toast-message';
+import { COLORS } from '../../constant/colors';
 import JobCard from '../../src/components/job/JobCard';
 import JobDetailsModal from '../../src/components/job/JobDetailsModal';
-import { useJobApplication } from '../../src/contexts/JobApplicationContext';
 import { useProfile } from '../../src/hooks/useProfile';
 import { getAllJobs } from '../../src/services/job/JobService';
 
@@ -48,21 +48,16 @@ export default function HomeScreen() {
   const { profileData } = useProfile();
   const router = useRouter();
 
-
-// Use global job application context
-const {
-  appliedJobs,
-  refreshAppliedJobs,
-  withdrawApplication,
-  isJobApplied
-} = useJobApplication();
-
-// Keep the original hook for additional functionality
-const {
-  loading: appliedJobsLoading,
-  loadMoreAppliedJobs,
-  hasMore: hasMoreApplied
-} = useAppliedJobs();
+  // Use applied jobs hook
+  const {
+    appliedJobs,
+    refreshAppliedJobs,
+    withdrawJobApplication,
+    isJobApplied,
+    loading: appliedJobsLoading,
+    loadMoreAppliedJobs,
+    hasMore: hasMoreApplied
+  } = useAppliedJobs();
 
   const loadJobs = async (reset = false) => {
     if (loading || (!hasMore && !reset)) return;
@@ -164,7 +159,10 @@ const {
         text2: 'Your application has been submitted successfully!'
       });
 
-      // The useAppliedJobs hook automatically refreshes the applied jobs list
+      // Force refresh applied jobs to ensure immediate update
+      setTimeout(() => {
+        refreshAppliedJobs();
+      }, 500);
 
     } catch (error) {
       Toast.show({
@@ -186,11 +184,9 @@ const {
   };
 
   const handleApplicationWithdraw = async (applicationId) => {
-    console.log('handleApplicationWithdraw called for:', applicationId);
     try {
       // Use the global context's withdraw function
-      await withdrawApplication(applicationId);
-      console.log('withdrawApplication completed successfully');
+      await withdrawJobApplication(applicationId);
 
     } catch (error) {
       console.error('Error in handleApplicationWithdraw:', error);
@@ -210,6 +206,10 @@ const {
   const handleCloseJobDetails = () => {
     setShowJobDetails(false);
     setSelectedJob(null);
+    // Refresh applied jobs when closing job details in case user applied
+    setTimeout(() => {
+      refreshAppliedJobs();
+    }, 300);
   };
 
 
@@ -260,9 +260,9 @@ const {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#f8f9fc" />
+      <StatusBar barStyle="dark-content" backgroundColor={COLORS.background.secondary} />
       {initialLoading ? (
-        <ActivityIndicator size="large" color="#2563eb" style={{ marginTop: width * 0.1 }} />
+        <ActivityIndicator size="large" color={COLORS.primary.black} style={{ marginTop: width * 0.1 }} />
       ) : (
         <FlatList
           data={jobs}
@@ -280,7 +280,7 @@ const {
           ListHeaderComponent={renderHeader}
           ListFooterComponent={() =>
             loading && hasMore ? (
-              <ActivityIndicator size="small" color="#2563eb" style={{ marginVertical: width * 0.04 }} />
+              <ActivityIndicator size="small" color={COLORS.primary.black} style={{ marginVertical: width * 0.04 }} />
             ) : null
           }
           ListEmptyComponent={
@@ -334,41 +334,42 @@ const {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8f9fc',
-    paddingTop: Platform.OS === 'android' ? 0 : 0, // Remove extra top space
+    backgroundColor: COLORS.background.secondary,
+    paddingTop: Platform.OS === 'android' ? 0 : 0,
   },
   contentContainer: {
     paddingHorizontal: width * 0.035,
-    paddingBottom: width * 0.02, // Reduce bottom padding
-    paddingTop: 0, // Remove extra top padding
+    paddingBottom: width * 0.02,
+    paddingTop: 0,
     flexGrow: 1,
   },
   welcomeBox: {
-    backgroundColor: '#2563eb',
+    backgroundColor: COLORS.primary.black,
     borderRadius: 20,
     paddingHorizontal: width * 0.05,
     paddingVertical: width * 0.04,
     marginBottom: width * 0.04,
+    marginTop: width * 0.03, // Add space from header
   },
   welcomeTitle: {
-    color: '#fff',
+    color: COLORS.text.inverse,
     fontSize: width * 0.045,
     fontWeight: '600',
   },
   welcomeSubtitle: {
-    color: '#fff',
+    color: COLORS.text.inverse,
     fontSize: width * 0.035,
     marginTop: 4,
     marginBottom: 12,
   },
   updateProfileBtn: {
-    backgroundColor: '#fff',
+    backgroundColor: COLORS.background.card,
     paddingVertical: width * 0.025,
     borderRadius: 14,
     marginBottom: width * 0.02,
   },
   updateProfileBtnText: {
-    color: '#2563eb',
+    color: COLORS.primary.black,
     textAlign: 'center',
     fontWeight: '600',
     fontSize: width * 0.035,
@@ -380,17 +381,17 @@ const styles = StyleSheet.create({
   },
   statBox: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: COLORS.background.card,
     borderRadius: 14,
     paddingHorizontal: width * 0.04,
     paddingVertical: width * 0.03,
     borderWidth: 1,
-    borderColor: '#e5e7eb',
+    borderColor: COLORS.border.light,
     marginHorizontal: width * 0.01,
   },
   statLabel: {
     fontSize: width * 0.032,
-    color: '#6b7280',
+    color: COLORS.text.secondary,
   },
   statValueRow: {
     flexDirection: 'row',
@@ -398,13 +399,13 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   appliedJobsValue: {
-    color: '#2563eb',
+    color: COLORS.primary.black,
     fontWeight: 'bold',
     fontSize: width * 0.055,
     marginRight: 4,
   },
   profileViewsValue: {
-    color: '#16a34a',
+    color: COLORS.accent.success,
     fontWeight: 'bold',
     fontSize: width * 0.055,
     marginRight: 4,
@@ -418,15 +419,15 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: width * 0.045,
     fontWeight: '600',
-    color: '#1f2937',
+    color: COLORS.text.primary,
   },
   viewAllText: {
-    color: '#2563eb',
+    color: COLORS.primary.black,
     fontWeight: '500',
     fontSize: width * 0.035,
   },
   emptyText: {
-    color: '#6b7280',
+    color: COLORS.text.secondary,
     textAlign: 'center',
     marginTop: width * 0.1,
   },

@@ -2,6 +2,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Text, TouchableOpacity, View } from 'react-native';
+import { COLORS } from '../../../constant/colors';
 import { useEducation } from '../../hooks/useEducation';
 import EducationModal from './EducationModal';
 
@@ -25,7 +26,7 @@ const EducationSection = () => {
   const handleDeleteEducation = (edu) => {
     Alert.alert(
       'Delete Education',
-      `Are you sure you want to delete "${edu.degree} from ${edu.institution}"?`,
+      `Are you sure you want to delete "${edu.degree} from ${edu.instituteName}"?`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -95,10 +96,10 @@ const EducationSection = () => {
 
   if (loading) {
     return (
-      <View className="bg-white rounded-xl p-4 mb-4">
+      <View style={{ backgroundColor: COLORS.background.card }} className="rounded-xl p-4 mb-4">
         <View className="flex-row items-center justify-center py-8">
-          <ActivityIndicator size="small" color="#3B82F6" />
-          <Text className="ml-2 text-gray-600">Loading education...</Text>
+          <ActivityIndicator size="small" color={COLORS.primary.black} />
+          <Text style={{ color: COLORS.text.secondary }} className="ml-2">Loading education...</Text>
         </View>
       </View>
     );
@@ -106,41 +107,55 @@ const EducationSection = () => {
 
   return (
     <>
-      <View className="bg-white rounded-xl p-4 mb-4">
+      <View style={{ backgroundColor: COLORS.background.card }} className="rounded-xl p-4 mb-4">
         <View className="flex-row items-center justify-between mb-3">
           <View className="flex-row items-center">
-            <Ionicons name="school-outline" size={18} color="#4B5563" />
-            <Text className="ml-2 font-semibold text-gray-800">Education</Text>
+            <Ionicons name="school-outline" size={18} color={COLORS.text.primary} />
+            <Text style={{ color: COLORS.text.primary }} className="ml-2 font-semibold">Education</Text>
           </View>
           <TouchableOpacity onPress={handleAddEducation}>
-            <Ionicons name="add-circle-outline" size={20} color="#3B82F6" />
+            <Ionicons name="add-circle-outline" size={20} color={COLORS.primary.black} />
           </TouchableOpacity>
         </View>
 
         {error && (
-          <View className="bg-red-50 border border-red-200 rounded-lg p-3 mb-3">
-            <Text className="text-red-700 text-sm">{error}</Text>
+          <View 
+            style={{ 
+              backgroundColor: '#FEF2F2', 
+              borderColor: COLORS.accent.error + '40' 
+            }} 
+            className="border rounded-lg p-3 mb-3"
+          >
+            <Text style={{ color: COLORS.accent.error }} className="text-sm">{error}</Text>
           </View>
         )}
 
         {education.length > 0 ? (
           <View className="mt-2">
             {education.slice().reverse().map((edu, index) => (
-              <View key={edu.id || `education-${index}`} className="border-l-2 border-blue-400 pl-4 pb-4 mb-4">
+              <View 
+                key={edu.id || `education-${index}`} 
+                style={{ borderLeftColor: COLORS.primary.black }}
+                className="border-l-2 pl-4 pb-4 mb-4"
+              >
                 <TouchableOpacity onPress={() => handleEditEducation(edu)}>
                   <View className="flex-row justify-between items-start">
                     <View className="flex-1">
-                      <Text className="text-base font-semibold text-gray-900">
+                      <Text style={{ color: COLORS.text.primary }} className="text-base font-semibold">
                         {edu.degree}
                       </Text>
-                      <Text className="text-sm text-gray-600">
+                      <Text style={{ color: COLORS.text.secondary }} className="text-sm">
                         {edu.instituteName} • {formatPeriod(edu.startDate, edu.endDate)}
                       </Text>
                       {edu.fieldOfStudy && (
-                        <Text className="text-sm text-gray-500">Field: {edu.fieldOfStudy}</Text>
+                        <Text style={{ color: COLORS.text.secondary }} className="text-sm">
+                          Field: {edu.fieldOfStudy}
+                        </Text>
                       )}
                       {edu.percentage && (
-                        <Text className="text-sm text-blue-600">Score: {edu.percentage}%</Text>
+                        <Text style={{ color: COLORS.primary.black }} className="text-sm">
+                          Score: {edu.percentage}%
+                        </Text>
                       )}
                     </View>
 
@@ -150,10 +165,14 @@ const EducationSection = () => {
                         e.stopPropagation();
                         handleDeleteEducation(edu);
                       }}
-                      className="bg-red-200 rounded-full w-5 h-5 items-center justify-center ml-3"
-                      style={{ elevation: 1 }}
+                      style={{ 
+                        backgroundColor: COLORS.background.secondary,
+                        borderColor: COLORS.border.light,
+                        elevation: 1
+                      }}
+                      className="rounded-full w-5 h-5 items-center justify-center ml-3 border"
                     >
-                      <Ionicons name="close" size={12} color="#DC2626" />
+                      <Ionicons name="close" size={12} color={COLORS.accent.error} />
                     </TouchableOpacity>
                   </View>
                 </TouchableOpacity>
@@ -163,10 +182,14 @@ const EducationSection = () => {
         ) : (
           <TouchableOpacity
             onPress={handleAddEducation}
-            className="bg-gray-50 border border-dashed border-gray-300 rounded-lg p-4"
+            style={{ 
+              backgroundColor: COLORS.background.secondary,
+              borderColor: COLORS.border.medium 
+            }}
+            className="border border-dashed rounded-lg p-4"
           >
-            <Text className="text-gray-500 text-sm text-center">
-              <Ionicons name="add-circle-outline" size={16} color="#9CA3AF" /> Add your education to showcase your academic background
+            <Text style={{ color: COLORS.text.secondary }} className="text-sm text-center">
+              <Ionicons name="add-circle-outline" size={16} color={COLORS.text.tertiary} /> Add your education to showcase your academic background
             </Text>
           </TouchableOpacity>
         )}

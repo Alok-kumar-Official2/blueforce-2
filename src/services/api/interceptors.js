@@ -1,6 +1,6 @@
 // API Interceptors for request/response handling
-import { getToken, removeToken } from '../auth/tokenManager';
 import { Alert } from 'react-native';
+import { getToken, removeToken } from '../../utils/secureStore';
 
 // Request interceptor to add auth token
 export const addAuthToken = async (config) => {
@@ -18,6 +18,9 @@ export const addAuthToken = async (config) => {
 export const handleApiError = async (error, router = null) => {
   if (error.response?.status === 401) {
     // Token expired or invalid
+    // NOTE: This interceptor is not used by our main API services
+    // They use their own token expiration handlers
+    // Only remove token here if this is used by legacy code
     await removeToken();
 
     // Show user-friendly message

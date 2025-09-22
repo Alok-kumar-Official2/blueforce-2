@@ -4,7 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { applyForJob, getAppliedJobs, withdrawApplication } from '../services/api/jobApplicationApi';
 
 export const useAppliedJobs = () => {
-  const { token, loading: authLoading } = useAuth();
+  const { token, loading: authLoading, user } = useAuth();
   const [appliedJobs, setAppliedJobs] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -81,9 +81,11 @@ export const useAppliedJobs = () => {
 
     try {
       setError(null);
+      
+      // Apply for the job
       const response = await applyForJob(jobId, coverLetter);
 
-      // Refresh applied jobs to show the new application
+      // Immediately refresh applied jobs to get updated list
       await fetchAppliedJobs({ page: 1 });
 
       return response;
@@ -108,7 +110,24 @@ export const useAppliedJobs = () => {
 
   // Check if a job is already applied
   const isJobApplied = useCallback((jobId) => {
-    return appliedJobs.some(application => application.job.id === jobId);
+    if (!jobId || !appliedJobs || appliedJobs.length === 0) {
+      return false;
+    }
+
+    // Convert jobId to string for comparison
+    const targetJobId = String(jobId);
+
+    return appliedJobs.some(application => {
+      // Check multiple possible locations for job ID
+      const appJobId = String(
+        application?.job?.id || 
+        application?.jobId || 
+        application?.job_id || 
+        application?.id
+      );
+      
+      return appJobId === targetJobId;
+    });
   }, [appliedJobs]);
 
   // Get application for a specific job
@@ -158,11 +177,21 @@ export const useAppliedJobs = () => {
   }, [appliedJobs, authLoading, token]);
 
   // Initial load - only when authentication is ready and user is authenticated
+  // Add delay for fresh logins to ensure token is properly saved
   useEffect(() => {
     if (!authLoading && token) {
-      fetchAppliedJobs();
+      // If user just logged in (has loginTimestamp), add delay
+      if (user?.loginTimestamp && Date.now() - user.loginTimestamp < 10000) {
+        const timer = setTimeout(() => {
+          fetchAppliedJobs();
+        }, 2000); // 2 second delay for fresh logins
+
+        return () => clearTimeout(timer);
+      } else {
+        fetchAppliedJobs();
+      }
     }
-  }, [fetchAppliedJobs, authLoading, token]);
+  }, [fetchAppliedJobs, authLoading, token, user?.loginTimestamp]);
 
   return {
     appliedJobs,

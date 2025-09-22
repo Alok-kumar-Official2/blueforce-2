@@ -8,6 +8,7 @@ import {
     TouchableOpacity,
     View
 } from 'react-native';
+import { COLORS } from '../../../constant/colors';
 import { useProfile } from '../../hooks/useProfile';
 import AddVerificationModal from './AddVerificationModal';
 
@@ -16,26 +17,26 @@ const VerificationBadge = ({ title, status, onView, hasDocument }) => {
     switch (status) {
       case 'Verified':
         return {
-          backgroundColor: '#E8FCF2',
-          color: '#27AE60',
+          backgroundColor: COLORS.background.secondary,
+          color: COLORS.accent.success,
           icon: 'verified-user'
         };
       case 'Pending Admin Review':
         return {
-          backgroundColor: '#FEF3C7',
-          color: '#D97706',
+          backgroundColor: COLORS.background.secondary,
+          color: COLORS.accent.warning,
           icon: 'hourglass-empty'
         };
       case 'Not Uploaded':
         return {
-          backgroundColor: '#FEE2E2',
-          color: '#DC2626',
+          backgroundColor: COLORS.background.secondary,
+          color: COLORS.accent.error,
           icon: 'error-outline'
         };
       default:
         return {
-          backgroundColor: '#F3F4F6',
-          color: '#6B7280',
+          backgroundColor: COLORS.background.secondary,
+          color: COLORS.text.tertiary,
           icon: 'help-outline'
         };
     }
@@ -47,7 +48,10 @@ const VerificationBadge = ({ title, status, onView, hasDocument }) => {
     <TouchableOpacity
       style={[
         styles.badge,
-        { backgroundColor: statusConfig.backgroundColor }
+        { 
+          backgroundColor: statusConfig.backgroundColor,
+          borderColor: COLORS.border.light
+        }
       ]}
       onPress={hasDocument ? onView : undefined}
       disabled={!hasDocument}
@@ -60,7 +64,7 @@ const VerificationBadge = ({ title, status, onView, hasDocument }) => {
         />
         <Text style={[
           styles.badgeText,
-          { color: statusConfig.color }
+          { color: COLORS.text.primary }
         ]}>
           {title}
         </Text>
@@ -152,14 +156,14 @@ const VerificationSection = () => {
   const verifications = getVerifications();
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: COLORS.background.card }]}>
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <MaterialIcons name="verified-user" size={18} color="#4B5563" />
-          <Text style={styles.title}>Verifications</Text>
+          <MaterialIcons name="verified-user" size={18} color={COLORS.text.primary} />
+          <Text style={[styles.title, { color: COLORS.text.primary }]}>Verifications</Text>
         </View>
         <TouchableOpacity onPress={() => setShowAddModal(true)}>
-          <MaterialIcons name="add-circle-outline" size={20} color="#3B82F6" />
+          <MaterialIcons name="add-circle-outline" size={20} color={COLORS.primary.black} />
         </TouchableOpacity>
       </View>
 
@@ -178,25 +182,28 @@ const VerificationSection = () => {
       {/* Show upload prompt and status information */}
       <View style={styles.infoSection}>
         {!verifications.some(v => v.hasDocument) ? (
-          <View style={styles.uploadPrompt}>
-            <MaterialIcons name="cloud-upload" size={24} color="#3B82F6" />
-            <Text style={styles.promptTitle}>Upload Required Documents</Text>
-            <Text style={styles.promptText}>
+          <View style={[styles.uploadPrompt, { 
+            backgroundColor: COLORS.background.secondary, 
+            borderColor: COLORS.border.medium 
+          }]}>
+            <MaterialIcons name="cloud-upload" size={24} color={COLORS.primary.black} />
+            <Text style={[styles.promptTitle, { color: COLORS.text.primary }]}>Upload Required Documents</Text>
+            <Text style={[styles.promptText, { color: COLORS.text.secondary }]}>
               Please upload your Aadhar and PAN documents to complete identity verification
             </Text>
             <TouchableOpacity
-              style={styles.uploadButton}
+              style={[styles.uploadButton, { backgroundColor: COLORS.primary.black }]}
               onPress={() => setShowAddModal(true)}
             >
-              <Text style={styles.uploadButtonText}>Upload Documents</Text>
+              <Text style={[styles.uploadButtonText, { color: COLORS.primary.white }]}>Upload Documents</Text>
             </TouchableOpacity>
           </View>
         ) : (
-          <View style={styles.statusInfo}>
-            <MaterialIcons name="info" size={20} color="#3B82F6" />
+          <View style={[styles.statusInfo, { backgroundColor: COLORS.background.secondary }]}>
+            <MaterialIcons name="info" size={20} color={COLORS.primary.black} />
             <View style={styles.statusTextContainer}>
-              <Text style={styles.statusTitle}>Verification Process</Text>
-              <Text style={styles.statusDescription}>
+              <Text style={[styles.statusTitle, { color: COLORS.text.primary }]}>Verification Process</Text>
+              <Text style={[styles.statusDescription, { color: COLORS.text.secondary }]}>
                 Documents uploaded will be reviewed by BlueForce admin within 24-48 hours.
                 You'll be notified once verification is complete.
               </Text>
@@ -216,7 +223,6 @@ const VerificationSection = () => {
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: '#fff',
     borderRadius: 12,
     padding: 16,
     marginBottom: 16,
@@ -234,7 +240,6 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#1F2937',
     marginLeft: 8,
   },
   badgeContainer: {
@@ -246,7 +251,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderWidth: 1,
-    borderColor: 'rgba(0,0,0,0.1)',
   },
   badgeContent: {
     flexDirection: 'row',
@@ -273,41 +277,34 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   uploadPrompt: {
-    backgroundColor: '#F8FAFC',
     borderRadius: 12,
     padding: 20,
     alignItems: 'center',
     borderWidth: 2,
-    borderColor: '#E2E8F0',
     borderStyle: 'dashed',
   },
   promptTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#1F2937',
     marginTop: 8,
     marginBottom: 4,
   },
   promptText: {
     fontSize: 14,
-    color: '#6B7280',
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 16,
   },
   uploadButton: {
-    backgroundColor: '#3B82F6',
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 8,
   },
   uploadButtonText: {
-    color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '600',
   },
   statusInfo: {
-    backgroundColor: '#EFF6FF',
     borderRadius: 12,
     padding: 16,
     flexDirection: 'row',
@@ -320,12 +317,10 @@ const styles = StyleSheet.create({
   statusTitle: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#1F2937',
     marginBottom: 4,
   },
   statusDescription: {
     fontSize: 13,
-    color: '#6B7280',
     lineHeight: 18,
   },
 });

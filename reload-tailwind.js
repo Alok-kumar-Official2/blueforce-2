@@ -3,8 +3,6 @@
 
 const { exec } = require('child_process');
 
-console.log('🔄 Reloading Tailwind CSS...');
-
 // Kill any existing expo processes
 exec('taskkill /f /im node.exe', (error) => {
   if (error) {
@@ -13,7 +11,6 @@ exec('taskkill /f /im node.exe', (error) => {
   
   // Start expo with cache clear
   setTimeout(() => {
-    console.log('🚀 Starting Expo with cleared cache...');
     exec('npx expo start --clear', (error, stdout, stderr) => {
       if (error) {
         console.error(`Error: ${error}`);

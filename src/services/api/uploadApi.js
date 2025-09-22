@@ -4,8 +4,6 @@ import { getToken } from '../../utils/secureStore';
 
 const API_BASE = API_BASE_URL;
 
-
-
 // Helper function to get auth headers for multipart form data
 const getMultipartHeaders = async () => {
   const token = await getToken();
@@ -110,7 +108,6 @@ export const uploadProfilePhoto = async (imageFile) => {
   }
 };
 
-
 /**
  * Upload Resume
  * Endpoint: {{base_url}}/jobseeker/upload/resume
@@ -208,8 +205,6 @@ export const uploadResume = async (resumeFile) => {
     throw error;
   }
 };
-
-
 
 /**
  * Upload Certificate

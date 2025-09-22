@@ -10,6 +10,8 @@ import {
     TouchableOpacity,
     View
 } from 'react-native';
+import { COLORS } from '../../../constant/colors';
+import { getCurrentStatus, getDisplayStatus } from '../../services/api/jobApplicationApi';
 
 const AppliedJobsModal = ({ 
   visible, 
@@ -31,27 +33,57 @@ const AppliedJobsModal = ({
     }
   };
 
-  const getStatusColor = (status) => {
-    if (!status || typeof status !== 'string') {
-      return 'text-gray-600 bg-gray-100';
+  const getStatusStyle = (status) => {
+    // Handle new API status format (array of status objects)
+    const currentStatus = getCurrentStatus(status);
+    
+    if (!currentStatus) {
+      return {
+        backgroundColor: COLORS.background.secondary,
+        color: COLORS.text.secondary
+      };
     }
 
-    switch (status.toLowerCase()) {
+    // All status styles use black/white theme only
+    switch (currentStatus.toLowerCase()) {
       case 'applied':
-        return 'text-blue-600 bg-blue-100';
+        return {
+          backgroundColor: COLORS.background.secondary,
+          color: COLORS.text.primary
+        };
+      case 'reviewed':
       case 'reviewing':
-        return 'text-yellow-600 bg-yellow-100';
+        return {
+          backgroundColor: COLORS.primary.black,
+          color: COLORS.primary.white
+        };
       case 'shortlisted':
-        return 'text-orange-600 bg-orange-100';
+        return {
+          backgroundColor: COLORS.primary.black,
+          color: COLORS.primary.white
+        };
       case 'interview scheduled':
-        return 'text-purple-600 bg-purple-100';
+      case 'interviewscheduled':
+        return {
+          backgroundColor: COLORS.primary.black,
+          color: COLORS.primary.white
+        };
       case 'hired':
       case 'accepted':
-        return 'text-green-600 bg-green-100';
+        return {
+          backgroundColor: COLORS.primary.black,
+          color: COLORS.primary.white
+        };
       case 'rejected':
-        return 'text-red-600 bg-red-100';
+        return {
+          backgroundColor: COLORS.background.secondary,
+          color: COLORS.text.tertiary
+        };
       default:
-        return 'text-gray-600 bg-gray-100';
+        return {
+          backgroundColor: COLORS.background.secondary,
+          color: COLORS.text.secondary
+        };
     }
   };
 
@@ -100,48 +132,47 @@ const AppliedJobsModal = ({
                     (job.location?.city || job.location?.name || 'Unknown Location');
     const salaryRange = job.salary_range || job.salary || null;
 
-    // Extract current status from the status array
-    let status = 'pending';
-    if (item.status && Array.isArray(item.status)) {
-      // Find the current active status
-      if (item.status.find(s => s.is_hired)) {
-        status = 'hired';
-      } else if (item.status.find(s => s.is_rejected)) {
-        status = 'rejected';
-      } else if (item.status.find(s => s.is_interviewscheduled)) {
-        status = 'interview scheduled';
-      } else if (item.status.find(s => s.is_shortlisted)) {
-        status = 'shortlisted';
-      } else if (item.status.find(s => s.is_reviewed)) {
-        status = 'reviewing';
-      } else if (item.status.find(s => s.is_applied)) {
-        status = 'applied';
-      }
-    } else if (typeof item.status === 'string') {
-      status = item.status;
-    }
+    // Use the helper function to get current status
+    const status = getCurrentStatus(item.status);
 
     try {
+      const statusStyle = getStatusStyle(status);
+      
       return (
         <TouchableOpacity
           onPress={() => handleJobPress(item)}
-          className="bg-white border border-gray-200 rounded-lg p-4 mb-3"
+          style={{ 
+            backgroundColor: COLORS.background.card,
+            borderColor: COLORS.border.light 
+          }}
+          className="border rounded-lg p-4 mb-3"
         >
           <View className="flex-row justify-between items-start mb-2">
             <View className="flex-1 mr-3">
-              <Text className="text-lg font-semibold text-gray-900 mb-1">
+              <Text style={{ color: COLORS.text.primary }} className="text-lg font-semibold mb-1">
                 {String(title)}
               </Text>
-              <Text className="text-gray-600 mb-1">{String(companyName)}</Text>
-              <Text className="text-gray-500 text-sm">{String(location)}</Text>
+              <Text style={{ color: COLORS.text.secondary }} className="mb-1">{String(companyName)}</Text>
+              <Text style={{ color: COLORS.text.tertiary }} className="text-sm">{String(location)}</Text>
             </View>
-            <View className={`px-2 py-1 rounded-full ${getStatusColor(status)}`}>
-              <Text className="text-xs font-medium capitalize">{String(status)}</Text>
+            <View 
+              style={{ 
+                backgroundColor: statusStyle.backgroundColor,
+                borderColor: COLORS.border.light 
+              }}
+              className="px-2 py-1 rounded-full border"
+            >
+              <Text 
+                style={{ color: statusStyle.color }}
+                className="text-xs font-medium capitalize"
+              >
+                {getDisplayStatus(item.status)}
+              </Text>
             </View>
           </View>
 
           {salaryRange && (
-            <Text className="text-green-600 font-medium mb-2">
+            <Text style={{ color: COLORS.accent.success }} className="font-medium mb-2">
               {typeof salaryRange === 'string' ? salaryRange : `$${salaryRange}`}
             </Text>
           )}
@@ -157,8 +188,14 @@ const AppliedJobsModal = ({
     } catch (error) {
       console.error('Error rendering applied job item:', error);
       return (
-        <View className="bg-red-50 border border-red-200 rounded-lg p-4 mb-3">
-          <Text className="text-red-600">Error displaying job application</Text>
+        <View 
+          style={{ 
+            backgroundColor: '#FEF2F2', 
+            borderColor: COLORS.accent.error + '40' 
+          }}
+          className="border rounded-lg p-4 mb-3"
+        >
+          <Text style={{ color: COLORS.accent.error }}>Error displaying job application</Text>
         </View>
       );
     }
@@ -171,13 +208,14 @@ const AppliedJobsModal = ({
       <View className="py-4">
         <TouchableOpacity
           onPress={onLoadMore}
-          className="bg-blue-600 py-3 px-6 rounded-lg items-center"
+          style={{ backgroundColor: COLORS.primary.black }}
+          className="py-3 px-6 rounded-lg items-center"
           disabled={loading}
         >
           {loading ? (
-            <ActivityIndicator color="#fff" size="small" />
+            <ActivityIndicator color={COLORS.primary.white} size="small" />
           ) : (
-            <Text className="text-white font-medium">Load More</Text>
+            <Text style={{ color: COLORS.primary.white }} className="font-medium">Load More</Text>
           )}
         </TouchableOpacity>
       </View>
@@ -186,11 +224,11 @@ const AppliedJobsModal = ({
 
   const renderEmpty = () => (
     <View className="flex-1 justify-center items-center py-12">
-      <Ionicons name="briefcase-outline" size={64} color="#9CA3AF" />
-      <Text className="text-gray-500 text-lg font-medium mt-4 mb-2">
+      <Ionicons name="briefcase-outline" size={64} color={COLORS.text.tertiary} />
+      <Text style={{ color: COLORS.text.secondary }} className="text-lg font-medium mt-4 mb-2">
         No Applications Yet
       </Text>
-      <Text className="text-gray-400 text-center px-8">
+      <Text style={{ color: COLORS.text.tertiary }} className="text-center px-8">
         Start applying for jobs to see your applications here
       </Text>
     </View>
@@ -203,13 +241,19 @@ const AppliedJobsModal = ({
       presentationStyle="pageSheet"
       onRequestClose={onClose}
     >
-      <View className="flex-1 bg-gray-50">
+      <View style={{ backgroundColor: COLORS.background.secondary }} className="flex-1">
         {/* Header */}
-        <View className="bg-white flex-row items-center justify-between p-4 border-b border-gray-200">
+        <View 
+          style={{ 
+            backgroundColor: COLORS.background.card,
+            borderBottomColor: COLORS.border.light 
+          }}
+          className="flex-row items-center justify-between p-4 border-b"
+        >
           <TouchableOpacity onPress={onClose}>
-            <Ionicons name="close" size={24} color="#374151" />
+            <Ionicons name="close" size={24} color={COLORS.text.primary} />
           </TouchableOpacity>
-          <Text className="text-lg font-semibold text-gray-900">Applied Jobs</Text>
+          <Text style={{ color: COLORS.text.primary }} className="text-lg font-semibold">Applied Jobs</Text>
           <View style={{ width: 24 }} />
         </View>
 
@@ -217,8 +261,8 @@ const AppliedJobsModal = ({
         <View className="flex-1">
           {loading && appliedJobs.length === 0 ? (
             <View className="flex-1 justify-center items-center">
-              <ActivityIndicator size="large" color="#3B82F6" />
-              <Text className="text-gray-500 mt-2">Loading applications...</Text>
+              <ActivityIndicator size="large" color={COLORS.primary.black} />
+              <Text style={{ color: COLORS.text.secondary }} className="mt-2">Loading applications...</Text>
             </View>
           ) : (
             <FlatList
@@ -233,7 +277,7 @@ const AppliedJobsModal = ({
                 <RefreshControl
                   refreshing={refreshing}
                   onRefresh={onRefresh}
-                  colors={['#3B82F6']}
+                  colors={[COLORS.primary.black]}
                 />
               }
               ListEmptyComponent={renderEmpty}

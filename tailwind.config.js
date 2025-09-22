@@ -8,7 +8,30 @@ module.exports = {
   ],
   presets: [require("nativewind/preset")],
   theme: {
-    extend: {},
+    extend: {
+      fontFamily: {
+        'poppins': ['Poppins-Regular'],
+        'poppins-medium': ['Poppins-Medium'],
+        'poppins-semibold': ['Poppins-SemiBold'],
+        'poppins-bold': ['Poppins-Bold'],
+        'poppins-light': ['Poppins-Light'],
+      },
+      colors: {
+        primary: {
+          black: '#000000',
+          white: '#FFFFFF',
+          blue: '#007AFF',
+          'blue-hover': '#0056CC',
+          gray: '#F5F5F5',
+          'gray-dark': '#333333',
+          'gray-light': '#E5E5E5',
+        }
+      },
+      spacing: {
+        '18': '4.5rem',
+        '88': '22rem',
+      }
+    },
   },
   plugins: [],
 }

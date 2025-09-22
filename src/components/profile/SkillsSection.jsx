@@ -2,6 +2,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Text, TouchableOpacity, View } from 'react-native';
+import { COLORS } from '../../../constant/colors';
 import { useSkills } from '../../hooks/useSkills';
 import SkillsModal from './SkillsModal';
 
@@ -44,22 +45,18 @@ const SkillsSection = () => {
 
   const handleSaveSkill = async (skillData, skillId = null) => {
     try {
-      console.log('handleSaveSkill called with:', { skillData, skillId });
       let result;
 
       if (skillId) {
         // Update existing skill
-        console.log('Updating skill with ID:', skillId);
         result = await updateSkill(skillId, skillData);
       } else {
         // Add new skill
-        console.log('Adding new skill');
         result = await addSkill(skillData);
       }
 
       return result;
     } catch (error) {
-      console.error('Error saving skill:', error);
       return { success: false, error: error.message };
     }
   };
@@ -67,24 +64,24 @@ const SkillsSection = () => {
   const getProficiencyColor = (proficiency) => {
     switch (proficiency?.toLowerCase()) {
       case 'beginner':
-        return 'bg-yellow-100 text-yellow-700';
+        return { bg: COLORS.background.secondary, text: COLORS.accent.warning };
       case 'intermediate':
-        return 'bg-blue-100 text-blue-700';
+        return { bg: COLORS.background.secondary, text: COLORS.primary.black };
       case 'advanced':
-        return 'bg-green-100 text-green-700';
+        return { bg: COLORS.background.secondary, text: COLORS.accent.success };
       case 'expert':
-        return 'bg-purple-100 text-purple-700';
+        return { bg: COLORS.background.secondary, text: COLORS.primary.black };
       default:
-        return 'bg-gray-100 text-gray-700';
+        return { bg: COLORS.background.secondary, text: COLORS.text.secondary };
     }
   };
 
   if (loading) {
     return (
-      <View className="bg-white rounded-xl p-4 mb-4">
+      <View style={{ backgroundColor: COLORS.background.card }} className="rounded-xl p-4 mb-4">
         <View className="flex-row items-center justify-center py-8">
-          <ActivityIndicator size="small" color="#3B82F6" />
-          <Text className="ml-2 text-gray-600">Loading skills...</Text>
+          <ActivityIndicator size="small" color={COLORS.primary.black} />
+          <Text style={{ color: COLORS.text.secondary }} className="ml-2">Loading skills...</Text>
         </View>
       </View>
     );
@@ -92,55 +89,81 @@ const SkillsSection = () => {
 
   return (
     <>
-      <View className="bg-white rounded-xl p-4 mb-4">
+      <View style={{ backgroundColor: COLORS.background.card }} className="rounded-xl p-4 mb-4">
         <View className="flex-row items-center justify-between mb-3">
           <View className="flex-row items-center">
-            <Ionicons name="hammer-outline" size={18} color="#4B5563" />
-            <Text className="ml-2 font-semibold text-gray-800">Skills</Text>
+            <Ionicons name="hammer-outline" size={18} color={COLORS.text.primary} />
+            <Text style={{ color: COLORS.text.primary }} className="ml-2 font-semibold">Skills</Text>
           </View>
           <TouchableOpacity onPress={handleAddSkill}>
-            <Ionicons name="add-circle-outline" size={20} color="#3B82F6" />
+            <Ionicons name="add-circle-outline" size={20} color={COLORS.primary.black} />
           </TouchableOpacity>
         </View>
 
         {error && (
-          <View className="bg-red-50 border border-red-200 rounded-lg p-3 mb-3">
-            <Text className="text-red-700 text-sm">{error}</Text>
+          <View 
+            style={{ 
+              backgroundColor: '#FEF2F2', 
+              borderColor: COLORS.accent.error + '40' 
+            }} 
+            className="border rounded-lg p-3 mb-3"
+          >
+            <Text style={{ color: COLORS.accent.error }} className="text-sm">{error}</Text>
           </View>
         )}
 
         {skills.length > 0 ? (
           <View className="flex-row flex-wrap gap-4">
-            {skills.map((skill, index) => (
-              <View key={skill.id || `skill-${index}`} className="relative">
-                <TouchableOpacity
-                  onPress={() => handleEditSkill(skill)}
-                  className={`rounded-full px-4 py-3 pr-8 ${getProficiencyColor(skill.proficiency)}`}
-                >
-                  <Text className="text-sm capitalize">{skill.name}</Text>
-                </TouchableOpacity>
+            {skills.map((skill, index) => {
+              const proficiencyStyle = getProficiencyColor(skill.proficiency);
+              return (
+                <View key={skill.id || `skill-${index}`} className="relative">
+                  <TouchableOpacity
+                    onPress={() => handleEditSkill(skill)}
+                    style={{ 
+                      backgroundColor: proficiencyStyle.bg,
+                      borderColor: COLORS.border.light
+                    }}
+                    className="rounded-full px-4 py-3 pr-8 border"
+                  >
+                    <Text 
+                      style={{ color: proficiencyStyle.text }} 
+                      className="text-sm capitalize"
+                    >
+                      {skill.name}
+                    </Text>
+                  </TouchableOpacity>
 
-                {/* Delete button positioned above the ending of skill text */}
-                <TouchableOpacity
-                  onPress={(e) => {
-                    e.stopPropagation(); // Prevent edit modal from opening
-                    handleDeleteSkill(skill);
-                  }}
-                  className="absolute top-0 right-2 bg-red-300 rounded-full w-5 h-5 items-center justify-center    border-white"
-                  style={{ elevation: 3 }}
-                >
-                  <Ionicons name="close" size={12} color="#DC2626" />
-                </TouchableOpacity>
-              </View>
-            ))}
+                  {/* Delete button positioned above the ending of skill text */}
+                  <TouchableOpacity
+                    onPress={(e) => {
+                      e.stopPropagation(); // Prevent edit modal from opening
+                      handleDeleteSkill(skill);
+                    }}
+                    style={{ 
+                      backgroundColor: COLORS.background.secondary,
+                      borderColor: COLORS.border.light,
+                      elevation: 3
+                    }}
+                    className="absolute top-0 right-2 rounded-full w-5 h-5 items-center justify-center border"
+                  >
+                    <Ionicons name="close" size={12} color={COLORS.accent.error} />
+                  </TouchableOpacity>
+                </View>
+              );
+            })}
           </View>
         ) : (
           <TouchableOpacity
             onPress={handleAddSkill}
-            className="bg-gray-50 border border-dashed border-gray-300 rounded-lg p-4"
+            style={{ 
+              backgroundColor: COLORS.background.secondary,
+              borderColor: COLORS.border.medium 
+            }}
+            className="border border-dashed rounded-lg p-4"
           >
-            <Text className="text-gray-500 text-sm text-center">
-              <Ionicons name="add-circle-outline" size={16} color="#9CA3AF" /> Add your skills to showcase your expertise
+            <Text style={{ color: COLORS.text.secondary }} className="text-sm text-center">
+              <Ionicons name="add-circle-outline" size={16} color={COLORS.text.tertiary} /> Add your skills to showcase your expertise
             </Text>
           </TouchableOpacity>
         )}

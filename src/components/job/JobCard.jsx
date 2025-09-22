@@ -2,22 +2,20 @@
 
 import { MaterialIcons } from '@expo/vector-icons';
 import { memo, useState } from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
-import { useJobApplication } from '../../contexts/JobApplicationContext';
+import { Alert, Text, TouchableOpacity, View } from 'react-native';
+import { COLORS } from '../../../constant/colors';
+import { useAppliedJobs } from '../../hooks/useAppliedJobs';
 
 function JobCard({ job, onJobPress }) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [applying, setApplying] = useState(false);
 
-  // Use the global job application context
-  const {
-    openCoverLetterModal,
-    checkIfJobApplied,
-    applying
-  } = useJobApplication();
+  // Use applied jobs hook directly
+  const { isJobApplied, submitJobApplication } = useAppliedJobs();
 
-  // Check if this job is applied
+  // Check if this job is applied - simple check
   const jobId = job.id || job._id;
-  const isApplied = checkIfJobApplied(jobId);
+  const isApplied = isJobApplied(jobId);
 
   const MAX_DESCRIPTION_LENGTH = 90; // Characters to show before truncation
   const shouldTruncate = job.description && job.description.length > MAX_DESCRIPTION_LENGTH;
@@ -36,11 +34,21 @@ function JobCard({ job, onJobPress }) {
     setIsExpanded(!isExpanded);
   };
 
-  const handleApplyPress = () => {
+  const handleApplyPress = async () => {
     if (isApplied || applying) return;
 
-    // Open the cover letter modal using the global context
-    openCoverLetterModal(job);
+    try {
+      setApplying(true);
+      
+      // Use the hook's submit function which handles the refresh
+      await submitJobApplication(jobId);
+      
+      Alert.alert('Success', 'Application submitted successfully!');
+    } catch (error) {
+      Alert.alert('Error', error.message || 'Failed to submit application');
+    } finally {
+      setApplying(false);
+    }
   };
 
 
@@ -80,7 +88,8 @@ function JobCard({ job, onJobPress }) {
 
   return (
     <TouchableOpacity
-      className="bg-white rounded-xl shadow p-4 mb-4"
+      style={{ backgroundColor: COLORS.background.card }}
+      className="rounded-xl shadow p-4 mb-4"
       onPress={() => onJobPress?.(job)}
       activeOpacity={0.7}
     >
@@ -88,32 +97,39 @@ function JobCard({ job, onJobPress }) {
       <View className="flex-row justify-between items-start mb-3">
         <View className="flex-1 mr-3">
           <Text
-            className="font-semibold text-lg text-blue-800 capitalize leading-tight"
+            style={{ color: COLORS.text.primary }}
+            className="font-semibold text-lg capitalize leading-tight"
             numberOfLines={2}
           >
             {job.title}
           </Text>
-          <Text className="text-gray-600 mt-1" numberOfLines={1}>
+          <Text style={{ color: COLORS.text.secondary }} className="mt-1" numberOfLines={1}>
             {job.company?.name || job.organisation?.name}
           </Text>
-          <Text className="text-gray-500 text-sm mt-1 capitalize" numberOfLines={1}>
+          <Text style={{ color: COLORS.text.tertiary }} className="text-sm mt-1 capitalize" numberOfLines={1}>
             {formatLocation()}
           </Text>
         </View>
-        <View className="px-3 py-1 bg-blue-100 rounded-full shrink-0">
-          <Text className="text-blue-700 text-xs font-medium">
+        <View 
+          style={{ 
+            backgroundColor: COLORS.background.secondary,
+            borderColor: COLORS.border.light 
+          }}
+          className="px-3 py-1 rounded-full shrink-0 border"
+        >
+          <Text style={{ color: COLORS.text.primary }} className="text-xs font-medium">
             {job.employment_type?.label || job.employment_type?.code || 'Full-time'}
           </Text>
         </View>
       </View>
 
       {/* Description */}
-      <Text className="text-gray-800 text-sm mb-3 leading-relaxed">
+      <Text style={{ color: COLORS.text.secondary }} className="text-sm mb-3 leading-relaxed">
         {getDisplayDescription()}
       </Text>
       {shouldTruncate && (
         <TouchableOpacity onPress={toggleExpanded} className="mb-3">
-          <Text className="text-blue-600 text-sm font-medium">
+          <Text style={{ color: COLORS.primary.black }} className="text-sm font-medium">
             {isExpanded ? 'Read Less' : 'Read More'}
           </Text>
         </TouchableOpacity>
@@ -121,10 +137,10 @@ function JobCard({ job, onJobPress }) {
 
       {/* Salary and posted date */}
       <View className="flex-row items-center justify-between mb-4">
-        <Text className="text-green-600 font-semibold flex-1" numberOfLines={1}>
+        <Text style={{ color: COLORS.text.primary }} className="font-semibold flex-1" numberOfLines={1}>
           {formatSalary()}
         </Text>
-        <Text className="text-gray-500 text-sm ml-2">
+        <Text style={{ color: COLORS.text.tertiary }} className="text-sm ml-2">
           {formatPostedDate()}
         </Text>
       </View>
@@ -132,29 +148,34 @@ function JobCard({ job, onJobPress }) {
       {/* Action buttons */}
       <View className="flex-row">
         <TouchableOpacity
-          className={`px-4 py-2 rounded-lg mr-2 flex-1 ${
-            isApplied ? 'bg-green-600' : applying ? 'bg-gray-400' : 'bg-blue-600'
-          }`}
+          style={{
+            backgroundColor: isApplied 
+              ? COLORS.accent.success 
+              : applying 
+                ? COLORS.text.tertiary 
+                : COLORS.accent.info
+          }}
+          className="px-4 py-2 rounded-lg mr-2 flex-1"
           onPress={handleApplyPress}
           disabled={isApplied || applying}
         >
           <View className="flex-row items-center justify-center">
             {applying ? (
               <>
-                <MaterialIcons name="hourglass-empty" size={16} color="white" />
-                <Text className="text-white text-sm font-medium ml-2">
+                <MaterialIcons name="hourglass-empty" size={16} color={COLORS.primary.white} />
+                <Text style={{ color: COLORS.primary.white }} className="text-sm font-medium ml-2">
                   Applying...
                 </Text>
               </>
             ) : isApplied ? (
               <>
-                <MaterialIcons name="check-circle" size={16} color="white" />
-                <Text className="text-white text-sm font-medium ml-2">
+                <MaterialIcons name="check-circle" size={16} color={COLORS.primary.white} />
+                <Text style={{ color: COLORS.primary.white }} className="text-sm font-medium ml-2">
                   Applied
                 </Text>
               </>
             ) : (
-              <Text className="text-white text-sm font-medium">
+              <Text style={{ color: COLORS.primary.white }} className="text-sm font-medium">
                 Apply Now
               </Text>
             )}

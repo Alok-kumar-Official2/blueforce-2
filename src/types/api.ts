@@ -101,3 +101,108 @@ export interface Endpoints {
     jobs: (id: number) => string;
   };
 }
+
+// Employer Profile Types - Updated to match API response structure
+export interface EmployerProfile {
+  id: string;
+  tenant_id_fk?: string;
+  name?: string;
+  legal_name?: string;
+  industry_code_fk?: string;
+  size?: number;
+  external_id?: string;
+  is_agency?: boolean;
+  created_at?: string;
+  updated_at?: string;
+  deleted_at?: string | null;
+  userRole?: string;
+  userPermissions?: string[];
+  
+  companyInfo?: {
+    contactPerson?: string;
+    phoneNo?: string;
+    email?: string;
+    companyWebsite?: string;
+    companyAddress?: string;
+    city?: string;
+    state?: string;
+    country_code?: string;
+    postal_code?: string;
+    comapnyDescription?: string; // Note: keeping the typo as per API
+    founded_year?: number | null;
+    termsAndCondition?: boolean;
+  };
+  
+  hired?: number;
+  rating?: number;
+  companyProfileViews?: number;
+  candidateFollows?: number;
+  
+  documents?: {
+    aadhar?: EmployerDocument | null;
+    pan?: EmployerDocument | null;
+    gst?: EmployerDocument | null;
+    company_registration?: EmployerDocument | null;
+    company_logo?: EmployerDocument | null;
+  };
+  
+  statistics?: {
+    jobs?: {
+      total?: number;
+      active?: number;
+      jobApplications?: number;
+    };
+  };
+  
+  verification_status?: {
+    documents_complete?: boolean;
+    verified?: boolean;
+    is_verified?: boolean;
+  };
+  
+  settings?: {
+    is_visible?: string;
+    is_contact_visible?: boolean;
+  };
+}
+
+export interface EmployerDocument {
+  id?: string;
+  storage_path?: string;
+  status?: 'pending' | 'verified' | 'rejected';
+  [key: string]: any; // For additional document-specific fields
+}
+
+// Employer Profile Update Payload
+export interface EmployerProfileUpdatePayload {
+  // Organization fields
+  name?: string;
+  legal_name?: string;
+  industry_code_fk?: string;
+  size?: number;
+  is_agency?: boolean;
+  website?: string;
+  description?: string;
+  founded_year?: number;
+  
+  // User fields  
+  email?: string;
+  phone?: string;
+  contactPerson?: string;
+  
+  // Address fields
+  line_1?: string;
+  line_2?: string;
+  city?: string; // Required if updating any address fields
+  state?: string;
+  country_code?: string;
+  postal_code?: string;
+  address?: string;
+}
+
+// Industry Code Type
+export interface IndustryCode {
+  id: string;
+  name: string;
+  description?: string;
+}
