@@ -1,25 +1,27 @@
-import React from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  Modal,
-  Dimensions,
-} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import {
+    Dimensions,
+    Modal,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
+} from 'react-native';
 import { Colors } from '../../../assets/Colors';
-import { scale, verticalScale, moderateScale } from '../../utils/scaling';
+import { moderateScale, scale, verticalScale } from '../../utils/scaling';
 
 const { width } = Dimensions.get('window');
 
 const JobDetailsModal = ({ visible, onClose, job, onEdit, onDelete }) => {
   if (!job) return null;
 
-  const formatSalary = (min, max, currency = 'INR') => {
-    const symbol = currency === 'INR' ? '₹' : '$';
-    return `${symbol}${min?.toLocaleString()} - ${symbol}${max?.toLocaleString()}`;
+  const formatSalary = () => {
+    if (job.salary?.min && job.salary?.max) {
+      const symbol = job.salary?.currency_symbol || '₹';
+      return `${symbol}${job.salary.min?.toLocaleString()} - ${symbol}${job.salary.max?.toLocaleString()}`;
+    }
+    return 'Not specified';
   };
 
   const formatDate = (dateString) => {
@@ -29,6 +31,20 @@ const JobDetailsModal = ({ visible, onClose, job, onEdit, onDelete }) => {
     } catch {
       return dateString;
     }
+  };
+
+  const getStatus = () => {
+    if (job.published_at && (!job.expires_at || new Date(job.expires_at) > new Date())) {
+      return 'Active';
+    }
+    return 'Draft';
+  };
+
+  const getExperienceRange = () => {
+    if (job.requirements?.min_experience !== undefined && job.requirements?.max_experience !== undefined) {
+      return `${job.requirements.min_experience} - ${job.requirements.max_experience} years`;
+    }
+    return 'Not specified';
   };
 
   const DetailRow = ({ icon, label, value, color = '#666' }) => (
@@ -43,8 +59,8 @@ const JobDetailsModal = ({ visible, onClose, job, onEdit, onDelete }) => {
 
   const StatusBadge = ({ status }) => (
     <View style={[
-      styles.statusBadge, 
-      { backgroundColor: status === 'Active' ? '#4CAF50' : '#FF9800' }
+      styles.statusBadge,
+      { backgroundColor: status === 'Active' ? '#000' : '#666' }
     ]}>
       <Text style={styles.statusText}>{status || 'Active'}</Text>
     </View>
@@ -78,187 +94,132 @@ const JobDetailsModal = ({ visible, onClose, job, onEdit, onDelete }) => {
           {/* Job Title and Status */}
           <View style={styles.titleSection}>
             <Text style={styles.jobTitle}>{job.title}</Text>
-            <StatusBadge status={job.status} />
-          </View>
-
-          {/* Basic Information */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Basic Information</Text>
-            
-            <DetailRow 
-              icon="briefcase-outline" 
-              label="Employment Type" 
-              value={job.employment_type_code_fk || job.type} 
-            />
-            
-            <DetailRow 
-              icon="location-outline" 
-              label="Work Mode" 
-              value={job.work_mode} 
-            />
-            
-            <DetailRow 
-              icon="time-outline" 
-              label="Work Shift" 
-              value={job.work_shift} 
-            />
-            
-            <DetailRow 
-              icon="people-outline" 
-              label="Number of Openings" 
-              value={job.no_of_openings} 
-            />
-            
-            <DetailRow 
-              icon="person-outline" 
-              label="Gender Preference" 
-              value={job.gender} 
-            />
-          </View>
-
-          {/* Experience Requirements */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Experience Requirements</Text>
-            
-            <DetailRow 
-              icon="school-outline" 
-              label="Experience Range" 
-              value={job.experience_in_years} 
-            />
-            
-            <DetailRow 
-              icon="trending-up-outline" 
-              label="Experience Level" 
-              value={job.experience_level} 
-            />
-            
-            <DetailRow 
-              icon="star-outline" 
-              label="Minimum Experience" 
-              value={job.min_experience ? `${job.min_experience} years` : 'Not specified'} 
-            />
-            
-            <DetailRow 
-              icon="star-outline" 
-              label="Maximum Experience" 
-              value={job.max_experience ? `${job.max_experience} years` : 'Not specified'} 
-            />
-          </View>
-
-          {/* Salary Information */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Salary Information</Text>
-            
-            <DetailRow 
-              icon="cash-outline" 
-              label="Salary Range" 
-              value={formatSalary(job.salary_min, job.salary_max, job.currency_code_fk)} 
-              color={Colors.PRIMARY}
-            />
-            
-            {job.salary_detail && (
-              <DetailRow 
-                icon="document-text-outline" 
-                label="Salary Details" 
-                value={job.salary_detail} 
-              />
-            )}
-            
-            {job.salary_incentive && (
-              <DetailRow 
-                icon="gift-outline" 
-                label="Incentive" 
-                value={`₹${job.salary_incentive?.toLocaleString()}`} 
-              />
-            )}
-            
-            {job.earning_potential && (
-              <DetailRow 
-                icon="trending-up-outline" 
-                label="Earning Potential" 
-                value={`₹${job.earning_potential?.toLocaleString()}`} 
-              />
-            )}
-          </View>
-
-          {/* Work Schedule */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Work Schedule</Text>
-            
-            <DetailRow 
-              icon="calendar-outline" 
-              label="Work Days" 
-              value={job.work_days_desc} 
-            />
-            
-            <DetailRow 
-              icon="time-outline" 
-              label="Work Hours" 
-              value={job.work_hours_desc} 
-            />
-          </View>
-
-          {/* Job Category */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Category</Text>
-            
-            <DetailRow 
-              icon="layers-outline" 
-              label="Category" 
-              value={job.category} 
-            />
-            
-            {job.sub_category_name && (
-              <DetailRow 
-                icon="list-outline" 
-                label="Sub Category" 
-                value={job.sub_category_name} 
-              />
-            )}
+            <StatusBadge status={getStatus()} />
           </View>
 
           {/* Job Description */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Job Description</Text>
-            <Text style={styles.description}>{job.description}</Text>
+            <Text style={styles.description}>{job.description || 'No description provided'}</Text>
           </View>
 
-          {/* Job Highlights */}
-          {job.job_highlights && (
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Job Highlights</Text>
-              <Text style={styles.highlights}>{job.job_highlights}</Text>
-            </View>
-          )}
+          {/* Basic Information - ONLY JobPostForm fields */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Basic Information</Text>
 
-          {/* Contact Preferences */}
+            <DetailRow
+              icon="briefcase-outline"
+              label="Employment Type"
+              value={job.employment_type?.label || job.employment_type?.code || 'Not specified'}
+            />
+
+            <DetailRow
+              icon="location-outline"
+              label="Location"
+              value={job.location ? `${job.location.city}, ${job.location.state}` : 'Not specified'}
+            />
+
+            <DetailRow
+              icon="business-outline"
+              label="Industry"
+              value={job.job_details?.category || 'Not specified'}
+            />
+
+            <DetailRow
+              icon="layers-outline"
+              label="Sub Category"
+              value={job.job_details?.sub_category || 'Not specified'}
+            />
+
+            <DetailRow
+              icon="desktop-outline"
+              label="Work Mode"
+              value={job.job_details?.work_mode || 'Not specified'}
+            />
+
+            <DetailRow
+              icon="time-outline"
+              label="Work Shift"
+              value={job.job_details?.work_shift || 'Not specified'}
+            />
+
+            <DetailRow
+              icon="people-outline"
+              label="Number of Openings"
+              value={job.job_details?.openings || 'Not specified'}
+            />
+
+            <DetailRow
+              icon="person-outline"
+              label="Gender Preference"
+              value={job.job_details?.gender_preference || 'Not specified'}
+            />
+          </View>
+
+          {/* Experience Requirements - JobPostForm fields only */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Experience Requirements</Text>
+
+            <DetailRow
+              icon="star-outline"
+              label="Minimum Experience"
+              value={job.requirements?.min_experience !== undefined ? `${job.requirements.min_experience} years` : 'Not specified'}
+            />
+
+            <DetailRow
+              icon="star-outline"
+              label="Maximum Experience"
+              value={job.requirements?.max_experience !== undefined ? `${job.requirements.max_experience} years` : 'Not specified'}
+            />
+          </View>
+
+          {/* Salary Information - JobPostForm fields only */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Salary Information</Text>
+
+            <DetailRow
+              icon="cash-outline"
+              label="Minimum Salary"
+              value={job.salary?.min ? `₹${job.salary.min?.toLocaleString()}` : 'Not specified'}
+              color="#000"
+            />
+
+            <DetailRow
+              icon="cash-outline"
+              label="Maximum Salary"
+              value={job.salary?.max ? `₹${job.salary.max?.toLocaleString()}` : 'Not specified'}
+              color="#000"
+            />
+          </View>
+
+          {/* Contact Preferences - JobPostForm fields only */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Contact Preferences</Text>
-            
+
             <View style={styles.contactRow}>
               <View style={styles.contactItem}>
-                <Ionicons 
-                  name="call" 
-                  size={16} 
-                  color={job.call ? Colors.PRIMARY : '#ccc'} 
+                <Ionicons
+                  name="call"
+                  size={16}
+                  color={job.contact_preferences?.call_allowed ? '#000' : '#ccc'}
                 />
                 <Text style={[
-                  styles.contactText, 
-                  { color: job.call ? Colors.PRIMARY : '#ccc' }
+                  styles.contactText,
+                  { color: job.contact_preferences?.call_allowed ? '#000' : '#ccc' }
                 ]}>
                   Phone Calls
                 </Text>
               </View>
-              
+
               <View style={styles.contactItem}>
-                <Ionicons 
-                  name="logo-whatsapp" 
-                  size={16} 
-                  color={job.whatsapp ? '#25D366' : '#ccc'} 
+                <Ionicons
+                  name="logo-whatsapp"
+                  size={16}
+                  color={job.contact_preferences?.whatsapp_allowed ? '#25D366' : '#ccc'}
                 />
                 <Text style={[
-                  styles.contactText, 
-                  { color: job.whatsapp ? '#25D366' : '#ccc' }
+                  styles.contactText,
+                  { color: job.contact_preferences?.whatsapp_allowed ? '#25D366' : '#ccc' }
                 ]}>
                   WhatsApp
                 </Text>
@@ -266,27 +227,30 @@ const JobDetailsModal = ({ visible, onClose, job, onEdit, onDelete }) => {
             </View>
           </View>
 
-          {/* Dates */}
+          {/* Application Statistics */}
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Important Dates</Text>
-            
-            <DetailRow 
-              icon="calendar-outline" 
-              label="Start Date" 
-              value={formatDate(job.start_date)} 
+            <Text style={styles.sectionTitle}>Application Statistics</Text>
+
+            <DetailRow
+              icon="people-outline"
+              label="Total Applications"
+              value={job.application_stats?.total_applications || 0}
+              color="#000"
             />
-            
-            <DetailRow 
-              icon="calendar-outline" 
-              label="End Date" 
-              value={formatDate(job.end_date)} 
+
+            <DetailRow
+              icon="calendar-outline"
+              label="Published Date"
+              value={formatDate(job.published_at)}
             />
-            
-            <DetailRow 
-              icon="time-outline" 
-              label="Expires At" 
-              value={formatDate(job.expires_at)} 
-            />
+
+            {job.expires_at && (
+              <DetailRow
+                icon="time-outline"
+                label="Expires At"
+                value={formatDate(job.expires_at)}
+              />
+            )}
           </View>
 
           <View style={styles.bottomPadding} />

@@ -54,12 +54,16 @@ export const getEmployerApplications = async (params = {}) => {
     const queryParams = new URLSearchParams({
       page: params.page || 1,
       limit: params.limit || 10,
-      status: params.status || 'applied',
+      ...(params.status && { status: params.status }),
       ...(params.job_id && { job_id: params.job_id }),
       ...params
     });
 
+    console.log('Fetching employer applications with params:', queryParams.toString());
+
     const response = await apiRequest(`/employer/applications?${queryParams}`);
+
+    console.log('Employer applications response:', response);
     return response;
   } catch (error) {
     console.error('Error fetching employer applications:', error);
@@ -83,7 +87,7 @@ export const getApplicationById = async (applicationId) => {
 };
 
 // Update application status
-export const updateApplicationStatus = async (applicationId, status) => {
+export const updateApplicationStatus = async (applicationId, status, notes = '') => {
   try {
     if (!applicationId) {
       throw new Error('Application ID is required');
@@ -93,11 +97,33 @@ export const updateApplicationStatus = async (applicationId, status) => {
       throw new Error('Status is required');
     }
 
-    const response = await apiRequest(`/employer/applications/${applicationId}`, {
+    // Valid status options based on your specification
+    const validStatuses = [
+      'applied',
+      'reviewed',
+      'shortlisted',
+      'interviewed',
+      'hired',
+      'rejected'
+    ];
+
+    if (!validStatuses.includes(status)) {
+      throw new Error(`Invalid status. Valid options: ${validStatuses.join(', ')}`);
+    }
+
+    console.log(`Updating application ${applicationId} status to: ${status}`);
+
+    const payload = {
+      status: status,
+      ...(notes && { notes: notes })
+    };
+
+    const response = await apiRequest(`/employer/applications/${applicationId}/status`, {
       method: 'PATCH',
-      body: JSON.stringify({ status }),
+      body: JSON.stringify(payload),
     });
 
+    console.log('Application status updated successfully:', response);
     return response;
   } catch (error) {
     console.error('Error updating application status:', error);

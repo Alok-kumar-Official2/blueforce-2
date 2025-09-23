@@ -37,6 +37,16 @@ const apiRequest = async (endpoint, options = {}) => {
       errorData = {};
     }
 
+    // Handle token expiration
+    if (response.status === 401) {
+      // Import the auth context handler dynamically to avoid circular imports
+      const { handleTokenExpiration } = await import('../../contexts/AuthContext');
+      if (handleTokenExpiration) {
+        handleTokenExpiration();
+      }
+      throw new Error('Session expired. Please login again.');
+    }
+
     // Create a more descriptive error message
     const errorMessage = errorData.message ||
                         errorData.error ||

@@ -15,8 +15,9 @@ import { Colors } from '../../../assets/Colors';
 import { getEmployerApplications } from '../../services/api/employerApplicationApi';
 import { moderateScale, scale, verticalScale } from '../../utils/scaling';
 
-// Import ApplicationDetailsModal
+// Import ApplicationDetailsModal and StatusUpdateModal
 const ApplicationDetailsModal = require('./ApplicationDetailsModal').default;
+const ApplicationStatusUpdateModal = require('./ApplicationStatusUpdateModal').default;
 
 const EmployerApplicationsModal = ({ visible, onClose, job }) => {
   const [applications, setApplications] = useState([]);
@@ -24,10 +25,11 @@ const EmployerApplicationsModal = ({ visible, onClose, job }) => {
   const [refreshing, setRefreshing] = useState(false);
   const [selectedApplication, setSelectedApplication] = useState(null);
   const [showApplicationDetails, setShowApplicationDetails] = useState(false);
+  const [showStatusUpdate, setShowStatusUpdate] = useState(false);
 
   // Load applications when modal opens
   useEffect(() => {
-    if (visible && job?.id) {
+    if (visible) {
       loadApplications();
     }
   }, [visible, job?.id]);
@@ -35,15 +37,27 @@ const EmployerApplicationsModal = ({ visible, onClose, job }) => {
   const loadApplications = async () => {
     try {
       setLoading(true);
-      const response = await getEmployerApplications({
-        job_id: job.id,
+
+      // If job is provided, filter by job_id, otherwise get all applications
+      const params = {
         page: 1,
         limit: 50,
-        status: 'applied'
-      });
-      
+      };
+
+      if (job?.id) {
+        params.job_id = job.id;
+      }
+
+      console.log('Loading applications with params:', params);
+
+      const response = await getEmployerApplications(params);
+
+      console.log('Applications loaded:', response);
+
+      // Handle the new API response format
       setApplications(response.data || []);
     } catch (error) {
+      console.error('Error loading applications:', error);
       Alert.alert('Error', 'Failed to load applications. Please try again.');
     } finally {
       setLoading(false);
@@ -59,6 +73,16 @@ const EmployerApplicationsModal = ({ visible, onClose, job }) => {
   const handleApplicationPress = (application) => {
     setSelectedApplication(application);
     setShowApplicationDetails(true);
+  };
+
+  const handleOpenStatusUpdate = (application) => {
+    setSelectedApplication(application);
+    setShowStatusUpdate(true);
+  };
+
+  const handleStatusUpdated = () => {
+    // Refresh the applications list
+    loadApplications();
   };
 
   const handleStatusUpdate = (applicationId, newStatus) => {
@@ -91,43 +115,93 @@ const EmployerApplicationsModal = ({ visible, onClose, job }) => {
     switch (status?.toLowerCase()) {
       case 'applied': return '#2196F3';
       case 'reviewed': return '#FF9800';
-      case 'accepted': return '#4CAF50';
+      case 'shortlisted': return '#4CAF50';
+      case 'interviewed': return '#9C27B0';
+      case 'hired': return '#4CAF50';
       case 'rejected': return '#F44336';
       default: return '#666';
     }
   };
 
+  const getStatusLabel = (status) => {
+    switch (status?.toLowerCase()) {
+      case 'applied': return 'Applied';
+      case 'reviewed': return 'Reviewed';
+      case 'shortlisted': return 'Shortlisted';
+      case 'interviewed': return 'Interview Scheduled';
+      case 'hired': return 'Hired';
+      case 'rejected': return 'Rejected';
+      default: return status || 'Applied';
+    }
+  };
+
+  const formatJobLocation = (job) => {
+    if (!job) return 'Location not specified';
+    if (typeof job.location === 'object') {
+      const parts = [job.location?.city, job.location?.region || job.location?.state, job.location?.country];
+      return parts.filter(Boolean).join(', ');
+    }
+    return job.location || 'Location not specified';
+  };
+
   const renderApplicationItem = ({ item }) => (
-    <TouchableOpacity 
+    <TouchableOpacity
       style={styles.applicationCard}
       onPress={() => handleApplicationPress(item)}
       activeOpacity={0.7}
     >
+      {/* Header with applicant name and status */}
       <View style={styles.applicationHeader}>
-        <View style={styles.avatarContainer}>
-          <Text style={styles.avatarText}>
-            {item.applicant?.name?.charAt(0)?.toUpperCase() || 'A'}
+        <View style={styles.applicantInfo}>
+          <Text style={styles.applicantName} numberOfLines={2}>
+            {item.applicant?.name || 'Unknown Applicant'}
+          </Text>
+          <Text style={styles.applicantEmail} numberOfLines={1}>
+            {item.applicant?.email || 'No email provided'}
+          </Text>
+          <Text style={styles.jobTitle} numberOfLines={1}>
+            {item.job?.title || 'Job Title Not Available'}
           </Text>
         </View>
-        <View style={styles.applicationInfo}>
-          <Text style={styles.applicantName}>{item.applicant?.name || 'Unknown Applicant'}</Text>
-          <Text style={styles.applicantEmail}>{item.applicant?.email || 'No email'}</Text>
-          <Text style={styles.applicantPhone}>{item.applicant?.phone || 'No phone'}</Text>
-        </View>
-        <View style={styles.applicationMeta}>
-          <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item.status) }]}>
-            <Text style={styles.statusText}>{item.status?.toUpperCase() || 'UNKNOWN'}</Text>
-          </View>
-          <Text style={styles.appliedDate}>{formatDate(item.applied_at)}</Text>
+        <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item.status) }]}>
+          <Text style={styles.statusText}>
+            {getStatusLabel(item.status)}
+          </Text>
         </View>
       </View>
-      
-      <View style={styles.applicationFooter}>
-        <View style={styles.jobInfo}>
+
+      {/* Application details */}
+      <View style={styles.applicationDetails}>
+        <View style={styles.detailRow}>
           <Ionicons name="briefcase-outline" size={14} color="#666" />
-          <Text style={styles.jobTitle}>{item.job?.title || 'Unknown Job'}</Text>
+          <Text style={styles.detailText} numberOfLines={1}>
+            {item.job?.employment_type?.label || 'Full-time'}
+          </Text>
         </View>
-        <Ionicons name="chevron-forward" size={16} color="#666" />
+        <View style={styles.detailRow}>
+          <Ionicons name="location-outline" size={14} color="#666" />
+          <Text style={styles.detailText} numberOfLines={1}>
+            {formatJobLocation(item.job)}
+          </Text>
+        </View>
+      </View>
+
+      {/* Bottom row with date and action */}
+      <View style={styles.bottomRow}>
+        <Text style={styles.appliedDate}>
+          Applied {formatDate(item.applied_at)}
+        </Text>
+        <TouchableOpacity
+          style={styles.statusButton}
+          onPress={(e) => {
+            e.stopPropagation();
+            handleOpenStatusUpdate(item);
+          }}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="create-outline" size={16} color="#007AFF" />
+          <Text style={styles.statusButtonText}>Update Status</Text>
+        </TouchableOpacity>
       </View>
     </TouchableOpacity>
   );
@@ -144,14 +218,16 @@ const EmployerApplicationsModal = ({ visible, onClose, job }) => {
 
   const renderHeader = () => (
     <View style={styles.headerInfo}>
-      <Text style={styles.jobTitle}>{job?.title || 'Job Applications'}</Text>
+      <Text style={styles.jobTitle}>
+        {job?.title || 'All Job Applications'}
+      </Text>
       <Text style={styles.applicationCount}>
         {applications.length} {applications.length === 1 ? 'Application' : 'Applications'}
       </Text>
     </View>
   );
 
-  if (!job) return null;
+  // Component can work with or without a specific job
 
   return (
     <Modal
@@ -166,7 +242,9 @@ const EmployerApplicationsModal = ({ visible, onClose, job }) => {
           <TouchableOpacity onPress={onClose} style={styles.closeButton}>
             <Ionicons name="close" size={24} color="#374151" />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Job Applications</Text>
+          <Text style={styles.headerTitle}>
+            {job ? 'Job Applications' : 'All Applications'}
+          </Text>
           <View style={styles.placeholder} />
         </View>
 
@@ -205,6 +283,17 @@ const EmployerApplicationsModal = ({ visible, onClose, job }) => {
           applicationId={selectedApplication?.id}
           onStatusUpdate={handleStatusUpdate}
         />
+
+        {/* Application Status Update Modal */}
+        <ApplicationStatusUpdateModal
+          visible={showStatusUpdate}
+          onClose={() => {
+            setShowStatusUpdate(false);
+            setSelectedApplication(null);
+          }}
+          application={selectedApplication}
+          onStatusUpdated={handleStatusUpdated}
+        />
       </View>
     </Modal>
   );
@@ -241,10 +330,9 @@ const styles = StyleSheet.create({
     borderBottomColor: '#f0f0f0',
   },
   jobTitle: {
-    fontSize: moderateScale(16),
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: verticalScale(4),
+    fontSize: moderateScale(14),
+    color: '#666',
+    marginTop: verticalScale(2),
   },
   applicationCount: {
     fontSize: moderateScale(14),
@@ -282,8 +370,13 @@ const styles = StyleSheet.create({
   },
   applicationHeader: {
     flexDirection: 'row',
-    alignItems: 'center',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
     marginBottom: verticalScale(12),
+  },
+  applicantInfo: {
+    flex: 1,
+    marginRight: scale(12),
   },
   avatarContainer: {
     width: scale(48),
@@ -331,8 +424,27 @@ const styles = StyleSheet.create({
     fontSize: moderateScale(10),
     fontWeight: '600',
   },
+  applicationDetails: {
+    marginBottom: verticalScale(12),
+  },
+  detailRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: verticalScale(4),
+  },
+  detailText: {
+    fontSize: moderateScale(12),
+    color: '#666',
+    marginLeft: scale(6),
+    flex: 1,
+  },
+  bottomRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
   appliedDate: {
-    fontSize: moderateScale(10),
+    fontSize: moderateScale(12),
     color: '#666',
   },
   applicationFooter: {
@@ -366,6 +478,72 @@ const styles = StyleSheet.create({
     color: '#666',
     textAlign: 'center',
     lineHeight: moderateScale(20),
+  },
+  // New styles for enhanced application cards
+  locationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: verticalScale(2),
+  },
+  locationText: {
+    fontSize: moderateScale(11),
+    color: '#666',
+    marginLeft: scale(4),
+  },
+  experienceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: verticalScale(2),
+  },
+  experienceText: {
+    fontSize: moderateScale(11),
+    color: '#666',
+    marginLeft: scale(4),
+  },
+  skillsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: verticalScale(2),
+  },
+  skillsText: {
+    fontSize: moderateScale(11),
+    color: '#666',
+    marginLeft: scale(4),
+    flex: 1,
+  },
+  companyName: {
+    fontSize: moderateScale(11),
+    color: '#666',
+    marginLeft: scale(4),
+  },
+  salaryInfo: {
+    alignItems: 'flex-end',
+  },
+  salaryText: {
+    fontSize: moderateScale(11),
+    color: '#000',
+    fontWeight: '600',
+  },
+  actionButtons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: scale(8),
+  },
+  statusButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: scale(8),
+    paddingVertical: verticalScale(4),
+    backgroundColor: '#F0F8FF',
+    borderRadius: moderateScale(6),
+    borderWidth: 1,
+    borderColor: '#007AFF',
+  },
+  statusButtonText: {
+    fontSize: moderateScale(10),
+    color: '#007AFF',
+    fontWeight: '500',
+    marginLeft: scale(4),
   },
 });
 

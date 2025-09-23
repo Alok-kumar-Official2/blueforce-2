@@ -1,26 +1,30 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-    Alert,
-    Image,
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View
+  Alert,
+  Image,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { INDIAN_STATES } from '../../constants/indianStates';
 import { useAuth } from '../../contexts/AuthContext';
+import { getIndustries } from '../../services/api/publicApi';
 import {
-    formatOrganizationData,
-    sendEmployerRegistrationOTP,
-    validateEmployerFormData,
-    verifyEmployerRegistrationOTP
+  formatOrganizationData,
+  sendEmployerRegistrationOTP,
+  validateEmployerFormData,
+  verifyEmployerRegistrationOTP
 } from '../../services/auth/employerAuthService';
 import { commonStyles } from '../../styles/globalStyles';
 import BlueForceButton from '../common/BlueForceButton';
+import BlueForceDropdown from '../common/BlueForceDropdown';
 import BlueForceInput from '../common/BlueForceInput';
 import LogoWithName from '../common/LogoWithName';
 
@@ -51,6 +55,55 @@ const EmployerSignupScreen = ({ onBack, onLoginPress }) => {
   const [loading, setLoading] = useState(false);
   const [otpData, setOtpData] = useState(null);
   const [countdown, setCountdown] = useState(0);
+
+  // Industries data
+  const [industries, setIndustries] = useState([]);
+  const [industriesLoading, setIndustriesLoading] = useState(false);
+
+  // Keyboard handling
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
+
+  // Load industries on component mount
+  useEffect(() => {
+    loadIndustries();
+  }, []);
+
+  // Keyboard event listeners
+  useEffect(() => {
+    const keyboardDidShowListener = Keyboard.addListener('keyboardDidShow', () => {
+      setKeyboardVisible(true);
+    });
+    const keyboardDidHideListener = Keyboard.addListener('keyboardDidHide', () => {
+      setKeyboardVisible(false);
+    });
+
+    return () => {
+      keyboardDidShowListener?.remove();
+      keyboardDidHideListener?.remove();
+    };
+  }, []);
+
+  const loadIndustries = async () => {
+    try {
+      setIndustriesLoading(true);
+      const response = await getIndustries();
+
+      console.log('Industries loaded:', response);
+
+      // Transform industries data for dropdown
+      const industriesOptions = response.industries?.map(industry => ({
+        code: industry.code,
+        label: industry.label
+      })) || [];
+
+      setIndustries(industriesOptions);
+    } catch (error) {
+      console.error('Error loading industries:', error);
+      Alert.alert('Error', 'Failed to load industries. Please try again.');
+    } finally {
+      setIndustriesLoading(false);
+    }
+  };
 
   // Handle input changes
   const handleInputChange = (field, value) => {
@@ -181,20 +234,28 @@ const EmployerSignupScreen = ({ onBack, onLoginPress }) => {
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View style={styles.container}>
       <KeyboardAvoidingView
-        style={styles.keyboardContainer}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 60 : 0}
+        style={[styles.keyboardContainer, { paddingTop: insets.top }]}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
+        enabled={true}
       >
         <ScrollView
           style={styles.scrollView}
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[
+            styles.scrollContent,
+            keyboardVisible && styles.scrollContentKeyboard
+          ]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           enableOnAndroid={true}
-          bounces={false}
-          overScrollMode="never"
+          bounces={true}
+          overScrollMode="auto"
+          scrollEnabled={true}
+          nestedScrollEnabled={true}
+          automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
+          automaticallyAdjustContentInsets={false}
         >
         {/* Header */}
         <View style={styles.header}>
@@ -283,12 +344,15 @@ const EmployerSignupScreen = ({ onBack, onLoginPress }) => {
                   />
                 </View>
                 <View style={commonStyles.formField}>
-                  <BlueForceInput
+                  <BlueForceDropdown
                     label="Industry"
                     placeholder="Select industry"
                     value={formData.industry}
-                    onChangeText={(value) => handleInputChange('industry', value)}
-                    autoCapitalize="words"
+                    onSelect={(value) => handleInputChange('industry', value)}
+                    options={industries}
+                    searchable={true}
+                    leftIcon="business-outline"
+                    disabled={industriesLoading}
                   />
                 </View>
               </View>
@@ -304,12 +368,14 @@ const EmployerSignupScreen = ({ onBack, onLoginPress }) => {
                   />
                 </View>
                 <View style={commonStyles.formField}>
-                  <BlueForceInput
+                  <BlueForceDropdown
                     label="State"
                     placeholder="Select your state"
                     value={formData.state}
-                    onChangeText={(value) => handleInputChange('state', value)}
-                    autoCapitalize="words"
+                    onSelect={(value) => handleInputChange('state', value)}
+                    options={INDIAN_STATES}
+                    searchable={true}
+                    leftIcon="location-outline"
                   />
                 </View>
               </View>
@@ -380,11 +446,16 @@ const styles = StyleSheet.create({
   },
   scrollView: {
     flex: 1,
+    backgroundColor: '#FFFFFF',
   },
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: 20,
-    paddingBottom: 30,
+    paddingBottom: 100, // Increased for better keyboard clearance
+    minHeight: '100%', // Ensure content takes full height
+  },
+  scrollContentKeyboard: {
+    paddingBottom: 200, // Extra padding when keyboard is visible
   },
   header: {
     flexDirection: 'row',
@@ -397,11 +468,11 @@ const styles = StyleSheet.create({
   },
   logoSection: {
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: 4,
   },
   titleSection: {
     alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: 12,
   },
   title: {
     fontSize: 24,

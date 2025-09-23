@@ -1,6 +1,5 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert } from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
 import {
     getEmployerProfile,
@@ -42,31 +41,18 @@ export const useEmployerProfile = () => {
       setProfileData(parsedProfileData);
     } catch (err) {
       console.error('❌ Error fetching employer profile:', err);
-      
-      // Handle token expiration specifically
-      if (err.code === 'TOKEN_EXPIRED') {
-        Alert.alert(
-          'Session Expired',
-          'Your session has expired. Please login again.',
-          [
-            {
-              text: 'Login',
-              onPress: async () => {
-                try {
-                  await logout(); // Clear current session
-                  router.replace('/auth/employer');
-                } catch (logoutErr) {
-                  console.error('Logout error:', logoutErr);
-                  router.replace('/auth/employer');
-                }
-              }
-            }
-          ],
-          { cancelable: false }
-        );
-      } else {
-        setError(err.message || 'Failed to fetch profile data');
+
+      // Handle token expiration specifically - let AuthContext handle it
+      if (err.message && err.message.includes('Session expired')) {
+        // Don't show alert here, let the AuthContext handle it
+        console.log('Token expired, AuthContext will handle redirect');
+        setError('Session expired. Please login again.');
+        setProfileData(null);
+        return; // Exit early, don't set other errors
       }
+
+      // Handle other errors
+      setError(err.message || 'Failed to fetch profile data');
       setProfileData(null);
     } finally {
       setLoading(false);
@@ -88,30 +74,14 @@ export const useEmployerProfile = () => {
     } catch (err) {
       console.error('❌ Error updating employer profile:', err);
       
-      // Handle token expiration specifically
-      if (err.code === 'TOKEN_EXPIRED') {
-        Alert.alert(
-          'Session Expired',
-          'Your session has expired. Please login again.',
-          [
-            {
-              text: 'Login',
-              onPress: async () => {
-                try {
-                  await logout(); // Clear current session
-                  router.replace('/auth/employer');
-                } catch (logoutErr) {
-                  console.error('Logout error:', logoutErr);
-                  router.replace('/auth/employer');
-                }
-              }
-            }
-          ],
-          { cancelable: false }
-        );
-      } else {
-        setError(err.message || 'Failed to update profile');
+      // Handle token expiration specifically - let AuthContext handle it
+      if (err.message && err.message.includes('Session expired')) {
+        console.log('Token expired during profile update, AuthContext will handle redirect');
+        setError('Session expired. Please login again.');
+        throw err;
       }
+
+      setError(err.message || 'Failed to update profile');
       throw err;
     } finally {
       setLoading(false);

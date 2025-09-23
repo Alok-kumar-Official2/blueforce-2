@@ -8,6 +8,8 @@ import DocumentUploadSection from '../../src/components/employer/DocumentUploadS
 import EditProfileModal from '../../src/components/employer/EditProfileModal';
 import { useAuth } from '../../src/contexts/AuthContext';
 import { useEmployerProfile } from '../../src/hooks/useEmployerProfile';
+import { uploadEmployerCompanyLogo } from '../../src/services/api/employerUploadApi';
+import { showCompanyLogoPickerOptions } from '../../src/utils/fileUpload';
 
 const { width } = Dimensions.get('window');
 
@@ -117,6 +119,32 @@ const EmployerProfile = () => {
     setShowEditModal(true);
   };
 
+  const handleLogoUpload = () => {
+    showCompanyLogoPickerOptions(
+      async (image) => {
+        try {
+          setUploadingLogo(true);
+
+          // Upload to API endpoint
+          const result = await uploadEmployerCompanyLogo(image);
+
+          // Refresh profile data to get updated logo URL
+          setTimeout(() => {
+            refetch();
+          }, 500);
+
+          Alert.alert('Success', 'Company logo updated successfully!');
+        } catch (error) {
+          console.error('Error uploading company logo:', error);
+          Alert.alert('Error', error.message || 'Failed to upload company logo. Please try again.');
+        } finally {
+          setUploadingLogo(false);
+        }
+      },
+      { aspect: [1, 1], quality: 0.8, allowsEditing: true }
+    );
+  };
+
   if (loading && !profileData) {
     return (
       <SafeAreaView style={styles.container}>
@@ -128,7 +156,7 @@ const EmployerProfile = () => {
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={styles.container} edges={['left', 'right']}>
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
@@ -158,7 +186,31 @@ const EmployerProfile = () => {
                 </Text>
               </View>
             )}
+
+            {/* Camera/Upload Button */}
+            <TouchableOpacity
+              style={styles.cameraButton}
+              onPress={handleLogoUpload}
+              disabled={uploadingLogo}
+            >
+              {uploadingLogo ? (
+                <View style={styles.spinner}>
+                  <Text style={styles.spinnerText}>⟳</Text>
+                </View>
+              ) : (
+                <Ionicons
+                  name="camera"
+                  size={16}
+                  color="#374151"
+                />
+              )}
+            </TouchableOpacity>
           </View>
+
+          {/* Upload Status */}
+          {uploadingLogo && (
+            <Text style={styles.uploadingText}>Uploading logo...</Text>
+          )}
 
           <View style={styles.profileInfo}>
             <Text style={styles.companyName}>{employerData.name}</Text>
@@ -260,37 +312,7 @@ const EmployerProfile = () => {
           />
         </View>
 
-        {/* Settings Menu */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Ionicons name="settings-outline" size={20} color={COLORS.text.primary} />
-            <Text style={styles.sectionTitle}>Settings</Text>
-          </View>
-          
-          <TouchableOpacity style={styles.menuItem}>
-            <Ionicons name="briefcase-outline" size={20} color={COLORS.text.primary} />
-            <Text style={styles.menuItemText}>Job Management</Text>
-            <Ionicons name="chevron-forward" size={16} color={COLORS.text.secondary} />
-          </TouchableOpacity>
-          
-          <TouchableOpacity style={styles.menuItem}>
-            <Ionicons name="people-outline" size={20} color={COLORS.text.primary} />
-            <Text style={styles.menuItemText}>Team Management</Text>
-            <Ionicons name="chevron-forward" size={16} color={COLORS.text.secondary} />
-          </TouchableOpacity>
-          
-          <TouchableOpacity style={styles.menuItem}>
-            <Ionicons name="card-outline" size={20} color={COLORS.text.primary} />
-            <Text style={styles.menuItemText}>Billing & Subscription</Text>
-            <Ionicons name="chevron-forward" size={16} color={COLORS.text.secondary} />
-          </TouchableOpacity>
-          
-          <TouchableOpacity style={styles.menuItem}>
-            <Ionicons name="analytics-outline" size={20} color={COLORS.text.primary} />
-            <Text style={styles.menuItemText}>Analytics & Reports</Text>
-            <Ionicons name="chevron-forward" size={16} color={COLORS.text.secondary} />
-          </TouchableOpacity>
-        </View>
+
 
         {/* Logout Button */}
         <TouchableOpacity 
@@ -325,12 +347,14 @@ const styles = {
   container: {
     flex: 1,
     backgroundColor: COLORS.background.primary,
+    paddingTop: 0,
   },
   scrollView: {
     flex: 1,
   },
   scrollContent: {
     paddingBottom: 30,
+    paddingTop: 0,
   },
   loadingContainer: {
     flex: 1,
@@ -345,7 +369,9 @@ const styles = {
   profileHeader: {
     backgroundColor: COLORS.background.card,
     paddingHorizontal: 20,
-    paddingVertical: 16,
+    paddingVertical: 8,
+    paddingTop: 8,
+    marginTop: 8,
     flexDirection: 'row',
     alignItems: 'center',
     borderBottomWidth: 1,
@@ -356,11 +382,46 @@ const styles = {
     height: 70,
     borderRadius: 35,
     marginRight: 14,
+    position: 'relative',
   },
   profileImage: {
     width: '100%',
     height: '100%',
     borderRadius: 35,
+  },
+  cameraButton: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    backgroundColor: '#FFFFFF',
+    padding: 6,
+    borderRadius: 15,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    elevation: 5,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+  },
+  uploadingText: {
+    fontSize: 12,
+    color: '#6B7280',
+    textAlign: 'center',
+    marginTop: 4,
+  },
+  spinner: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  spinnerText: {
+    fontSize: 16,
+    color: '#374151',
+    fontWeight: 'bold',
+    animation: 'spin 1s linear infinite',
   },
   placeholderContainer: {
     width: '100%',
@@ -419,7 +480,7 @@ const styles = {
     flexDirection: 'row',
     flexWrap: 'wrap',
     backgroundColor: COLORS.background.card,
-    paddingVertical: 12,
+    paddingVertical: 6,
     paddingHorizontal: 8,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border.light,
@@ -444,14 +505,14 @@ const styles = {
   // Sections - More compact
   section: {
     backgroundColor: COLORS.background.card,
-    marginTop: 6,
+    marginTop: 4,
     paddingHorizontal: 20,
-    paddingVertical: 14,
+    paddingVertical: 10,
   },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 8,
   },
   sectionTitle: {
     fontSize: 16,
@@ -462,7 +523,7 @@ const styles = {
   sectionSubtext: {
     fontSize: 13,
     color: COLORS.text.secondary,
-    marginBottom: 12,
+    marginBottom: 8,
   },
   // Details - More compact
   detailsContainer: {

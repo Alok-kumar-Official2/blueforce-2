@@ -4,6 +4,8 @@ import Toast from 'react-native-toast-message';
 import "../global.css";
 import { AuthProvider } from '../src/contexts/AuthContext';
 import { ThemeProvider } from '../src/contexts/ThemeContext';
+// Configure Reanimated warnings
+import '../src/config/reanimated';
 
 export default function RootLayout() {
   return (

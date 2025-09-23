@@ -1,196 +1,258 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Dimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View
+} from 'react-native';
 import { Colors } from '../../assets/Colors';
-
-const { width } = Dimensions.get('window');
+import JobseekerCard from '../../src/components/employer/JobseekerCard';
+import JobseekerFilterModal from '../../src/components/employer/JobseekerFilterModal';
+import { searchJobseekers } from '../../src/services/api/employerJobseekerApi';
+import CandidateDetailsModal from './CandidateDetailsModal';
 
 const EmployerSearch = () => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [locationQuery, setLocationQuery] = useState('');
-  const [selectedFilter, setSelectedFilter] = useState('All Candidates');
-  const [sortBy, setSortBy] = useState('Rating');
 
-  // Mock data for candidates
-  const candidates = [
-    {
-      id: 1,
-      name: 'Alex Thompson',
-      title: 'Senior React Developer',
-      location: 'San Francisco, CA',
-      experience: '6+ years',
-      education: 'MS Computer Science',
-      rating: 4.9,
-      status: 'Available',
-      skills: ['React', 'TypeScript', 'GraphQL', 'AWS'],
-      avatar: 'AT'
-    },
-    {
-      id: 2,
-      name: 'Maria Santos',
-      title: 'Full Stack Engineer',
-      location: 'New York, NY',
-      experience: '4+ years',
-      education: 'BS Software Engineering',
-      rating: 4.7,
-      status: 'Available',
-      skills: ['Node.js', 'React', 'MongoDB', 'Docker'],
-      avatar: 'MS'
-    },
-    {
-      id: 3,
-      name: 'David Kim',
-      title: 'DevOps Engineer',
-      location: 'Austin, TX',
-      experience: '5+ years',
-      education: 'MS Information Systems',
-      rating: 4.8,
-      status: 'Available',
-      skills: ['AWS', 'Kubernetes', 'Docker', 'Terraform'],
-      avatar: 'DK'
-    }
-  ];
+  // New state for jobseeker search
+  const [jobseekers, setJobseekers] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [filterModalVisible, setFilterModalVisible] = useState(false);
+  const [activeFilters, setActiveFilters] = useState({});
+  const [page, setPage] = useState(1);
+  const [detailsModalVisible, setDetailsModalVisible] = useState(false);
+  const [selectedCandidateId, setSelectedCandidateId] = useState(null);
+  const [hasMore, setHasMore] = useState(true);
 
-  const filters = ['All Candidates', 'Available', 'Senior Level', 'Remote'];
+  // Load initial data
+  useEffect(() => {
+    loadJobseekers();
 
-  const getStatusColor = (status) => {
-    switch (status) {
-      case 'Available': return '#4CAF50';
-      case 'Busy': return '#FF9800';
-      case 'Not Available': return '#F44336';
-      default: return '#757575';
+    // Cleanup timeout on unmount
+    return () => {
+      if (searchTimeout.current) {
+        clearTimeout(searchTimeout.current);
+      }
+    };
+  }, []);
+
+  const performSearch = async (queryText, resetPage = true) => {
+    try {
+      setLoading(true);
+      const currentPage = resetPage ? 1 : page;
+
+      const searchFilters = {
+        ...activeFilters,
+      };
+
+      // Add search query to appropriate fields only if there's a search query
+      if (queryText && queryText.trim()) {
+        const query = queryText.trim();
+        // Try to determine if it's a location or skill/role search
+        if (query.toLowerCase().includes('remote') ||
+            query.toLowerCase().includes('bangalore') ||
+            query.toLowerCase().includes('mumbai') ||
+            query.toLowerCase().includes('delhi') ||
+            query.toLowerCase().includes('hyderabad') ||
+            query.toLowerCase().includes('pune') ||
+            query.toLowerCase().includes('chennai')) {
+          searchFilters.current_location = query;
+        } else {
+          // For skills and job titles
+          searchFilters.headline = query;
+          searchFilters.skills = query;
+        }
+      }
+      // If no search query, show all candidates (don't add any search filters)
+
+
+      const response = await searchJobseekers(searchFilters, currentPage, 10);
+
+      if (resetPage) {
+        setJobseekers(response.data || []);
+        setPage(2);
+      } else {
+        // Filter out duplicates before adding new data
+        const existingIds = new Set(jobseekers.map(js => js.user_id_fk || js.id));
+        const newJobseekers = (response.data || []).filter(js => !existingIds.has(js.user_id_fk || js.id));
+        setJobseekers(prev => [...prev, ...newJobseekers]);
+        setPage(prev => prev + 1);
+      }
+
+      setHasMore((response.data?.length || 0) === 10);
+    } catch (error) {
+      Alert.alert('Error', 'Failed to load jobseekers. Please try again.');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
     }
   };
 
+  const loadJobseekers = async (resetPage = true) => {
+    return performSearch(searchQuery, resetPage);
+  };
+
+  const handleSearchInput = (text) => {
+    setSearchQuery(text);
+
+    // Clear any existing timeout
+    clearTimeout(searchTimeout.current);
+
+    // If input is empty, immediately show all candidates
+    if (!text || text.trim() === '') {
+      performSearch('', true);
+      return;
+    }
+
+    // For non-empty input, debounce search - wait 500ms after user stops typing
+    // Capture the current text value to avoid stale closure issues
+    const currentQuery = text;
+    searchTimeout.current = setTimeout(() => {
+      performSearch(currentQuery, true);
+    }, 500);
+  };
+
+  const searchTimeout = useRef(null);
+
+  const handleRefresh = () => {
+    setRefreshing(true);
+    loadJobseekers(true);
+  };
+
+  const handleLoadMore = () => {
+    if (!loading && hasMore) {
+      loadJobseekers(false);
+    }
+  };
+
+  const handleFilterApply = (filters) => {
+    setActiveFilters(filters);
+    setTimeout(() => {
+      loadJobseekers(true);
+    }, 100);
+  };
+
+  const handleContactJobseeker = () => {
+    Alert.alert(
+      'Contact Jobseeker',
+      'This feature will be available soon. You can send messages and job invitations to candidates.',
+      [{ text: 'OK' }]
+    );
+  };
+
+  const handleViewDetails = (candidateId) => {
+    console.log('View details for candidate:', candidateId);
+    setSelectedCandidateId(candidateId);
+    setDetailsModalVisible(true);
+  };
+
+  const handleCloseDetails = () => {
+    setDetailsModalVisible(false);
+    setSelectedCandidateId(null);
+  };
+
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+    <View style={styles.container}>
       {/* Search Section */}
       <View style={styles.searchSection}>
-        <Text style={styles.sectionTitle}>Find Top Talent</Text>
-        
-        {/* Search Input */}
-        <View style={styles.searchContainer}>
-          <Ionicons name="search" size={20} color="#666" style={styles.searchIcon} />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Skills, job title, or keywords"
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-          />
-        </View>
-
-        {/* Location Input */}
-        <View style={styles.searchContainer}>
-          <Ionicons name="location-outline" size={20} color="#666" style={styles.searchIcon} />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Location or remote"
-            value={locationQuery}
-            onChangeText={setLocationQuery}
-          />
-        </View>
-
-        {/* Search Button */}
-        <TouchableOpacity style={styles.searchButton}>
-          <Text style={styles.searchButtonText}>Search Candidates</Text>
-        </TouchableOpacity>
-        
-        {/* Filter Button */}
-        <TouchableOpacity style={styles.filterButton}>
-          <Ionicons name="filter" size={20} color={Colors.PRIMARY} />
-        </TouchableOpacity>
-      </View>
-
-      {/* Filter Tabs */}
-      <ScrollView 
-        horizontal 
-        showsHorizontalScrollIndicator={false} 
-        style={styles.filterContainer}
-        contentContainerStyle={styles.filterContent}
-      >
-        {filters.map((filter) => (
+        {/* Search Row with Search Input and Filter Button */}
+        <View style={styles.searchRow}>
+          <View style={styles.searchContainer}>
+            <Ionicons name="search" size={16} color="#999" style={styles.searchIcon} />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search by skills, role, keywords, location..."
+              value={searchQuery}
+              onChangeText={handleSearchInput}
+              returnKeyType="search"
+            />
+          </View>
           <TouchableOpacity
-            key={filter}
-            style={[
-              styles.filterTab,
-              selectedFilter === filter && styles.activeFilterTab
-            ]}
-            onPress={() => setSelectedFilter(filter)}
+            style={[styles.filterButton, Object.keys(activeFilters).length > 0 && styles.activeFilterButton]}
+            onPress={() => setFilterModalVisible(true)}
           >
-            <Text style={[
-              styles.filterText,
-              selectedFilter === filter && styles.activeFilterText
-            ]}>
-              {filter}
-            </Text>
+            <Ionicons name="filter" size={20} color={Object.keys(activeFilters).length > 0 ? "#FFFFFF" : "#007AFF"} />
+            {Object.keys(activeFilters).length > 0 && (
+              <View style={styles.filterBadge}>
+                <Text style={styles.filterBadgeText}>{Object.keys(activeFilters).length}</Text>
+              </View>
+            )}
           </TouchableOpacity>
-        ))}
-      </ScrollView>
-
-      {/* Results Header */}
-      <View style={styles.resultsHeader}>
-        <Text style={styles.resultsCount}>{candidates.length} Candidates Found</Text>
-        <TouchableOpacity style={styles.sortButton}>
-          <Text style={styles.sortText}>Sort by {sortBy}</Text>
-          <Ionicons name="chevron-down" size={16} color="#666" />
-        </TouchableOpacity>
+        </View>
       </View>
 
-      {/* Candidates List */}
-      {candidates.map((candidate) => (
-        <View key={candidate.id} style={styles.candidateCard}>
-          <View style={styles.candidateHeader}>
-            <View style={styles.avatarContainer}>
-              <Text style={styles.avatarText}>{candidate.avatar}</Text>
-            </View>
-            <View style={styles.candidateInfo}>
-              <View style={styles.nameRow}>
-                <Text style={styles.candidateName}>{candidate.name}</Text>
-                <View style={styles.ratingContainer}>
-                  <Ionicons name="star" size={14} color="#FFD700" />
-                  <Text style={styles.ratingText}>{candidate.rating}</Text>
-                </View>
-              </View>
-              <Text style={styles.candidateTitle}>{candidate.title}</Text>
-              <View style={styles.locationRow}>
-                <Ionicons name="location-outline" size={14} color="#666" />
-                <Text style={styles.locationText}>{candidate.location}</Text>
-                <Text style={styles.experienceText}>• {candidate.experience}</Text>
-              </View>
-              <View style={styles.educationRow}>
-                <Ionicons name="school-outline" size={14} color="#666" />
-                <Text style={styles.educationText}>{candidate.education}</Text>
-              </View>
-            </View>
-            <View style={[styles.statusBadge, { backgroundColor: getStatusColor(candidate.status) }]}>
-              <Text style={styles.statusText}>{candidate.status}</Text>
-            </View>
-          </View>
-
-          {/* Skills */}
-          <View style={styles.skillsContainer}>
-            {candidate.skills.map((skill, index) => (
-              <View key={index} style={styles.skillTag}>
-                <Text style={styles.skillText}>{skill}</Text>
-              </View>
-            ))}
-          </View>
-
-          {/* Action Buttons */}
-          <View style={styles.actionButtons}>
-            <TouchableOpacity style={styles.viewProfileButton}>
-              <Text style={styles.viewProfileText}>View Profile</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.contactButton}>
-              <Text style={styles.contactText}>Contact</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.saveButton}>
-              <Text style={styles.saveText}>Save</Text>
-            </TouchableOpacity>
-          </View>
+      {/* Jobseekers List */}
+      {loading && jobseekers.length === 0 ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={Colors.PRIMARY} />
+          <Text style={styles.loadingText}>Searching for candidates...</Text>
         </View>
-      ))}
-    </ScrollView>
+      ) : (
+        <FlatList
+          data={jobseekers}
+          keyExtractor={(item, index) => `${item.user_id_fk || item.id || index}-${index}`}
+          renderItem={({ item }) => (
+            <JobseekerCard
+              jobseeker={item}
+              onPress={() => {}}
+              onContact={handleContactJobseeker}
+              onViewDetails={handleViewDetails}
+            />
+          )}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              colors={[Colors.PRIMARY]}
+              tintColor={Colors.PRIMARY}
+            />
+          }
+          onEndReached={handleLoadMore}
+          onEndReachedThreshold={0.1}
+          ListFooterComponent={() => {
+            if (loading && jobseekers.length > 0) {
+              return (
+                <View style={styles.loadingFooter}>
+                  <ActivityIndicator size="small" color={Colors.PRIMARY} />
+                </View>
+              );
+            }
+            return null;
+          }}
+          ListEmptyComponent={() => (
+            <View style={styles.emptyContainer}>
+              <Ionicons name="people-outline" size={64} color="#CCC" />
+              <Text style={styles.emptyTitle}>No candidates found</Text>
+              <Text style={styles.emptySubtitle}>
+                Try adjusting your search criteria or filters
+              </Text>
+            </View>
+          )}
+        />
+      )}
+
+      {/* Filter Modal */}
+      <JobseekerFilterModal
+        visible={filterModalVisible}
+        onClose={() => setFilterModalVisible(false)}
+        onApply={handleFilterApply}
+        initialFilters={activeFilters}
+      />
+
+      <CandidateDetailsModal
+        visible={detailsModalVisible}
+        onClose={handleCloseDetails}
+        candidateId={selectedCandidateId}
+      />
+    </View>
   );
 };
 
@@ -200,39 +262,46 @@ const styles = StyleSheet.create({
     backgroundColor: '#f5f5f5',
   },
   searchSection: {
-    backgroundColor: '#fff',
+    backgroundColor: '#f5f5f5',
     padding: 16,
     marginBottom: 8,
   },
-  sectionTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 16,
-  },
-  searchContainer: {
+  searchRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f8f8f8',
+    gap: 12,
+  },
+  searchContainer: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fff',
     borderRadius: 8,
-    marginBottom: 12,
     paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+    marginRight: 12,
   },
   searchIcon: {
     marginRight: 8,
   },
   searchInput: {
     flex: 1,
-    paddingVertical: 12,
+    paddingVertical: 14,
     fontSize: 16,
     color: '#333',
   },
+  buttonRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
   searchButton: {
+    flex: 1,
     backgroundColor: Colors.PRIMARY,
     borderRadius: 8,
     paddingVertical: 14,
     alignItems: 'center',
-    marginBottom: 12,
   },
   searchButtonText: {
     color: '#fff',
@@ -240,43 +309,36 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   filterButton: {
-    position: 'absolute',
-    right: 16,
-    bottom: 16,
     backgroundColor: '#fff',
     borderRadius: 8,
-    padding: 8,
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+    position: 'relative',
+    minWidth: 48,
+    height: 48,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  filterContainer: {
-    backgroundColor: '#fff',
-    paddingVertical: 8,
-    marginBottom: 8,
+  activeFilterButton: {
+    backgroundColor: '#007AFF',
+    borderColor: '#007AFF',
   },
-  filterContent: {
-    paddingHorizontal: 16,
+  filterBadge: {
+    position: 'absolute',
+    top: -6,
+    right: -6,
+    backgroundColor: '#FF4444',
+    borderRadius: 10,
+    width: 20,
+    height: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  filterTab: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: '#f0f0f0',
-    marginRight: 8,
-  },
-  activeFilterTab: {
-    backgroundColor: Colors.PRIMARY,
-  },
-  filterText: {
-    fontSize: 14,
-    color: '#666',
-    fontWeight: '500',
-  },
-  activeFilterText: {
-    color: '#fff',
+  filterBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: 'bold',
   },
   resultsHeader: {
     flexDirection: 'row',
@@ -285,178 +347,59 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     backgroundColor: '#fff',
-    marginBottom: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E0E0E0',
   },
   resultsCount: {
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: '600',
     color: '#333',
   },
   sortButton: {
     flexDirection: 'row',
     alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
   },
   sortText: {
     fontSize: 14,
     color: '#666',
     marginRight: 4,
   },
-  candidateCard: {
-    backgroundColor: '#fff',
-    marginHorizontal: 16,
-    marginBottom: 12,
-    borderRadius: 12,
-    padding: 16,
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-  },
-  candidateHeader: {
-    flexDirection: 'row',
-    marginBottom: 12,
-  },
-  avatarContainer: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    backgroundColor: Colors.PRIMARY,
+  loadingContainer: {
+    flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 12,
+    paddingVertical: 40,
   },
-  avatarText: {
-    color: '#fff',
+  loadingText: {
+    marginTop: 12,
+    fontSize: 16,
+    color: '#666',
+  },
+  loadingFooter: {
+    paddingVertical: 20,
+    alignItems: 'center',
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 60,
+    paddingHorizontal: 32,
+  },
+  emptyTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-  },
-  candidateInfo: {
-    flex: 1,
-  },
-  nameRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  candidateName: {
-    fontSize: 16,
-    fontWeight: 'bold',
     color: '#333',
-    flex: 1,
+    marginTop: 16,
+    marginBottom: 8,
   },
-  ratingContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  ratingText: {
-    fontSize: 12,
-    color: '#666',
-    marginLeft: 2,
-  },
-  candidateTitle: {
+  emptySubtitle: {
     fontSize: 14,
     color: '#666',
-    marginBottom: 4,
-  },
-  locationRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  locationText: {
-    fontSize: 12,
-    color: '#666',
-    marginLeft: 4,
-  },
-  experienceText: {
-    fontSize: 12,
-    color: '#666',
-    marginLeft: 4,
-  },
-  educationRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  educationText: {
-    fontSize: 12,
-    color: '#666',
-    marginLeft: 4,
-  },
-  statusBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 12,
-    alignSelf: 'flex-start',
-  },
-  statusText: {
-    color: '#fff',
-    fontSize: 10,
-    fontWeight: '600',
-  },
-  skillsContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginBottom: 12,
-  },
-  skillTag: {
-    backgroundColor: '#f0f0f0',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  skillText: {
-    fontSize: 10,
-    color: '#666',
-  },
-  actionButtons: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  viewProfileButton: {
-    backgroundColor: Colors.PRIMARY,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 6,
-    flex: 1,
-    alignItems: 'center',
-  },
-  viewProfileText: {
-    color: '#fff',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  contactButton: {
-    backgroundColor: 'transparent',
-    borderWidth: 1,
-    borderColor: '#ddd',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 6,
-    flex: 1,
-    alignItems: 'center',
-  },
-  contactText: {
-    color: '#666',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  saveButton: {
-    backgroundColor: 'transparent',
-    borderWidth: 1,
-    borderColor: '#ddd',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 6,
-    flex: 1,
-    alignItems: 'center',
-  },
-  saveText: {
-    color: '#666',
-    fontSize: 12,
-    fontWeight: '600',
+    textAlign: 'center',
+    lineHeight: 20,
   },
 });
 

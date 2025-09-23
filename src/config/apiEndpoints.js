@@ -56,6 +56,7 @@ export const API_ENDPOINTS = {
   LOCATION: '/public/locations',
   PUBLIC_COMPANIES: '/public/organizations',
   COMPANY_DETAILS: '/public/organizations', // GET by ID
+  PUBLIC_INDUSTRIES: '/public/industries',
 
   // OTP
   SEND_WHATSAPP_OTP: '/otp/send-whatsapp',

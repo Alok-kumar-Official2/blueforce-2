@@ -8,11 +8,99 @@ import { profileStorage } from '../services/storage/profileStorage';
 import { STORAGE_KEYS } from '../utils/constants';
 import { getItem, getToken, removeItem, removeToken, saveToken, setItem } from '../utils/secureStore';
 
+// Centralized data clearing function
+const clearAllUserData = async () => {
+  try {
+    // Clear global login timestamp and reset expiration flag
+    globalLoginTimestamp = null;
+    tokenExpirationInProgress = false;
+
+    // Clear SecureStore data
+    await removeToken();
+    await removeItem(STORAGE_KEYS.USER_TYPE);
+    await removeItem(STORAGE_KEYS.USER_PROFILE);
+    await removeItem(STORAGE_KEYS.USER_PREFERENCES);
+    await removeItem(STORAGE_KEYS.SEARCH_HISTORY);
+
+    // Clear AsyncStorage profile caches
+    await profileStorage.clearAllCaches();
+
+    // Force clear any remaining AsyncStorage data that might interfere
+    const AsyncStorage = require('@react-native-async-storage/async-storage').default;
+    const allKeys = await AsyncStorage.getAllKeys();
+    const userDataKeys = allKeys.filter(key =>
+      key.includes('profile') ||
+      key.includes('user') ||
+      key.includes('employer') ||
+      key.includes('jobseeker') ||
+      key.includes('auth')
+    );
+
+    if (userDataKeys.length > 0) {
+      await AsyncStorage.multiRemove(userDataKeys);
+    }
+
+  } catch (error) {
+    console.error('❌ Error clearing user data:', error);
+    throw error;
+  }
+};
+
 const AuthContext = createContext();
 
 // Global login timestamp to track fresh logins across all API services
 let globalLoginTimestamp = null;
 let tokenExpirationInProgress = false;
+
+// Global token expiration handler that can be used by API services
+export const handleTokenExpiration = async () => {
+  try {
+    // Prevent multiple simultaneous token expiration handlers
+    if (tokenExpirationInProgress) {
+      return;
+    }
+
+    // Check if this is a fresh login using global timestamp (more reliable)
+    const timeSinceLogin = globalLoginTimestamp ? Date.now() - globalLoginTimestamp : Infinity;
+
+    if (timeSinceLogin < 15000) { // 15 seconds buffer for fresh logins
+      return;
+    }
+
+    tokenExpirationInProgress = true;
+
+    // Clear all data
+    await clearAllUserData();
+
+    // Import router dynamically to avoid circular dependencies
+    const { router } = await import('expo-router');
+
+    // Use setTimeout to ensure navigation happens after state updates
+    setTimeout(() => {
+      Alert.alert(
+        'Session Expired',
+        'Your session has expired. Please log in again.',
+        [{
+          text: 'OK',
+          onPress: () => {
+            // Navigate to home page which will redirect to appropriate login
+            router.replace('/');
+          }
+        }],
+        { cancelable: false }
+      );
+    }, 100);
+  } catch (error) {
+    console.error('❌ Error handling token expiration:', error);
+    // Fallback navigation
+    const { router } = await import('expo-router');
+    setTimeout(() => {
+      router.replace('/');
+    }, 100);
+  } finally {
+    tokenExpirationInProgress = false;
+  }
+};
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
@@ -166,45 +254,6 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // Centralized data clearing function
-  const clearAllUserData = async () => {
-    try {
-      // Clear global login timestamp and reset expiration flag
-      globalLoginTimestamp = null;
-      tokenExpirationInProgress = false;
-
-      // Clear SecureStore data
-      await removeToken();
-      await removeItem(STORAGE_KEYS.USER_TYPE);
-      await removeItem(STORAGE_KEYS.USER_PROFILE);
-      await removeItem(STORAGE_KEYS.USER_PREFERENCES);
-      await removeItem(STORAGE_KEYS.SEARCH_HISTORY);
-
-      // Clear AsyncStorage profile caches
-      await profileStorage.clearAllCaches();
-
-      // Force clear any remaining AsyncStorage data that might interfere
-      const AsyncStorage = require('@react-native-async-storage/async-storage').default;
-      const allKeys = await AsyncStorage.getAllKeys();
-      const userDataKeys = allKeys.filter(key =>
-        key.includes('profile') ||
-        key.includes('user') ||
-        key.includes('employer') ||
-        key.includes('jobseeker') ||
-        key.includes('auth')
-      );
-
-      if (userDataKeys.length > 0) {
-        await AsyncStorage.multiRemove(userDataKeys);
-        
-      }
-
-    } catch (error) {
-      console.error('❌ Error clearing user data:', error);
-      throw error;
-    }
-  };
-
   const logout = async (showMessages = true) => {
     try {
       if (showMessages) {
@@ -257,42 +306,6 @@ export const AuthProvider = ({ children }) => {
       if (showMessages) {
         setLoading(false);
       }
-    }
-  };
-
-  const handleTokenExpiration = async () => {
-    try {
-      // Prevent multiple simultaneous token expiration handlers
-      if (tokenExpirationInProgress) {
-        return;
-      }
-
-      // Check if this is a fresh login using global timestamp (more reliable)
-      const timeSinceLogin = globalLoginTimestamp ? Date.now() - globalLoginTimestamp : Infinity;
-
-      if (timeSinceLogin < 15000) { // 15 seconds buffer for fresh logins
-        return;
-      }
-
-
-      tokenExpirationInProgress = true;
-
-      // Clear all data using centralized function (this will remove the token)
-      await clearAllUserData();
-      setToken(null);
-      setUser(null);
-      setUserType(null);
-
-      Alert.alert(
-        'Session Expired',
-        'Your session has expired. Please log in again.',
-        [{ text: 'OK', onPress: () => router.push('/') }]
-      );
-    } catch (error) {
-      console.error('❌ Error handling token expiration:', error);
-      router.push('/');
-    } finally {
-      tokenExpirationInProgress = false;
     }
   };
 

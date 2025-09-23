@@ -1,9 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import {
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import { moderateScale, scale, verticalScale } from '../../utils/scaling';
 
@@ -15,6 +15,43 @@ const JobCard = ({
   formatSalary,
   formatDate
 }) => {
+  // Helper functions to extract data from new API format
+  const getWorkMode = () => {
+    return job.job_details?.work_mode || 'office';
+  };
+
+  const getOpenings = () => {
+    return job.job_details?.openings || 1;
+  };
+
+  const getSalaryRange = () => {
+    if (job.salary?.min && job.salary?.max) {
+      return `₹${(job.salary.min / 1000)}K-${(job.salary.max / 1000)}K`;
+    }
+    return 'Not specified';
+  };
+
+  const getEmploymentType = () => {
+    return job.employment_type?.label || job.employment_type?.code || 'Full-time';
+  };
+
+  const getExperienceRange = () => {
+    if (job.requirements?.min_experience !== undefined && job.requirements?.max_experience !== undefined) {
+      return `${job.requirements.min_experience}-${job.requirements.max_experience} yrs`;
+    }
+    return 'Any';
+  };
+
+  const getStatus = () => {
+    // Determine status based on published_at and expires_at
+    if (job.published_at && (!job.expires_at || new Date(job.expires_at) > new Date())) {
+      return 'Active';
+    }
+    return 'Draft';
+  };
+
+  const status = getStatus();
+
   return (
     <TouchableOpacity
       style={styles.container}
@@ -33,43 +70,43 @@ const JobCard = ({
             </Text>
             <View style={[
               styles.statusBadge,
-              { backgroundColor: job.status === 'Active' ? '#10B981' : '#F59E0B' }
+              { backgroundColor: status === 'Active' ? '#000' : '#666' }
             ]}>
               <Ionicons
-                name={job.status === 'Active' ? 'checkmark' : 'time'}
+                name={status === 'Active' ? 'checkmark' : 'time'}
                 size={8}
                 color="#fff"
               />
-              <Text style={styles.statusText}>{job.status}</Text>
+              <Text style={styles.statusText}>{status}</Text>
             </View>
           </View>
 
           {/* Compact Stats Row */}
           <View style={styles.statsRow}>
             <View style={styles.miniStat}>
-              <View style={[styles.miniIcon, { backgroundColor: '#EFF6FF' }]}>
-                <Ionicons name="location" size={10} color="#3B82F6" />
+              <View style={[styles.miniIcon, { backgroundColor: '#f5f5f5' }]}>
+                <Ionicons name="location" size={10} color="#000" />
               </View>
-              <Text style={styles.miniText}>{job.work_mode || 'Office'}</Text>
+              <Text style={styles.miniText}>{getWorkMode()}</Text>
             </View>
             <View style={styles.miniStat}>
-              <View style={[styles.miniIcon, { backgroundColor: '#F0FDF4' }]}>
-                <Ionicons name="people" size={10} color="#10B981" />
+              <View style={[styles.miniIcon, { backgroundColor: '#f5f5f5' }]}>
+                <Ionicons name="people" size={10} color="#000" />
               </View>
               <Text style={styles.miniText}>{applicationCount}</Text>
             </View>
             <View style={styles.miniStat}>
-              <View style={[styles.miniIcon, { backgroundColor: '#FEF3C7' }]}>
-                <Ionicons name="business" size={10} color="#F59E0B" />
+              <View style={[styles.miniIcon, { backgroundColor: '#f5f5f5' }]}>
+                <Ionicons name="business" size={10} color="#000" />
               </View>
-              <Text style={styles.miniText}>{job.no_of_openings || 1}</Text>
+              <Text style={styles.miniText}>{getOpenings()}</Text>
             </View>
             <View style={styles.miniStat}>
-              <View style={[styles.miniIcon, { backgroundColor: '#F3E8FF' }]}>
-                <Ionicons name="card" size={10} color="#8B5CF6" />
+              <View style={[styles.miniIcon, { backgroundColor: '#f5f5f5' }]}>
+                <Ionicons name="card" size={10} color="#000" />
               </View>
               <Text style={styles.miniText} numberOfLines={1}>
-                {formatSalary ? formatSalary(job).split(' ')[0] : 'N/A'}
+                {getSalaryRange()}
               </Text>
             </View>
           </View>
@@ -83,7 +120,7 @@ const JobCard = ({
           }}
         >
           <View style={styles.menuIconContainer}>
-            <Ionicons name="ellipsis-vertical" size={14} color="#6B7280" />
+            <Ionicons name="ellipsis-vertical" size={14} color="#000" />
           </View>
         </TouchableOpacity>
       </View>
@@ -93,11 +130,17 @@ const JobCard = ({
         {job.description}
       </Text>
 
-      {/* Compact Footer */}
+      {/* Experience and Employment Type Row */}
       <View style={styles.footer}>
-        <Text style={styles.employmentText}>
-          {job.employment_type_code_fk || job.type || 'Full-time'}
-        </Text>
+        <View style={styles.footerLeft}>
+          <View style={styles.experienceBadge}>
+            <Ionicons name="school" size={10} color="#666" />
+            <Text style={styles.experienceText}>{getExperienceRange()}</Text>
+          </View>
+          <Text style={styles.employmentText}>
+            {getEmploymentType()}
+          </Text>
+        </View>
         <Text style={styles.dateText}>
           {formatDate ? formatDate(job.created_at) : 'Recently'}
         </Text>
@@ -118,11 +161,11 @@ const styles = StyleSheet.create({
       width: 0,
       height: 1,
     },
-    shadowOpacity: 0.05,
+    shadowOpacity: 0.1,
     shadowRadius: 3,
-    elevation: 2,
+    elevation: 3,
     borderWidth: 1,
-    borderColor: '#F3F4F6',
+    borderColor: '#e5e5e5',
   },
   header: {
     flexDirection: 'row',
@@ -144,14 +187,14 @@ const styles = StyleSheet.create({
     width: scale(24),
     height: scale(24),
     borderRadius: scale(6),
-    backgroundColor: '#3B82F6',
+    backgroundColor: '#000',
     justifyContent: 'center',
     alignItems: 'center',
   },
   title: {
     fontSize: moderateScale(15),
     fontWeight: '600',
-    color: '#111827',
+    color: '#000',
     flex: 1,
   },
   statusBadge: {
@@ -185,7 +228,7 @@ const styles = StyleSheet.create({
   },
   miniText: {
     fontSize: moderateScale(11),
-    color: '#6B7280',
+    color: '#333',
     fontWeight: '500',
   },
   menuButton: {
@@ -195,13 +238,13 @@ const styles = StyleSheet.create({
     width: scale(24),
     height: scale(24),
     borderRadius: scale(6),
-    backgroundColor: '#F9FAFB',
+    backgroundColor: '#f5f5f5',
     justifyContent: 'center',
     alignItems: 'center',
   },
   description: {
     fontSize: moderateScale(13),
-    color: '#6B7280',
+    color: '#666',
     marginBottom: verticalScale(8),
   },
   footer: {
@@ -209,14 +252,33 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
+  footerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: scale(8),
+  },
+  experienceBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: scale(3),
+    paddingHorizontal: scale(6),
+    paddingVertical: verticalScale(2),
+    backgroundColor: '#f5f5f5',
+    borderRadius: scale(6),
+  },
+  experienceText: {
+    fontSize: moderateScale(10),
+    color: '#666',
+    fontWeight: '500',
+  },
   employmentText: {
     fontSize: moderateScale(11),
-    color: '#3B82F6',
+    color: '#000',
     fontWeight: '500',
   },
   dateText: {
     fontSize: moderateScale(10),
-    color: '#9CA3AF',
+    color: '#999',
   },
 });
 

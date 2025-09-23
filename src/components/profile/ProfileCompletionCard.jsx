@@ -207,10 +207,10 @@ const ProfileCompletionCard = ({ profileData, onSectionPress, compact = false })
       {completionData.suggestions.length > 0 && (
         <View className="mt-3 pt-3 border-t border-gray-100">
           <View className="flex-row items-center">
-            <Ionicons 
-              name="lightbulb-outline" 
-              size={16} 
-              color="#F59E0B" 
+            <Ionicons
+              name="bulb"
+              size={16}
+              color="#F59E0B"
             />
             <Text className="text-sm text-gray-600 ml-2 flex-1">
               {completionData.suggestions[0].action}

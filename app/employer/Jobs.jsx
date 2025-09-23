@@ -1,31 +1,31 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  RefreshControl,
-  SafeAreaView,
-  StyleSheet,
-  Text,
-  View
+    ActivityIndicator,
+    Alert,
+    FlatList,
+    RefreshControl,
+    SafeAreaView,
+    StyleSheet,
+    Text,
+    View
 } from 'react-native';
 import { Colors } from '../../assets/Colors';
 import { getEmployerApplications } from '../../src/services/api/employerApplicationApi';
 import {
-  createJob,
-  deleteJob,
-  duplicateJob,
-  getEmployerJobs,
-  updateJob
+    createJob,
+    deleteJob,
+    duplicateJob,
+    getEmployerJobs,
+    updateJob
 } from '../../src/services/api/employerJobApi';
 import { moderateScale, scale, verticalScale } from '../../src/utils/scaling';
 
 // Import Components
 import EmployerApplicationsModal from '../../src/components/employer/EmployerApplicationsModal';
+import JobDetailsModal from '../../src/components/employer/JobDetailsModal';
 import JobEditForm from '../../src/components/employer/JobEditForm';
 import JobPostForm from '../../src/components/employer/JobPostForm';
-import JobDetailsModal from '../../src/components/job/JobDetailsModal';
 
 // Additional Components
 const JobCard = require('../../src/components/employer/JobCard').default;
@@ -104,10 +104,14 @@ const EmployerJobs = () => {
         // Load application counts for all jobs
         loadApplicationCounts(response.data);
 
-        // Update stats
-        const activeJobs = response.data.filter(job => job.status === 'Active').length;
-        const totalApplications = response.data.reduce((sum, job) => sum + (job.applications || 0), 0);
-        const draftJobs = response.data.filter(job => job.status === 'Draft').length;
+        // Update stats - using new API format
+        const activeJobs = response.data.filter(job =>
+          job.published_at && (!job.expires_at || new Date(job.expires_at) > new Date())
+        ).length;
+        const totalApplications = response.data.reduce((sum, job) => sum + (job.application_count || 0), 0);
+        const draftJobs = response.data.filter(job =>
+          !job.published_at || (job.expires_at && new Date(job.expires_at) <= new Date())
+        ).length;
 
         setStats([
           { label: 'Active Jobs', value: activeJobs, color: '#4CAF50' },
@@ -129,14 +133,36 @@ const EmployerJobs = () => {
     setRefreshing(false);
   };
 
+  // Handle stat card press
+  const handleStatPress = (statLabel) => {
+    if (statLabel === 'Total Applications') {
+      // Show all applications modal without filtering by specific job
+      setSelectedJob(null); // No specific job selected - show all applications
+      setShowApplications(true);
+    }
+  };
+
   // Handle job actions
   const handleJobAction = async (jobId, action) => {
     const job = jobs.find(j => j.id === jobId);
 
     switch (action) {
       case 'view':
-        setSelectedJob(job);
-        setShowJobDetails(true);
+        try {
+          setLoading(true);
+          // Fetch full job details for viewing
+          const { getJobById } = await import('../../src/services/api/employerJobApi');
+          const jobDetails = await getJobById(jobId);
+
+          // Extract the job data from the API response
+          const jobData = jobDetails.data || jobDetails;
+          setSelectedJob(jobData);
+          setShowJobDetails(true);
+        } catch (error) {
+          Alert.alert('Error', 'Failed to load job details. Please try again.');
+        } finally {
+          setLoading(false);
+        }
         break;
       case 'edit':
         try {
@@ -316,7 +342,7 @@ const EmployerJobs = () => {
             <PostJobButton onPress={() => setShowJobPostForm(true)} />
 
             {/* Stats Cards */}
-            <StatsCard stats={stats} />
+            <StatsCard stats={stats} onStatPress={handleStatPress} />
           </>
         )}
         renderItem={({ item: job }) => (

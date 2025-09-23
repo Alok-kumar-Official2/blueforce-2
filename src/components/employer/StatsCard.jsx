@@ -1,12 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import {
-  StyleSheet,
-  Text,
-  View,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View
 } from 'react-native';
 import { moderateScale, scale, verticalScale } from '../../utils/scaling';
 
-const StatsCard = ({ stats }) => {
+const StatsCard = ({ stats, onStatPress }) => {
   const getIconName = (label) => {
     switch (label) {
       case 'Active Jobs':
@@ -48,25 +49,35 @@ const StatsCard = ({ stats }) => {
 
   return (
     <View style={styles.container}>
-      {stats.map((stat, index) => (
-        <View key={index} style={styles.statCard}>
-          <View style={[styles.iconContainer, { backgroundColor: getIconColor(stat.label) }]}>
-            <Ionicons
-              name={getIconName(stat.label)}
-              size={14}
-              color="#fff"
-            />
-          </View>
-          <View style={styles.statContent}>
-            <Text style={[styles.statNumber, { color: getIconColor(stat.label) }]}>
-              {stat.value}
-            </Text>
-            <Text style={styles.statLabel}>
-              {getShortLabel(stat.label)}
-            </Text>
-          </View>
-        </View>
-      ))}
+      {stats.map((stat, index) => {
+        const isClickable = stat.label === 'Total Applications' && onStatPress;
+        const CardComponent = isClickable ? TouchableOpacity : View;
+
+        return (
+          <CardComponent
+            key={index}
+            style={styles.statCard}
+            onPress={isClickable ? () => onStatPress(stat.label) : undefined}
+            activeOpacity={isClickable ? 0.7 : 1}
+          >
+            <View style={[styles.iconContainer, { backgroundColor: getIconColor(stat.label) }]}>
+              <Ionicons
+                name={getIconName(stat.label)}
+                size={14}
+                color="#fff"
+              />
+            </View>
+            <View style={styles.statContent}>
+              <Text style={[styles.statNumber, { color: getIconColor(stat.label) }]}>
+                {stat.value}
+              </Text>
+              <Text style={styles.statLabel}>
+                {getShortLabel(stat.label)}
+              </Text>
+            </View>
+          </CardComponent>
+        );
+      })}
     </View>
   );
 };
