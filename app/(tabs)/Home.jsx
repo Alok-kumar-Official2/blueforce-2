@@ -96,8 +96,6 @@ export default function HomeScreen() {
         }
       }
     } catch (error) {
-      console.error('Load jobs error:', error);
-
       // Don't increment page on error
       if (reset) {
         setJobs([]);
@@ -189,8 +187,6 @@ export default function HomeScreen() {
       await withdrawJobApplication(applicationId);
 
     } catch (error) {
-      console.error('Error in handleApplicationWithdraw:', error);
-
       // Show error toast
       Toast.show({
         type: 'error',

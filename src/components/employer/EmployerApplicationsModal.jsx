@@ -48,16 +48,11 @@ const EmployerApplicationsModal = ({ visible, onClose, job }) => {
         params.job_id = job.id;
       }
 
-      console.log('Loading applications with params:', params);
-
       const response = await getEmployerApplications(params);
-
-      console.log('Applications loaded:', response);
 
       // Handle the new API response format
       setApplications(response.data || []);
     } catch (error) {
-      console.error('Error loading applications:', error);
       Alert.alert('Error', 'Failed to load applications. Please try again.');
     } finally {
       setLoading(false);

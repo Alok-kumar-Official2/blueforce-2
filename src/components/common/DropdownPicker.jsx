@@ -53,7 +53,6 @@ const DropdownPicker = ({
       setIsVisible(false);
       setSearchText('');
     } catch (error) {
-      console.error('Error in handleSelect:', error);
       setIsVisible(false);
     }
   };

@@ -8,6 +8,7 @@ import DocumentUploadSection from '../../src/components/employer/DocumentUploadS
 import EditProfileModal from '../../src/components/employer/EditProfileModal';
 import { useAuth } from '../../src/contexts/AuthContext';
 import { useEmployerProfile } from '../../src/hooks/useEmployerProfile';
+import { useReferenceData } from '../../src/hooks/useReferenceData';
 import { uploadEmployerCompanyLogo } from '../../src/services/api/employerUploadApi';
 import { showCompanyLogoPickerOptions } from '../../src/utils/fileUpload';
 
@@ -31,6 +32,14 @@ const EmployerProfile = () => {
 
   // Get employer profile data
   const { profileData, loading, error, refetch, updateProfile } = useEmployerProfile();
+  const { referenceData } = useReferenceData();
+
+  // Get industry label from code
+  const getIndustryLabel = (industryCode) => {
+    if (!industryCode || !referenceData.industries) return 'Not specified';
+    const industry = referenceData.industries.find(ind => ind.code === industryCode);
+    return industry ? industry.label : industryCode;
+  };
 
   // Handle authentication errors
   useEffect(() => {
@@ -56,7 +65,7 @@ const EmployerProfile = () => {
     try {
       await refetch();
     } catch (error) {
-      console.error('Refresh error:', error);
+      // Error already handled by context
     }
     setRefreshing(false);
   };
@@ -66,7 +75,7 @@ const EmployerProfile = () => {
     name: profileData?.name || user?.name || 'Company Name',
     legalName: profileData?.legal_name || profileData?.name || 'Legal Company Name',
     email: profileData?.companyInfo?.email || user?.email || 'employer@company.com',
-    industry: profileData?.industry_code_fk || 'Technology',
+    industry: getIndustryLabel(profileData?.industry_code_fk),
     size: profileData?.size || 'Not specified',
     location: `${profileData?.companyInfo?.city || ''} ${profileData?.companyInfo?.state || ''}`.trim() || 'Company Address',
     fullAddress: profileData?.companyInfo?.companyAddress || 'Address not available',
@@ -104,7 +113,7 @@ const EmployerProfile = () => {
               await logout();
               router.push('/');
             } catch (error) {
-              console.error('Logout error:', error);
+              // Error already shown in alert
               Alert.alert('Error', 'Failed to logout. Please try again.');
             } finally {
               setIsLoggingOut(false);
@@ -135,7 +144,7 @@ const EmployerProfile = () => {
 
           Alert.alert('Success', 'Company logo updated successfully!');
         } catch (error) {
-          console.error('Error uploading company logo:', error);
+          // Error already handled by alert
           Alert.alert('Error', error.message || 'Failed to upload company logo. Please try again.');
         } finally {
           setUploadingLogo(false);

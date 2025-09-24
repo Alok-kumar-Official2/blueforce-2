@@ -72,8 +72,6 @@ export default function SearchScreen() {
 
       setJobs(results || []);
     } catch (error) {
-      console.error('Error fetching jobs:', error);
-
       // Handle specific error cases
       if (error.response?.status === 400) {
         // Bad request - likely validation error, show empty results
@@ -84,7 +82,6 @@ export default function SearchScreen() {
           const fallbackResults = await getAllJobs(1);
           setJobs(fallbackResults || []);
         } catch (fallbackError) {
-          console.error('Fallback error:', fallbackError);
           setJobs([]);
         }
       }
@@ -97,8 +94,6 @@ export default function SearchScreen() {
     try {
       setLoading(true);
       setActiveFilters(selectedFilters);
-
-      console.log('Applying filters:', selectedFilters);
 
       // Helper function to convert array to comma-separated string
       const arrayToString = (arr) => {
@@ -126,18 +121,11 @@ export default function SearchScreen() {
         limit: 20,
       };
 
-      console.log('=== FILTER APPLICATION START ===');
-      console.log('Advanced filters for API:', advancedFilters);
-
       // Use advanced filtering API
       const results = await filterJobsAdvanced(advancedFilters);
-      console.log('Filter results received:', results?.length || 0, 'jobs found');
-      console.log('Filter results sample:', results?.slice(0, 2));
-      console.log('=== FILTER APPLICATION END ===');
 
       setJobs(results);
     } catch (error) {
-      console.error('Filter error:', error);
       // Fallback to basic search if advanced filtering fails
       try {
         const fallbackResults = jobTitle || location

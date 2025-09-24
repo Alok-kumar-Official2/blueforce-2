@@ -41,7 +41,7 @@ const clearAllUserData = async () => {
     }
 
   } catch (error) {
-    console.error('❌ Error clearing user data:', error);
+    // Silent error handling for production
     throw error;
   }
 };
@@ -53,7 +53,7 @@ let globalLoginTimestamp = null;
 let tokenExpirationInProgress = false;
 
 // Global token expiration handler that can be used by API services
-export const handleTokenExpiration = async () => {
+export const handleTokenExpiration = async (authContextInstance = null) => {
   try {
     // Prevent multiple simultaneous token expiration handlers
     if (tokenExpirationInProgress) {
@@ -69,34 +69,53 @@ export const handleTokenExpiration = async () => {
 
     tokenExpirationInProgress = true;
 
+    // Clear AuthContext state immediately if available
+    if (authContextInstance) {
+      authContextInstance.setToken(null);
+      authContextInstance.setUser(null);
+      authContextInstance.setUserType(null);
+    }
+
     // Clear all data
     await clearAllUserData();
 
     // Import router dynamically to avoid circular dependencies
     const { router } = await import('expo-router');
 
-    // Use setTimeout to ensure navigation happens after state updates
+    // Navigate immediately without alert to avoid stuck state
+    router.replace('/');
+    
+    // Show toast message instead of alert which might cause issues
     setTimeout(() => {
-      Alert.alert(
-        'Session Expired',
-        'Your session has expired. Please log in again.',
-        [{
-          text: 'OK',
-          onPress: () => {
-            // Navigate to home page which will redirect to appropriate login
-            router.replace('/');
-          }
-        }],
-        { cancelable: false }
-      );
-    }, 100);
+      try {
+        const Toast = require('react-native-toast-message').default;
+        Toast.show({
+          type: 'error',
+          text1: 'Session Expired',
+          text2: 'Please log in again',
+          visibilityTime: 4000,
+          position: 'top',
+        });
+      } catch (toastError) {
+        // Fallback to alert if toast fails
+        Alert.alert(
+          'Session Expired',
+          'Your session has expired. Please log in again.',
+          [{ text: 'OK' }],
+          { cancelable: false }
+        );
+      }
+    }, 500);
   } catch (error) {
-    console.error('❌ Error handling token expiration:', error);
-    // Fallback navigation
-    const { router } = await import('expo-router');
-    setTimeout(() => {
+    // Fallback navigation without logging in production
+    try {
+      const { router } = await import('expo-router');
       router.replace('/');
-    }, 100);
+    } catch (navError) {
+      // Last resort - try to reload the app
+      const { Linking } = require('react-native');
+      Linking.openURL('blueforce://');
+    }
   } finally {
     tokenExpirationInProgress = false;
   }
@@ -110,9 +129,12 @@ export const AuthProvider = ({ children }) => {
   const router = useRouter();
 
   useEffect(() => {
-    // Set up token expiration handlers for all API services
-    setTokenExpirationHandler(handleTokenExpiration);
-    setAuthTokenExpirationHandler(handleTokenExpiration);
+    // Set up token expiration handlers for all API services with context instance
+    const contextInstance = { setToken, setUser, setUserType };
+    const tokenExpirationWithContext = () => handleTokenExpiration(contextInstance);
+    
+    setTokenExpirationHandler(tokenExpirationWithContext);
+    setAuthTokenExpirationHandler(tokenExpirationWithContext);
     checkAuthState();
   }, []);
 
@@ -130,7 +152,6 @@ export const AuthProvider = ({ children }) => {
             setUserType(storedUserType);
           }
         } catch (userTypeError) {
-          console.error('Error retrieving user type:', userTypeError);
           // Clear corrupted data
           await removeItem(STORAGE_KEYS.USER_TYPE);
         }
@@ -148,7 +169,6 @@ export const AuthProvider = ({ children }) => {
             setUser(null);
           }
         } catch (userError) {
-          console.error('Error retrieving user data:', userError);
           await removeItem(STORAGE_KEYS.USER_PROFILE);
           setUser(null);
         }
@@ -159,7 +179,6 @@ export const AuthProvider = ({ children }) => {
         setUserType(null);
       }
     } catch (error) {
-      console.error('Error checking auth state:', error);
       // Ensure clean state on error
       setToken(null);
       setUser(null);
@@ -243,7 +262,6 @@ export const AuthProvider = ({ children }) => {
 
       return { success: true, user: cleanUserData, token };
     } catch (error) {
-      console.error('Login failed:', error);
       // Ensure clean state on error
       setToken(null);
       setUser(null);

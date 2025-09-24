@@ -1,14 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
-  Dimensions,
-  FlatList,
-  Modal,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View
+    ActivityIndicator,
+    Dimensions,
+    FlatList,
+    Modal,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View
 } from 'react-native';
 import { getIndustries } from '../../services/api/referenceDataApi';
 
@@ -44,7 +44,6 @@ const IndustryDropdown = ({
           setIndustries(sortedIndustries);
         }
       } catch (error) {
-        console.error('Error fetching industries:', error);
         // Fallback to empty array if API fails
         setIndustries([]);
       } finally {

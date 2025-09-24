@@ -12,10 +12,10 @@ import {
   View
 } from 'react-native';
 import { Colors } from '../../assets/Colors';
+import CandidateDetailsModal from '../../src/components/employer/CandidateDetailsModal';
 import JobseekerCard from '../../src/components/employer/JobseekerCard';
 import JobseekerFilterModal from '../../src/components/employer/JobseekerFilterModal';
 import { searchJobseekers } from '../../src/services/api/employerJobseekerApi';
-import CandidateDetailsModal from './CandidateDetailsModal';
 
 const EmployerSearch = () => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -148,7 +148,7 @@ const EmployerSearch = () => {
   };
 
   const handleViewDetails = (candidateId) => {
-    console.log('View details for candidate:', candidateId);
+    // View details for candidate
     setSelectedCandidateId(candidateId);
     setDetailsModalVisible(true);
   };

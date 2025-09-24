@@ -1,17 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import { MaterialIcons } from '@expo/vector-icons';
+import { useEffect, useState } from 'react';
 import {
-  View,
-  Text,
+  ActivityIndicator,
+  Alert,
+  Image,
+  Linking,
   Modal,
   ScrollView,
-  TouchableOpacity,
   StyleSheet,
-  Alert,
-  ActivityIndicator,
-  Linking,
-  Image,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
-import { MaterialIcons, Ionicons } from '@expo/vector-icons';
 import { getJobseekerProfile } from '../../services/api/employerJobseekerApi';
 
 const CandidateDetailsModal = ({ visible, onClose, candidateId }) => {
@@ -29,18 +29,15 @@ const CandidateDetailsModal = ({ visible, onClose, candidateId }) => {
     try {
       setLoading(true);
       setError(null);
-      console.log('🔍 Fetching candidate details for ID:', candidateId);
       
       const response = await getJobseekerProfile(candidateId);
       
       if (response.success) {
         setCandidate(response.data);
-        console.log('✅ Candidate details loaded successfully');
       } else {
         setError(response.error || 'Failed to load candidate details');
       }
     } catch (err) {
-      console.error('❌ Error fetching candidate details:', err);
       setError('Failed to load candidate details. Please try again.');
     } finally {
       setLoading(false);
@@ -61,7 +58,6 @@ const CandidateDetailsModal = ({ visible, onClose, candidateId }) => {
         Alert.alert('Error', `Cannot open ${type.toLowerCase()}`);
       }
     } catch (error) {
-      console.error('Error opening document:', error);
       Alert.alert('Error', `Failed to open ${type.toLowerCase()}`);
     }
   };

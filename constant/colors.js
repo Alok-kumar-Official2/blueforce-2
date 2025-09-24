@@ -1,7 +1,10 @@
 // Black/White Professional Theme Colors
 export const COLORS = {
+  // Main primary color for consistency
+  primary: '#000000', // Black as the main brand color
+
   // Primary Colors - Black & White theme
-  primary: {
+  colors: {
     black: '#000000',
     white: '#FFFFFF',
     gray50: '#FAFAFA',
@@ -43,7 +46,8 @@ export const COLORS = {
   },
 
   // Border Colors
-  border: {
+  border: '#E5E5E5',       // Light gray border as default
+  borders: {
     light: '#E5E5E5',       // Light gray borders
     medium: '#D4D4D4',      // Medium gray borders
     dark: '#A3A3A3',        // Dark gray borders

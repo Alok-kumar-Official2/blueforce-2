@@ -32,20 +32,15 @@ export const useEmployerProfile = () => {
       }
 
       const data = await getEmployerProfile();
-      console.log('useEmployerProfile - Raw API response:', data);
       
       // Parse the profile data using the service helper
       const parsedProfileData = parseEmployerProfile(data);
-      console.log('useEmployerProfile - Parsed profile data:', parsedProfileData);
       
       setProfileData(parsedProfileData);
     } catch (err) {
-      console.error('❌ Error fetching employer profile:', err);
-
       // Handle token expiration specifically - let AuthContext handle it
       if (err.message && err.message.includes('Session expired')) {
         // Don't show alert here, let the AuthContext handle it
-        console.log('Token expired, AuthContext will handle redirect');
         setError('Session expired. Please login again.');
         setProfileData(null);
         return; // Exit early, don't set other errors
@@ -65,18 +60,14 @@ export const useEmployerProfile = () => {
       setError(null);
 
       const result = await updateEmployerProfile(profileUpdateData);
-      console.log('Profile update result:', result);
       
       // Refresh profile data after update
       await fetchProfile();
       
       return result;
     } catch (err) {
-      console.error('❌ Error updating employer profile:', err);
-      
       // Handle token expiration specifically - let AuthContext handle it
       if (err.message && err.message.includes('Session expired')) {
-        console.log('Token expired during profile update, AuthContext will handle redirect');
         setError('Session expired. Please login again.');
         throw err;
       }

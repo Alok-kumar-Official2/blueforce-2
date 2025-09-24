@@ -1,18 +1,18 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
-  Alert,
-  Modal,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    ActivityIndicator,
+    Alert,
+    Modal,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from 'react-native';
 import { Colors } from '../../../assets/Colors';
-import { moderateScale, scale, verticalScale } from '../../utils/scaling';
 import { getApplicationById, updateApplicationStatus } from '../../services/api/employerApplicationApi';
+import { moderateScale, scale, verticalScale } from '../../utils/scaling';
 
 const ApplicationDetailsModal = ({ visible, onClose, applicationId, onStatusUpdate }) => {
   const [application, setApplication] = useState(null);
@@ -241,6 +241,14 @@ const ApplicationDetailsModal = ({ visible, onClose, applicationId, onStatusUpda
                 >
                   <Ionicons name="checkmark-circle" size={20} color="#fff" />
                   <Text style={styles.actionButtonText}>Accept</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.actionButton, styles.messageButton]}
+                  onPress={() => Alert.alert('Coming Soon', 'Messaging functionality will be available soon!')}
+                >
+                  <Ionicons name="chatbubble-outline" size={20} color="#007AFF" />
+                  <Text style={[styles.actionButtonText, styles.messageButtonText]}>Message</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
@@ -485,7 +493,8 @@ const styles = StyleSheet.create({
   },
   actionButtons: {
     flexDirection: 'row',
-    gap: scale(12),
+    gap: scale(8),
+    flexWrap: 'wrap',
   },
   actionButton: {
     flex: 1,
@@ -499,6 +508,11 @@ const styles = StyleSheet.create({
   acceptButton: {
     backgroundColor: '#4CAF50',
   },
+  messageButton: {
+    backgroundColor: 'transparent',
+    borderWidth: 1,
+    borderColor: '#007AFF',
+  },
   rejectButton: {
     backgroundColor: '#F44336',
   },
@@ -506,6 +520,9 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: moderateScale(14),
     fontWeight: '600',
+  },
+  messageButtonText: {
+    color: '#007AFF',
   },
   bottomPadding: {
     height: verticalScale(40),

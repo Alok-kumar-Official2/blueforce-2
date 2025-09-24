@@ -91,7 +91,6 @@ const JobPostForm = ({ visible, onClose, onSubmit, loading = false }) => {
         [{ text: 'OK', style: 'default' }]
       );
     } catch (error) {
-      console.error('Error getting current location:', error);
       Alert.alert(
         'Location Error',
         'Could not detect your location. Please enter manually or use company location.',
@@ -137,12 +136,20 @@ const JobPostForm = ({ visible, onClose, onSubmit, loading = false }) => {
     const newErrors = {};
 
     // Required fields validation
-    if (!formData.title.trim()) {
+    if (!formData.title?.trim()) {
       newErrors.title = 'Job title is required';
+    } else if (formData.title.trim().length < 3) {
+      newErrors.title = 'Job title must be at least 3 characters';
+    } else if (formData.title.trim().length > 100) {
+      newErrors.title = 'Job title must be less than 100 characters';
     }
 
-    if (!formData.description.trim()) {
+    if (!formData.description?.trim()) {
       newErrors.description = 'Job description is required';
+    } else if (formData.description.trim().length < 50) {
+      newErrors.description = 'Job description must be at least 50 characters';
+    } else if (formData.description.trim().length > 5000) {
+      newErrors.description = 'Job description must be less than 5000 characters';
     }
 
     // Employment type validation (case-sensitive)
@@ -218,7 +225,6 @@ const JobPostForm = ({ visible, onClose, onSubmit, loading = false }) => {
         salary_max: parseInt(formData.salary_max) || 0,
       };
 
-      console.log('Submitting simplified job data:', submitData);
       await onSubmit(submitData);
 
       // Reset form on successful submission
@@ -248,7 +254,6 @@ const JobPostForm = ({ visible, onClose, onSubmit, loading = false }) => {
       });
       setErrors({});
     } catch (error) {
-      console.error('Error submitting job:', error);
       Alert.alert('Error', error.message || 'Failed to create job post. Please try again.');
     }
   };

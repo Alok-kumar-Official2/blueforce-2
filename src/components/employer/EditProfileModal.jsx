@@ -1,21 +1,24 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import {
-    ActivityIndicator,
-    Alert,
-    KeyboardAvoidingView,
-    Modal,
-    Platform,
-    ScrollView,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  ScrollView,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import { COLORS } from '../../../constant/colors';
+import { useReferenceData } from '../../hooks/useReferenceData';
+import DropdownPicker from '../common/DropdownPicker';
 
 const EditProfileModal = ({ visible, onClose, profileData, onUpdate }) => {
   const [loading, setLoading] = useState(false);
+  const { referenceData, loading: refDataLoading } = useReferenceData();
   const [formData, setFormData] = useState({
     name: '',
     legal_name: '',
@@ -66,16 +69,76 @@ const EditProfileModal = ({ visible, onClose, profileData, onUpdate }) => {
   };
 
   const validateForm = () => {
-    if (!formData.name.trim()) {
-      Alert.alert('Validation Error', 'Company name is required');
-      return false;
+    const errors = [];
+
+    // Required fields validation
+    if (!formData.name?.trim()) {
+      errors.push('Company name is required');
     }
-    if (!formData.email.trim()) {
-      Alert.alert('Validation Error', 'Email is required');
-      return false;
+    if (!formData.email?.trim()) {
+      errors.push('Email is required');
     }
-    if (!formData.contactPerson.trim()) {
-      Alert.alert('Validation Error', 'Contact person is required');
+    if (!formData.contactPerson?.trim()) {
+      errors.push('Contact person is required');
+    }
+
+    // Email format validation
+    if (formData.email?.trim()) {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(formData.email.trim())) {
+        errors.push('Please enter a valid email address');
+      }
+    }
+
+    // Phone validation (if provided)
+    if (formData.phone?.trim()) {
+      const phoneRegex = /^[\+]?[1-9][\d]{0,15}$/;
+      if (!phoneRegex.test(formData.phone.trim().replace(/[\s\-\(\)]/g, ''))) {
+        errors.push('Please enter a valid phone number');
+      }
+    }
+
+    // Website validation (if provided)
+    if (formData.website?.trim()) {
+      try {
+        const url = formData.website.trim().toLowerCase();
+        if (!url.startsWith('http://') && !url.startsWith('https://')) {
+          // Add protocol if missing
+          formData.website = 'https://' + formData.website.trim();
+        }
+        new URL(formData.website);
+      } catch {
+        errors.push('Please enter a valid website URL');
+      }
+    }
+
+    // Company size validation (if provided)
+    if (formData.size?.trim()) {
+      const size = parseInt(formData.size);
+      if (isNaN(size) || size < 1 || size > 10000) {
+        errors.push('Company size must be between 1 and 10,000 employees');
+      }
+    }
+
+    // Founded year validation (if provided)
+    if (formData.founded_year?.trim()) {
+      const year = parseInt(formData.founded_year);
+      const currentYear = new Date().getFullYear();
+      if (isNaN(year) || year < 1800 || year > currentYear) {
+        errors.push(`Founded year must be between 1800 and ${currentYear}`);
+      }
+    }
+
+    // Postal code validation (if provided)
+    if (formData.postal_code?.trim()) {
+      const postalRegex = /^[0-9]{5,6}$/;
+      if (!postalRegex.test(formData.postal_code.trim())) {
+        errors.push('Please enter a valid postal code (5-6 digits)');
+      }
+    }
+
+    if (errors.length > 0) {
+      Alert.alert('Validation Error', errors.join('\n\n'));
       return false;
     }
     return true;
@@ -106,7 +169,6 @@ const EditProfileModal = ({ visible, onClose, profileData, onUpdate }) => {
       Alert.alert('Success', 'Profile updated successfully!');
       onClose();
     } catch (error) {
-      console.error('Update error:', error);
       Alert.alert('Error', error.message || 'Failed to update profile');
     } finally {
       setLoading(false);
@@ -164,7 +226,20 @@ const EditProfileModal = ({ visible, onClose, profileData, onUpdate }) => {
             <Text style={styles.sectionTitle}>Company Information</Text>
             {renderInput('Company Name *', 'name', 'Enter company name')}
             {renderInput('Legal Name', 'legal_name', 'Enter legal company name')}
-            {renderInput('Industry Code', 'industry_code_fk', 'e.g., TECH001')}
+            <View style={styles.inputContainer}>
+              <DropdownPicker
+                label="Industry Type"
+                placeholder="Select Industry"
+                options={referenceData.industries}
+                value={formData.industry_code_fk}
+                onSelect={(value) => setFormData(prev => ({ ...prev, industry_code_fk: value }))}
+                required={false}
+                searchable={true}
+                displayKey="label"
+                valueKey="code"
+                disabled={refDataLoading}
+              />
+            </View>
             {renderInput('Company Size', 'size', 'Number of employees', 'numeric')}
             {renderInput('Website', 'website', 'https://company.com')}
             {renderInput('Founded Year', 'founded_year', 'e.g., 2020', 'numeric')}
@@ -246,6 +321,9 @@ const styles = {
     marginBottom: 16,
   },
   inputGroup: {
+    marginBottom: 16,
+  },
+  inputContainer: {
     marginBottom: 16,
   },
   inputLabel: {

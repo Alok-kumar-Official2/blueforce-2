@@ -59,14 +59,10 @@ export const getEmployerApplications = async (params = {}) => {
       ...params
     });
 
-    console.log('Fetching employer applications with params:', queryParams.toString());
-
     const response = await apiRequest(`/employer/applications?${queryParams}`);
-
-    console.log('Employer applications response:', response);
     return response;
   } catch (error) {
-    console.error('Error fetching employer applications:', error);
+    // Error handling delegated to calling component
     throw error;
   }
 };
@@ -81,7 +77,7 @@ export const getApplicationById = async (applicationId) => {
     const response = await apiRequest(`/employer/applications/${applicationId}`);
     return response;
   } catch (error) {
-    console.error('Error fetching application details:', error);
+    // Error handling delegated to calling component
     throw error;
   }
 };
@@ -111,8 +107,6 @@ export const updateApplicationStatus = async (applicationId, status, notes = '')
       throw new Error(`Invalid status. Valid options: ${validStatuses.join(', ')}`);
     }
 
-    console.log(`Updating application ${applicationId} status to: ${status}`);
-
     const payload = {
       status: status,
       ...(notes && { notes: notes })
@@ -123,10 +117,8 @@ export const updateApplicationStatus = async (applicationId, status, notes = '')
       body: JSON.stringify(payload),
     });
 
-    console.log('Application status updated successfully:', response);
     return response;
   } catch (error) {
-    console.error('Error updating application status:', error);
     throw error;
   }
 };
