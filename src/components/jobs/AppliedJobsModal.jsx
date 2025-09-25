@@ -37,52 +37,41 @@ const AppliedJobsModal = ({
     // Handle new API status format (array of status objects)
     const currentStatus = getCurrentStatus(status);
     
-    if (!currentStatus) {
-      return {
-        backgroundColor: COLORS.background.secondary,
-        color: COLORS.text.secondary
-      };
-    }
-
-    // All status styles use black/white theme only
-    switch (currentStatus.toLowerCase()) {
-      case 'applied':
+    // Status styles with hardcoded bright colors to ensure visibility
+    switch (currentStatus?.toLowerCase()) {
+      case 'shortlisted':
         return {
-          backgroundColor: COLORS.background.secondary,
-          color: COLORS.text.primary
+          backgroundColor: '#10B981', // Green
+          color: '#FFFFFF'
         };
       case 'reviewed':
       case 'reviewing':
         return {
-          backgroundColor: COLORS.primary.black,
-          color: COLORS.primary.white
-        };
-      case 'shortlisted':
-        return {
-          backgroundColor: COLORS.primary.black,
-          color: COLORS.primary.white
+          backgroundColor: '#F59E0B', // Orange
+          color: '#FFFFFF'
         };
       case 'interview scheduled':
       case 'interviewscheduled':
         return {
-          backgroundColor: COLORS.primary.black,
-          color: COLORS.primary.white
+          backgroundColor: '#8B5CF6', // Purple
+          color: '#FFFFFF'
         };
       case 'hired':
       case 'accepted':
         return {
-          backgroundColor: COLORS.primary.black,
-          color: COLORS.primary.white
+          backgroundColor: '#059669', // Dark Green
+          color: '#FFFFFF'
         };
       case 'rejected':
         return {
-          backgroundColor: COLORS.background.secondary,
-          color: COLORS.text.tertiary
+          backgroundColor: '#EF4444', // Red
+          color: '#FFFFFF'
         };
       default:
+        // All other cases (applied, pending, etc.) - Blue
         return {
-          backgroundColor: COLORS.background.secondary,
-          color: COLORS.text.secondary
+          backgroundColor: '#3B82F6', // Blue
+          color: '#FFFFFF'
         };
     }
   };
@@ -142,8 +131,8 @@ const AppliedJobsModal = ({
         <TouchableOpacity
           onPress={() => handleJobPress(item)}
           style={{ 
-            backgroundColor: COLORS.background.card,
-            borderColor: COLORS.border.light 
+            backgroundColor: COLORS.background.primary,
+            borderColor: COLORS.borders.light 
           }}
           className="border rounded-lg p-4 mb-3"
         >
@@ -158,13 +147,20 @@ const AppliedJobsModal = ({
             <View 
               style={{ 
                 backgroundColor: statusStyle.backgroundColor,
-                borderColor: COLORS.border.light 
+                borderColor: COLORS.borders.light,
+                borderWidth: 1,
+                paddingHorizontal: 8,
+                paddingVertical: 4,
+                borderRadius: 20
               }}
-              className="px-2 py-1 rounded-full border"
             >
               <Text 
-                style={{ color: statusStyle.color }}
-                className="text-xs font-medium capitalize"
+                style={{ 
+                  color: statusStyle.color,
+                  fontSize: 12,
+                  fontWeight: '500',
+                  textTransform: 'capitalize'
+                }}
               >
                 {getDisplayStatus(item.status)}
               </Text>
@@ -208,14 +204,14 @@ const AppliedJobsModal = ({
       <View className="py-4">
         <TouchableOpacity
           onPress={onLoadMore}
-          style={{ backgroundColor: COLORS.primary.black }}
+          style={{ backgroundColor: COLORS.primary }}
           className="py-3 px-6 rounded-lg items-center"
           disabled={loading}
         >
           {loading ? (
-            <ActivityIndicator color={COLORS.primary.white} size="small" />
+            <ActivityIndicator color={COLORS.white} size="small" />
           ) : (
-            <Text style={{ color: COLORS.primary.white }} className="font-medium">Load More</Text>
+            <Text style={{ color: COLORS.white }} className="font-medium">Load More</Text>
           )}
         </TouchableOpacity>
       </View>
@@ -277,7 +273,7 @@ const AppliedJobsModal = ({
                 <RefreshControl
                   refreshing={refreshing}
                   onRefresh={onRefresh}
-                  colors={[COLORS.primary.black]}
+                  colors={[COLORS.primary]}
                 />
               }
               ListEmptyComponent={renderEmpty}

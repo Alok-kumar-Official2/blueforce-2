@@ -258,7 +258,7 @@ export default function HomeScreen() {
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor={COLORS.background.secondary} />
       {initialLoading ? (
-        <ActivityIndicator size="large" color={COLORS.primary.black} style={{ marginTop: width * 0.1 }} />
+        <ActivityIndicator size="large" color={COLORS.primary} style={{ marginTop: width * 0.1 }} />
       ) : (
         <FlatList
           data={jobs}
@@ -276,7 +276,7 @@ export default function HomeScreen() {
           ListHeaderComponent={renderHeader}
           ListFooterComponent={() =>
             loading && hasMore ? (
-              <ActivityIndicator size="small" color={COLORS.primary.black} style={{ marginVertical: width * 0.04 }} />
+              <ActivityIndicator size="small" color={COLORS.primary} style={{ marginVertical: width * 0.04 }} />
             ) : null
           }
           ListEmptyComponent={
@@ -340,7 +340,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   welcomeBox: {
-    backgroundColor: COLORS.primary.black,
+    backgroundColor: COLORS.primary,
     borderRadius: 20,
     paddingHorizontal: width * 0.05,
     paddingVertical: width * 0.04,
@@ -365,7 +365,7 @@ const styles = StyleSheet.create({
     marginBottom: width * 0.02,
   },
   updateProfileBtnText: {
-    color: COLORS.primary.black,
+    color: COLORS.primary,
     textAlign: 'center',
     fontWeight: '600',
     fontSize: width * 0.035,
@@ -382,7 +382,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: width * 0.04,
     paddingVertical: width * 0.03,
     borderWidth: 1,
-    borderColor: COLORS.border.light,
+    borderColor: COLORS.borders.light,
     marginHorizontal: width * 0.01,
   },
   statLabel: {
@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   appliedJobsValue: {
-    color: COLORS.primary.black,
+    color: COLORS.primary,
     fontWeight: 'bold',
     fontSize: width * 0.055,
     marginRight: 4,
@@ -418,7 +418,7 @@ const styles = StyleSheet.create({
     color: COLORS.text.primary,
   },
   viewAllText: {
-    color: COLORS.primary.black,
+    color: COLORS.primary,
     fontWeight: '500',
     fontSize: width * 0.035,
   },

@@ -36,20 +36,13 @@ export default function Profile() {
     }
   }, [openEditModal]);
 
-  // Handle profile updates
-  const handleUpdateProfile = async (updates) => {
-    const result = await updateProfile(updates);
-    // Don't show alerts here - let the EditProfileModal handle the UI feedback
-    return result;
-  };
-
   // Handle pull to refresh
   const onRefresh = async () => {
     setRefreshing(true);
     try {
       await refetch();
     } catch (error) {
-      console.error('Refresh error:', error);
+
     } finally {
       setRefreshing(false);
     }
@@ -64,13 +57,8 @@ export default function Profile() {
         {
           text: 'Sign Out',
           style: 'destructive',
-          onPress: async () => {
-            try {
-              await logout(true); // Show logout messages
-            } catch (error) {
-              console.error('Logout error:', error);
-              Alert.alert('Error', 'Failed to logout. Please try again.');
-            }
+          onPress: () => {
+            logout(); // Simple logout call
           }
         }
       ]
@@ -120,7 +108,7 @@ export default function Profile() {
 
           Alert.alert('Success', 'Profile photo updated successfully!');
         } catch (error) {
-          console.error('Error uploading photo:', error);
+
           Alert.alert('Error', error.message || 'Failed to update profile photo. Please try again.');
         } finally {
           setUploadingPhoto(false);
@@ -141,7 +129,7 @@ export default function Profile() {
             Alert.alert('Success', 'Profile photo updated successfully!');
           }
         } catch (error) {
-          console.error('Error uploading photo:', error);
+
           Alert.alert('Error', error.message || 'Failed to update profile photo. Please try again.');
         } finally {
           setUploadingPhoto(false);
@@ -162,7 +150,7 @@ export default function Profile() {
             Alert.alert('Success', 'Profile photo updated successfully!');
           }
         } catch (error) {
-          console.error('Error uploading photo:', error);
+
           Alert.alert('Error', error.message || 'Failed to update profile photo. Please try again.');
         } finally {
           setUploadingPhoto(false);
@@ -207,7 +195,7 @@ export default function Profile() {
         Alert.alert('Success', 'Resume uploaded successfully!');
       }
     } catch (error) {
-      console.error('Error uploading resume:', error);
+
       Alert.alert('Error', error.message || 'Failed to upload resume. Please try again.');
     } finally {
       setUploadingResume(false);
@@ -286,26 +274,35 @@ export default function Profile() {
         className="rounded-xl p-4 shadow-sm mb-5"
       >
         <View className="items-center">
-          {/* Simple Profile Photo without completion circle */}
+          {/* Profile Photo Section - Always takes space */}
           <View className="relative mb-2">
             <TouchableOpacity onPress={handleViewPhoto}>
               <View 
-                style={{ backgroundColor: COLORS.primary.black }}
-                className="w-20 h-20 rounded-full items-center justify-center relative"
+                style={{ 
+                  backgroundColor: COLORS.gray200,
+                  width: 80,
+                  height: 80,
+                  borderRadius: 40,
+                  borderWidth: 2,
+                  borderColor: COLORS.borders.light,
+                }}
+                className="items-center justify-center relative"
               >
                 {(profileData?.profile_photo_url || profileData?.profilePhotoUrl) ? (
                   <Image
                     source={{ uri: profileData.profile_photo_url || profileData.profilePhotoUrl }}
-                    style={{ width: 80, height: 80, borderRadius: 40 }}
+                    style={{ width: 76, height: 76, borderRadius: 38 }}
                     resizeMode="cover"
                   />
                 ) : (
-                  <Text 
-                    style={{ color: COLORS.text.inverse }}
-                    className="text-3xl font-bold"
-                  >
-                    {profileData.avatar}
-                  </Text>
+                  <View className="items-center justify-center" style={{ width: 76, height: 76 }}>
+                    <Ionicons name="person" size={32} color={COLORS.gray400} />
+                    <Text 
+                      style={{ color: COLORS.gray500, fontSize: 10, textAlign: 'center', marginTop: 4 }}
+                    >
+                      Upload{'\n'}Image
+                    </Text>
+                  </View>
                 )}
                 
                 {/* Camera button overlay */}
@@ -313,12 +310,12 @@ export default function Profile() {
                   onPress={handleTakePhoto}
                   className="absolute bottom-0 right-0 w-7 h-7 rounded-full items-center justify-center"
                   style={{ 
-                    backgroundColor: COLORS.primary.black, 
+                    backgroundColor: COLORS.primary, 
                     borderWidth: 2, 
-                    borderColor: COLORS.primary.white 
+                    borderColor: COLORS.white 
                   }}
                 >
-                  <Feather name="camera" size={14} color={COLORS.primary.white} />
+                  <Feather name="camera" size={14} color={COLORS.white} />
                 </TouchableOpacity>
 
                 {/* Loading overlay */}
@@ -350,7 +347,7 @@ export default function Profile() {
               className="absolute bottom-1 right-1 p-1 rounded-full border"
               disabled={uploadingPhoto}
             >
-              <Feather name="camera" size={14} color={COLORS.primary.black} />
+              <Feather name="camera" size={14} color={COLORS.primary} />
             </TouchableOpacity>
           </View>
           {/* Name & Title */}
@@ -364,7 +361,7 @@ export default function Profile() {
           {/* Professional Headline */}
           {profileData.headline && profileData.headline.trim() ? (
             <Text 
-              style={{ color: COLORS.primary.black }} 
+              style={{ color: COLORS.primary }} 
               className="text-lg font-medium mb-2"
             >
               {profileData.headline}
@@ -382,7 +379,7 @@ export default function Profile() {
 
           <View className="flex-row items-center mb-2">
             <Text 
-              style={{ color: COLORS.primary.black }}
+              style={{ color: COLORS.primary }}
               className="text-xs font-medium"
             >
               👤 Job Seeker
@@ -551,7 +548,7 @@ export default function Profile() {
             <Text style={{ color: COLORS.text.primary }} className="ml-2 font-semibold">About</Text>
           </View>
           <TouchableOpacity onPress={() => setShowEditModal(true)}>
-            <Ionicons name="pencil-outline" size={18} color={COLORS.primary.black} />
+            <Ionicons name="pencil-outline" size={18} color={COLORS.primary} />
           </TouchableOpacity>
         </View>
 
@@ -592,12 +589,12 @@ export default function Profile() {
                     // Open resume URL for viewing/downloading
                     const { Linking } = require('react-native');
                     Linking.openURL(profileData.resumeUrl).catch(err => {
-                      console.error('Error opening resume:', err);
+
                       Alert.alert('Error', 'Unable to open resume. Please try again.');
                     });
                   }}
                 >
-                  <Text style={{ color: COLORS.primary.black }} className="font-medium underline">Resume</Text>
+                  <Text style={{ color: COLORS.primary }} className="font-medium underline">Resume</Text>
                   <Text style={{ color: COLORS.text.secondary }} className="text-sm mt-1">
                     Tap to view or download
                   </Text>
@@ -629,15 +626,15 @@ export default function Profile() {
           >
             {uploadingResume ? (
               <>
-                <Text style={{ color: COLORS.primary.black, fontSize: 12 }}>Uploading...</Text>
+                <Text style={{ color: COLORS.primary, fontSize: 12 }}>Uploading...</Text>
                 <Text style={{ color: COLORS.text.secondary }} className="text-xs mt-1">
                   Please wait while your resume is being uploaded
                 </Text>
               </>
             ) : (
               <>
-                <Ionicons name="cloud-upload-outline" size={32} color={COLORS.primary.black} />
-                <Text style={{ color: COLORS.primary.black }} className="mt-2 text-sm font-medium">
+                <Ionicons name="cloud-upload-outline" size={32} color={COLORS.primary} />
+                <Text style={{ color: COLORS.primary }} className="mt-2 text-sm font-medium">
                   Upload Resume
                 </Text>
                 <Text style={{ color: COLORS.text.secondary }} className="text-xs mt-1">

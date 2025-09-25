@@ -12,19 +12,19 @@ const TabLayout = () => {
         <Tabs screenOptions={{
             headerShown: true,
             header: () => <CustomHeader />,
-            tabBarActiveTintColor: COLORS.primary.black,
-            tabBarInactiveTintColor: COLORS.text.tertiary,
+            tabBarActiveTintColor: COLORS.text.primary, // Black for active
+            tabBarInactiveTintColor: COLORS.text.secondary, // Gray for inactive
             tabBarStyle: {
-                backgroundColor: COLORS.background.card,
-                borderTopColor: COLORS.border.light,
+                backgroundColor: COLORS.background.primary, // White background
                 paddingBottom: Math.max(insets.bottom, 10),
                 height: 70 + insets.bottom,
                 borderTopWidth: 1,
+                borderTopColor: COLORS.border,
             },
             tabBarLabelStyle: { 
                 fontSize: 12, 
-                fontWeight: "600",
-                color: COLORS.text.primary
+                fontWeight: "600", 
+                color: COLORS.text.primary 
             },
 
         }} >

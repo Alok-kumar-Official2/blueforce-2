@@ -14,13 +14,17 @@ import {
     View,
 } from 'react-native';
 import { Colors } from '../../../assets/Colors';
+import { useEmployerProfile } from '../../hooks/useEmployerProfile';
 import { useReferenceData } from '../../hooks/useReferenceData';
+import { LocationService } from '../../services/locationService';
+import logger from '../../utils/logger';
 import { moderateScale, scale, verticalScale } from '../../utils/scaling';
 import DropdownPicker from '../common/DropdownPicker';
 
 const JobEditForm = ({ visible, onClose, onSubmit, job, loading = false }) => {
-  // Load reference data
+  // Load reference data and employer profile
   const { referenceData, loading: refDataLoading } = useReferenceData();
+  const { profile: employerProfile } = useEmployerProfile();
 
   // Valid employment types - EXACTLY matching JobPostForm
   const validEmploymentTypes = ['FULL_TIME', 'PART_TIME', 'CONTRACT', 'TEMPORARY', 'INTERNSHIP'];
@@ -58,8 +62,6 @@ const JobEditForm = ({ visible, onClose, onSubmit, job, loading = false }) => {
   // Initialize form with job data when job changes - EXACTLY matching JobPostForm
   useEffect(() => {
     if (job) {
-      console.log('Initializing edit form with job data:', job);
-
       setFormData({
         // Basic Information - EXACTLY matching JobPostForm
         title: job.title || '',
@@ -114,11 +116,10 @@ const JobEditForm = ({ visible, onClose, onSubmit, job, loading = false }) => {
     }
   };
 
-  // Location handling functions - EXACTLY matching JobPostForm
+  // Location handling functions
   const handleCurrentLocation = async () => {
     try {
       setLocationLoading(true);
-      const { LocationService } = await import('../../services/locationService');
       const locationData = await LocationService.getCompleteLocationData(true);
 
       updateFormData('location', {
@@ -135,7 +136,6 @@ const JobEditForm = ({ visible, onClose, onSubmit, job, loading = false }) => {
         [{ text: 'OK', style: 'default' }]
       );
     } catch (error) {
-      console.error('Error getting current location:', error);
       Alert.alert(
         'Location Error',
         'Could not detect your location. Please enter manually or use company location.',
@@ -147,12 +147,37 @@ const JobEditForm = ({ visible, onClose, onSubmit, job, loading = false }) => {
   };
 
   const handleCompanyLocation = () => {
-    // Note: We would need employer profile here, but for edit we'll skip this for now
-    Alert.alert(
-      'Company Location',
-      'Company location feature not available in edit mode. Please enter manually.',
-      [{ text: 'OK', style: 'default' }]
-    );
+    // Check multiple possible location fields in the profile
+    const city = employerProfile?.companyInfo?.city || 
+                 employerProfile?.city || 
+                 employerProfile?.address?.city ||
+                 employerProfile?.line_1;
+    
+    const state = employerProfile?.companyInfo?.state || 
+                  employerProfile?.state || 
+                  employerProfile?.address?.state;
+
+    if (city && state) {
+      updateFormData('location', {
+        city: city,
+        state: state,
+        country_code: 'IN',
+        latitude: '',
+        longitude: ''
+      });
+
+      Alert.alert(
+        'Company Location Used',
+        `Using: ${city}, ${state}`,
+        [{ text: 'OK', style: 'default' }]
+      );
+    } else {
+      Alert.alert(
+        'Company Location Not Available',
+        'Please complete your company profile with city and state information first.',
+        [{ text: 'OK', style: 'default' }]
+      );
+    }
   };
 
   // Validate form - EXACTLY matching JobPostForm
@@ -244,10 +269,10 @@ const JobEditForm = ({ visible, onClose, onSubmit, job, loading = false }) => {
         salary_max: parseInt(formData.salary_max) || 0,
       };
 
-      console.log('Submitting edit job data:', submitData);
+      logger.debug('Submitting edit job data:', submitData);
       await onSubmit(job.id, submitData);
     } catch (error) {
-      console.error('Error updating job:', error);
+      logger.error('Error updating job:', error);
       Alert.alert('Error', error.message || 'Failed to update job post. Please try again.');
     }
   };

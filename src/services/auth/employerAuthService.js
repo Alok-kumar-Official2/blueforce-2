@@ -12,12 +12,9 @@ import { apiClient } from '../api/apiClient';
 // Send Login OTP for Employer
 export const sendEmployerLoginOTP = async (mobile) => {
   try {
-    console.log('📱 Sending employer login OTP for mobile:', mobile);
     const data = await apiClient.publicPost(API_ENDPOINTS.EMPLOYER_LOGIN, {
       mobile: mobile
     });
-
-    console.log('✅ Employer login OTP sent successfully:', data);
     return {
       success: true,
       otpId: data.otpId,
@@ -27,7 +24,7 @@ export const sendEmployerLoginOTP = async (mobile) => {
       otpInfo: data.otpInfo
     };
   } catch (error) {
-    console.error('Send Employer Login OTP Error:', error);
+    // Send Employer Login OTP Error
     
     // Provide more specific error messages
     if (error.message?.includes('User not found') || error.message?.includes('not registered')) {
@@ -45,14 +42,11 @@ export const sendEmployerLoginOTP = async (mobile) => {
 // Verify Login OTP for Employer
 export const verifyEmployerLoginOTP = async (otpId, otp, mobile) => {
   try {
-    console.log('🔓 Verifying employer login OTP:', { otpId, otp: '****', mobile });
     const data = await apiClient.publicPost(API_ENDPOINTS.EMPLOYER_LOGIN_VERIFY, {
       otpId: otpId,
       otp: otp,
       mobile: mobile
     });
-
-    console.log('✅ Employer login OTP verified successfully');
     return {
       success: true,
       token: data.token,
@@ -67,7 +61,7 @@ export const verifyEmployerLoginOTP = async (otpId, otp, mobile) => {
       message: data.message
     };
   } catch (error) {
-    console.error('Verify Employer Login OTP Error:', error);
+    // Verify Employer Login OTP Error
     
     // Provide more specific error messages
     if (error.message?.includes('invalid') || error.message?.includes('incorrect')) {
@@ -106,7 +100,7 @@ export const sendEmployerRegistrationOTP = async (name, email, phone, organizati
       otpInfo: data.otpInfo
     };
   } catch (error) {
-    console.error('Send Employer Registration OTP Error:', error);
+    // Send Employer Registration OTP Error
     throw new Error(error.message || 'Network error occurred');
   }
 };
@@ -147,7 +141,7 @@ export const verifyEmployerRegistrationOTP = async (otpId, otp, name, email, pho
       message: data.message
     };
   } catch (error) {
-    console.error('Verify Employer Registration OTP Error:', error);
+    // Verify Employer Registration OTP Error
     throw new Error(error.message || 'Network error occurred');
   }
 };

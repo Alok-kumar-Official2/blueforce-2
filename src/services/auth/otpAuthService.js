@@ -71,7 +71,7 @@ export const completeOTPLogin = async (otpId, otp, mobile) => {
       throw new Error(result.message || 'Login verification failed');
     }
   } catch (error) {
-    // console.error('Complete OTP Login Error:', error);
+
     throw error;
   }
 };
@@ -92,7 +92,7 @@ export const sendRegistrationOTP = async (name, email, phone) => {
     });
     return result;
   } catch (error) {
-    console.error('Send Registration OTP Error:', error);
+    // Send Registration OTP Error
     throw error;
   }
 };
@@ -117,7 +117,7 @@ export const verifyRegistrationOTP = async (otpId, otp, email, phone, name) => {
     });
     return result;
   } catch (error) {
-    console.error('Verify Registration OTP Error:', error);
+    // Verify Registration OTP Error
     throw error;
   }
 };
@@ -148,7 +148,7 @@ export const completeRegistration = async (otpId, otp, email, phone, name) => {
       throw new Error(result.message || 'Registration verification failed');
     }
   } catch (error) {
-    // console.error('Complete Registration Error:', error);
+
     throw error;
   }
 };

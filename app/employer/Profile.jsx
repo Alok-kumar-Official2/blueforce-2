@@ -14,23 +14,43 @@ import { showCompanyLogoPickerOptions } from '../../src/utils/fileUpload';
 
 const { width } = Dimensions.get('window');
 
-const EmployerProfile = () => {
-  const { user, logout, userType } = useAuth();
-  const router = useRouter();
+// Wrapper component to handle auth state before calling hooks
+const EmployerProfileWrapper = () => {
+  const { userType } = useAuth();
 
-  // 🔥 CRITICAL: Redirect if not an employer
-  if (userType !== 'employer') {
-    router.replace('/');
-    return null;
+  // Show loading while userType is being determined
+  if (userType === null) {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF', justifyContent: 'center', alignItems: 'center' }}>
+        <Text style={{ color: '#000000' }}>Loading...</Text>
+      </SafeAreaView>
+    );
   }
 
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  // If user is not employer, show redirecting message
+  if (userType !== 'employer') {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF', justifyContent: 'center', alignItems: 'center' }}>
+        <Text style={{ color: '#000000' }}>Redirecting...</Text>
+      </SafeAreaView>
+    );
+  }
+
+  // Only render the actual profile component if user is confirmed employer
+  return <EmployerProfileContent />;
+};
+
+const EmployerProfileContent = () => {
+  const { user, logout, userType } = useAuth();
+  const router = useRouter();
+  
+  // All hooks must be called consistently - no conditional returns after this
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [showLogoModal, setShowLogoModal] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
 
-  // Get employer profile data
+  // Now safe to call these hooks since we know userType is 'employer'
   const { profileData, loading, error, refetch, updateProfile } = useEmployerProfile();
   const { referenceData } = useReferenceData();
 
@@ -107,17 +127,9 @@ const EmployerProfile = () => {
         {
           text: 'Logout',
           style: 'destructive',
-          onPress: async () => {
-            try {
-              setIsLoggingOut(true);
-              await logout();
-              router.push('/');
-            } catch (error) {
-              // Error already shown in alert
-              Alert.alert('Error', 'Failed to logout. Please try again.');
-            } finally {
-              setIsLoggingOut(false);
-            }
+          onPress: () => {
+            // Simple instant logout - no async, no delays
+            logout();
           }
         }
       ]
@@ -327,11 +339,10 @@ const EmployerProfile = () => {
         <TouchableOpacity 
           style={styles.logoutButton} 
           onPress={handleLogout}
-          disabled={isLoggingOut}
         >
           <Ionicons name="log-out-outline" size={20} color={COLORS.accent.error} />
           <Text style={styles.logoutText}>
-            {isLoggingOut ? 'Logging out...' : 'Logout'}
+            Logout
           </Text>
         </TouchableOpacity>
 
@@ -617,4 +628,4 @@ const styles = {
   },
 };
 
-export default EmployerProfile;
+export default EmployerProfileWrapper;

@@ -1,7 +1,7 @@
 // Authentication Context
 import { useRouter } from 'expo-router';
-import { createContext, useContext, useEffect, useState } from 'react';
-import { Alert } from 'react-native';
+import { createContext, useContext, useEffect, useState, useRef } from 'react';
+import { Alert, AppState } from 'react-native';
 import { setAuthTokenExpirationHandler } from '../services/api/client';
 import { setTokenExpirationHandler } from '../services/api/profileApi';
 import { profileStorage } from '../services/storage/profileStorage';
@@ -79,45 +79,60 @@ export const handleTokenExpiration = async (authContextInstance = null) => {
     // Clear all data
     await clearAllUserData();
 
-    // Import router dynamically to avoid circular dependencies
-    const { router } = await import('expo-router');
-
-    // Navigate immediately without alert to avoid stuck state
-    router.replace('/');
-    
-    // Show toast message instead of alert which might cause issues
-    setTimeout(() => {
+    // Use setTimeout to ensure navigation happens after current execution stack
+    setTimeout(async () => {
       try {
-        const Toast = require('react-native-toast-message').default;
-        Toast.show({
-          type: 'error',
-          text1: 'Session Expired',
-          text2: 'Please log in again',
-          visibilityTime: 4000,
-          position: 'top',
-        });
-      } catch (toastError) {
-        // Fallback to alert if toast fails
-        Alert.alert(
-          'Session Expired',
-          'Your session has expired. Please log in again.',
-          [{ text: 'OK' }],
-          { cancelable: false }
-        );
+        // Import router dynamically to avoid circular dependencies
+        const { router } = await import('expo-router');
+        
+        // Check if router is ready before navigating
+        if (router && router.replace) {
+          router.replace('/');
+        }
+        
+        // Show toast message instead of alert which might cause issues
+        setTimeout(() => {
+          try {
+            const Toast = require('react-native-toast-message').default;
+            Toast.show({
+              type: 'error',
+              text1: 'Session Expired',
+              text2: 'Please log in again',
+              visibilityTime: 4000,
+              position: 'top',
+            });
+          } catch (toastError) {
+            // Fallback to alert if toast fails
+            Alert.alert(
+              'Session Expired',
+              'Your session has expired. Please log in again.',
+              [{ text: 'OK' }],
+              { cancelable: false }
+            );
+          }
+        }, 500);
+      } catch (error) {
+        // Fallback navigation without logging in production
+        try {
+          const { router } = await import('expo-router');
+          if (router && router.replace) {
+            router.replace('/');
+          }
+        } catch (navError) {
+          // Last resort - try to reload the app
+          const { Linking } = require('react-native');
+          Linking.openURL('blueforce://');
+        }
       }
-    }, 500);
+    }, 100);
   } catch (error) {
-    // Fallback navigation without logging in production
-    try {
-      const { router } = await import('expo-router');
-      router.replace('/');
-    } catch (navError) {
-      // Last resort - try to reload the app
-      const { Linking } = require('react-native');
-      Linking.openURL('blueforce://');
-    }
+    // Handle errors gracefully
+    console.error('Token expiration handler error:', error);
   } finally {
-    tokenExpirationInProgress = false;
+    // Reset flag after a delay to ensure cleanup
+    setTimeout(() => {
+      tokenExpirationInProgress = false;
+    }, 1000);
   }
 };
 
@@ -127,15 +142,24 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [userType, setUserType] = useState(null); // 'employee' or 'employer'
   const router = useRouter();
+  const isMountedRef = useRef(false);
+  const logoutInProgressRef = useRef(false);
 
   useEffect(() => {
+    isMountedRef.current = true;
+    
     // Set up token expiration handlers for all API services with context instance
     const contextInstance = { setToken, setUser, setUserType };
     const tokenExpirationWithContext = () => handleTokenExpiration(contextInstance);
     
     setTokenExpirationHandler(tokenExpirationWithContext);
     setAuthTokenExpirationHandler(tokenExpirationWithContext);
+    
     checkAuthState();
+
+    return () => {
+      isMountedRef.current = false;
+    };
   }, []);
 
   const checkAuthState = async () => {
@@ -259,7 +283,6 @@ export const AuthProvider = ({ children }) => {
       await setItem(STORAGE_KEYS.USER_TYPE, userTypeToSet);
       await setItem(STORAGE_KEYS.USER_PROFILE, cleanUserData);
 
-
       return { success: true, user: cleanUserData, token };
     } catch (error) {
       // Ensure clean state on error
@@ -272,58 +295,26 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const logout = async (showMessages = true) => {
+  const logout = () => {
     try {
-      if (showMessages) {
-        setLoading(true);
-        const Toast = require('react-native-toast-message').default;
-        Toast.show({
-          type: 'info',
-          text1: 'Logging out...',
-          text2: 'Please wait',
-          autoHide: false,
-        });
-      }
-
-      // Clear all data using centralized function
-      await clearAllUserData();
-
-      // Reset state
+      // Clear state immediately
       setToken(null);
       setUser(null);
       setUserType(null);
+      setLoading(false);
 
-      if (showMessages) {
-        const Toast = require('react-native-toast-message').default;
-        // Hide the logging out toast and show success
-        Toast.hide();
-        Toast.show({
-          type: 'success',
-          text1: 'Logout Successful',
-          text2: 'You have been logged out successfully',
-          visibilityTime: 2000,
-          onHide: () => router.replace('/'),
-        });
-
-        // Fallback navigation in case toast doesn't trigger
-        setTimeout(() => router.replace('/'), 2500);
-      } else {
-        router.replace('/');
-      }
+      // Clear data in background
+      clearAllUserData().catch(() => {});
+      
+      // Navigate immediately - no delays
+      router.replace('/');
     } catch (error) {
-      if (showMessages) {
-        const Toast = require('react-native-toast-message').default;
-        Toast.hide();
-        Toast.show({
-          type: 'error',
-          text1: 'Logout Failed',
-          text2: 'Failed to logout. Please try again.',
-        });
-      }
-    } finally {
-      if (showMessages) {
-        setLoading(false);
-      }
+      // Force clear state even on error
+      setToken(null);
+      setUser(null);  
+      setUserType(null);
+      setLoading(false);
+      router.replace('/');
     }
   };
 

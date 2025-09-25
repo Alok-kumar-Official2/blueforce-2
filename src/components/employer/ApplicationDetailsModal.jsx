@@ -84,51 +84,7 @@ const ApplicationDetailsModal = ({ visible, onClose, applicationId, onStatusUpda
     }
   };
 
-  const renderEducation = () => {
-    if (!application?.applicant?.education?.length) {
-      return (
-        <Text style={styles.noDataText}>No education information available</Text>
-      );
-    }
 
-    return application.applicant.education.map((edu, index) => (
-      <View key={index} style={styles.educationItem}>
-        <Text style={styles.educationLevel}>{edu.education_level}</Text>
-        <Text style={styles.educationField}>{edu.field_of_study}</Text>
-        <Text style={styles.educationInstitution}>{edu.institution_name}</Text>
-        <View style={styles.educationMeta}>
-          <Text style={styles.educationYear}>
-            {edu.start_year} - {edu.is_current ? 'Present' : edu.end_year}
-          </Text>
-          {edu.marks && <Text style={styles.educationMarks}>Marks: {edu.marks}</Text>}
-        </View>
-      </View>
-    ));
-  };
-
-  const renderExperience = () => {
-    if (!application?.applicant?.experience?.length) {
-      return (
-        <Text style={styles.noDataText}>No work experience available</Text>
-      );
-    }
-
-    return application.applicant.experience.map((exp, index) => (
-      <View key={index} style={styles.experienceItem}>
-        <Text style={styles.jobTitle}>{exp.job_title}</Text>
-        <Text style={styles.companyName}>{exp.company_name}</Text>
-        <Text style={styles.experienceDescription}>{exp.description}</Text>
-        <View style={styles.experienceMeta}>
-          <Text style={styles.experienceDate}>
-            {exp.start_date} - {exp.is_current ? 'Present' : exp.end_date}
-          </Text>
-          {exp.monthly_salary && (
-            <Text style={styles.experienceSalary}>₹{exp.monthly_salary}/month</Text>
-          )}
-        </View>
-      </View>
-    ));
-  };
 
   const renderSkills = () => {
     if (!application?.applicant?.skills?.length) {
@@ -141,8 +97,7 @@ const ApplicationDetailsModal = ({ visible, onClose, applicationId, onStatusUpda
       <View style={styles.skillsContainer}>
         {application.applicant.skills.map((skill, index) => (
           <View key={index} style={styles.skillItem}>
-            <Text style={styles.skillName}>{skill.name}</Text>
-            <Text style={styles.skillProficiency}>{skill.proficiency}</Text>
+            <Text style={styles.skillName}>{skill}</Text>
           </View>
         ))}
       </View>
@@ -198,9 +153,12 @@ const ApplicationDetailsModal = ({ visible, onClose, applicationId, onStatusUpda
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Job Information</Text>
               <Text style={styles.jobTitle}>{application?.job?.title}</Text>
+              <Text style={styles.companyName}>{application?.job?.company_name}</Text>
               <Text style={styles.jobDescription}>{application?.job?.description}</Text>
               <Text style={styles.jobLocation}>{application?.job?.location}</Text>
-              <Text style={styles.jobSalary}>{application?.job?.salary_range}</Text>
+              <Text style={styles.jobSalary}>
+                ₹{application?.job?.min_salary?.toLocaleString()} - ₹{application?.job?.max_salary?.toLocaleString()}/month
+              </Text>
             </View>
 
             {/* Application Info */}
@@ -212,55 +170,30 @@ const ApplicationDetailsModal = ({ visible, onClose, applicationId, onStatusUpda
               )}
             </View>
 
-            {/* Education */}
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Education</Text>
-              {renderEducation()}
-            </View>
-
-            {/* Experience */}
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Work Experience</Text>
-              {renderExperience()}
-            </View>
-
             {/* Skills */}
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Skills</Text>
               {renderSkills()}
             </View>
 
-            {/* Action Buttons */}
-            <View style={styles.actionSection}>
-              <Text style={styles.sectionTitle}>Actions</Text>
-              <View style={styles.actionButtons}>
-                <TouchableOpacity
-                  style={[styles.actionButton, styles.acceptButton]}
-                  onPress={() => handleStatusUpdate('accepted')}
-                  disabled={updating || application?.status === 'accepted'}
+            {/* Resume */}
+            {application?.applicant?.resume_url && (
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>Resume</Text>
+                <TouchableOpacity 
+                  style={styles.resumeButton}
+                  onPress={() => {
+                    // Add resume viewing functionality
+                    Alert.alert('Resume', 'Resume viewing functionality to be implemented');
+                  }}
                 >
-                  <Ionicons name="checkmark-circle" size={20} color="#fff" />
-                  <Text style={styles.actionButtonText}>Accept</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[styles.actionButton, styles.messageButton]}
-                  onPress={() => Alert.alert('Coming Soon', 'Messaging functionality will be available soon!')}
-                >
-                  <Ionicons name="chatbubble-outline" size={20} color="#007AFF" />
-                  <Text style={[styles.actionButtonText, styles.messageButtonText]}>Message</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[styles.actionButton, styles.rejectButton]}
-                  onPress={() => handleStatusUpdate('rejected')}
-                  disabled={updating || application?.status === 'rejected'}
-                >
-                  <Ionicons name="close-circle" size={20} color="#fff" />
-                  <Text style={styles.actionButtonText}>Reject</Text>
+                  <Ionicons name="document-text" size={20} color={Colors.PRIMARY} />
+                  <Text style={styles.resumeButtonText}>View Resume</Text>
                 </TouchableOpacity>
               </View>
-            </View>
+            )}
+
+
 
             <View style={styles.bottomPadding} />
           </ScrollView>
@@ -396,69 +329,11 @@ const styles = StyleSheet.create({
     fontSize: moderateScale(14),
     color: '#666',
   },
-  educationItem: {
-    marginBottom: verticalScale(16),
-    padding: scale(12),
-    backgroundColor: '#f8f9fa',
-    borderRadius: scale(8),
-  },
-  educationLevel: {
-    fontSize: moderateScale(16),
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: verticalScale(4),
-  },
-  educationField: {
-    fontSize: moderateScale(14),
-    color: '#666',
-    marginBottom: verticalScale(4),
-  },
-  educationInstitution: {
-    fontSize: moderateScale(14),
-    color: '#666',
-    marginBottom: verticalScale(8),
-  },
-  educationMeta: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  educationYear: {
-    fontSize: moderateScale(12),
-    color: '#666',
-  },
-  educationMarks: {
-    fontSize: moderateScale(12),
-    color: '#666',
-  },
-  experienceItem: {
-    marginBottom: verticalScale(16),
-    padding: scale(12),
-    backgroundColor: '#f8f9fa',
-    borderRadius: scale(8),
-  },
   companyName: {
     fontSize: moderateScale(14),
-    color: '#666',
-    marginBottom: verticalScale(4),
-  },
-  experienceDescription: {
-    fontSize: moderateScale(14),
-    color: '#666',
-    marginBottom: verticalScale(8),
-    lineHeight: moderateScale(18),
-  },
-  experienceMeta: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  experienceDate: {
-    fontSize: moderateScale(12),
-    color: '#666',
-  },
-  experienceSalary: {
-    fontSize: moderateScale(12),
     color: Colors.PRIMARY,
     fontWeight: '600',
+    marginBottom: verticalScale(4),
   },
   skillsContainer: {
     flexDirection: 'row',
@@ -466,20 +341,18 @@ const styles = StyleSheet.create({
     gap: scale(8),
   },
   skillItem: {
-    backgroundColor: '#f0f0f0',
+    backgroundColor: '#f0f8ff',
     paddingHorizontal: scale(12),
-    paddingVertical: verticalScale(6),
+    paddingVertical: verticalScale(8),
     borderRadius: scale(16),
     marginBottom: verticalScale(8),
+    borderWidth: 1,
+    borderColor: Colors.PRIMARY,
   },
   skillName: {
     fontSize: moderateScale(12),
     fontWeight: '600',
-    color: '#333',
-  },
-  skillProficiency: {
-    fontSize: moderateScale(10),
-    color: '#666',
+    color: Colors.PRIMARY,
   },
   noDataText: {
     fontSize: moderateScale(14),
@@ -523,6 +396,21 @@ const styles = StyleSheet.create({
   },
   messageButtonText: {
     color: '#007AFF',
+  },
+  resumeButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: scale(12),
+    backgroundColor: '#f0f8ff',
+    borderRadius: scale(8),
+    borderWidth: 1,
+    borderColor: Colors.PRIMARY,
+  },
+  resumeButtonText: {
+    marginLeft: scale(8),
+    fontSize: moderateScale(14),
+    color: Colors.PRIMARY,
+    fontWeight: '600',
   },
   bottomPadding: {
     height: verticalScale(40),

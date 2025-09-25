@@ -69,7 +69,7 @@ export const createJob = async (jobData) => {
 
     return response;
   } catch (error) {
-    console.error('Error creating job:', error);
+
     throw error;
   }
 };
@@ -80,7 +80,7 @@ export const getEmployerJobs = async (page = 1, limit = 10) => {
     const response = await apiRequest(`/employer/jobs?page=${page}&limit=${limit}`);
     return response;
   } catch (error) {
-    console.error('Error fetching employer jobs:', error);
+
     throw error;
   }
 };
@@ -92,14 +92,10 @@ export const getJobById = async (jobId) => {
       throw new Error('Job ID is required');
     }
 
-    console.log(`Fetching job details for ID: ${jobId}`);
-    
     const response = await apiRequest(`/employer/jobs/${jobId}`);
 
-    console.log('Job details fetched successfully:', response);
     return response;
   } catch (error) {
-    console.error('Error fetching job details:', error);
     throw error;
   }
 };
@@ -118,7 +114,7 @@ export const updateJob = async (jobId, jobData) => {
 
     return response;
   } catch (error) {
-    console.error('Error updating job:', error);
+
     throw error;
   }
 };
@@ -130,16 +126,12 @@ export const deleteJob = async (jobId) => {
       throw new Error('Job ID is required');
     }
 
-    console.log(`Deleting job with ID: ${jobId}`);
-    
     const response = await apiRequest(`/employer/jobs/${jobId}`, {
       method: 'DELETE',
     });
 
-    console.log('Job deleted successfully:', response);
     return response;
   } catch (error) {
-    console.error('Error deleting job:', error);
     throw error;
   }
 };
@@ -154,7 +146,7 @@ export const getJobApplications = async (jobId, page = 1, limit = 10) => {
     const response = await apiRequest(`/employer/jobs/${jobId}/applications?page=${page}&limit=${limit}`);
     return response;
   } catch (error) {
-    console.error('Error fetching job applications:', error);
+
     throw error;
   }
 };
@@ -178,7 +170,7 @@ export const duplicateJob = async (jobId) => {
     // Create the new job
     return await createJob(jobData);
   } catch (error) {
-    console.error('Error duplicating job:', error);
+
     throw error;
   }
 };

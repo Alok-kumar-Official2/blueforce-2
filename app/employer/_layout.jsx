@@ -25,7 +25,7 @@ const EmployerTabLayout = () => {
             headerShown: true,
             header: () => <CustomHeader />,
             tabBarActiveTintColor: COLORS.text.primary, // Black for active
-            tabBarInActiveTintColor: COLORS.text.secondary, // Gray for inactive
+            tabBarInactiveTintColor: COLORS.text.secondary, // Gray for inactive
              tabBarStyle: {
           backgroundColor: COLORS.background.primary, // White background
           paddingBottom: Math.max(insets.bottom, 10),
@@ -44,9 +44,6 @@ const EmployerTabLayout = () => {
           ) }} />
             <Tabs.Screen name='Jobs' options={{ title: "Jobs",  tabBarIcon: ({ color }) => (
             <Ionicons name="briefcase" size={24} color={color} />
-          ) }}  />
-            <Tabs.Screen name='Messages' options={{ title: "Messages",  tabBarIcon: ({ color }) => (
-            <AntDesign name="message1" size={24} color={color} />
           ) }}  />
             <Tabs.Screen name='Profile' options={{ title: "Profile",  tabBarIcon: ({ color }) => (
           <Ionicons name="person-sharp" size={24} color={color} />

@@ -11,7 +11,7 @@ import {
   TouchableOpacity,
   View
 } from 'react-native';
-import { Colors } from '../../assets/Colors';
+import { COLORS } from '../../constant/colors';
 import CandidateDetailsModal from '../../src/components/employer/CandidateDetailsModal';
 import JobseekerCard from '../../src/components/employer/JobseekerCard';
 import JobseekerFilterModal from '../../src/components/employer/JobseekerFilterModal';
@@ -132,11 +132,10 @@ const EmployerSearch = () => {
     }
   };
 
-  const handleFilterApply = (filters) => {
+  const handleFilterApply = async (filters) => {
     setActiveFilters(filters);
-    setTimeout(() => {
-      loadJobseekers(true);
-    }, 100);
+    // Immediately trigger search with new filters
+    await loadJobseekers(true);
   };
 
   const handleContactJobseeker = () => {
@@ -178,7 +177,7 @@ const EmployerSearch = () => {
             style={[styles.filterButton, Object.keys(activeFilters).length > 0 && styles.activeFilterButton]}
             onPress={() => setFilterModalVisible(true)}
           >
-            <Ionicons name="filter" size={20} color={Object.keys(activeFilters).length > 0 ? "#FFFFFF" : "#007AFF"} />
+            <Ionicons name="filter" size={20} color={Object.keys(activeFilters).length > 0 ? "#FFFFFF" : COLORS.primary} />
             {Object.keys(activeFilters).length > 0 && (
               <View style={styles.filterBadge}>
                 <Text style={styles.filterBadgeText}>{Object.keys(activeFilters).length}</Text>
@@ -191,7 +190,7 @@ const EmployerSearch = () => {
       {/* Jobseekers List */}
       {loading && jobseekers.length === 0 ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={Colors.PRIMARY} />
+          <ActivityIndicator size="large" color={COLORS.primary} />
           <Text style={styles.loadingText}>Searching for candidates...</Text>
         </View>
       ) : (
@@ -211,8 +210,8 @@ const EmployerSearch = () => {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={handleRefresh}
-              colors={[Colors.PRIMARY]}
-              tintColor={Colors.PRIMARY}
+              colors={[COLORS.primary]}
+              tintColor={COLORS.primary}
             />
           }
           onEndReached={handleLoadMore}
@@ -221,7 +220,7 @@ const EmployerSearch = () => {
             if (loading && jobseekers.length > 0) {
               return (
                 <View style={styles.loadingFooter}>
-                  <ActivityIndicator size="small" color={Colors.PRIMARY} />
+                  <ActivityIndicator size="small" color={COLORS.primary} />
                 </View>
               );
             }
@@ -298,7 +297,7 @@ const styles = StyleSheet.create({
   },
   searchButton: {
     flex: 1,
-    backgroundColor: Colors.PRIMARY,
+    backgroundColor: COLORS.primary,
     borderRadius: 8,
     paddingVertical: 14,
     alignItems: 'center',
@@ -321,8 +320,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   activeFilterButton: {
-    backgroundColor: '#007AFF',
-    borderColor: '#007AFF',
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
   },
   filterBadge: {
     position: 'absolute',

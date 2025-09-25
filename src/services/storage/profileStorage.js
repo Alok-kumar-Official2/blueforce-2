@@ -34,10 +34,10 @@ class ProfileStorageService {
         JSON.stringify(dataToStore)
       );
       
-      console.log('Employer profile saved to storage');
+
       return true;
     } catch (error) {
-      console.error('Error saving employer profile:', error);
+
       return false;
     }
   }
@@ -59,15 +59,15 @@ class ProfileStorageService {
       const isExpired = Date.now() - parsedData.timestamp > CACHE_DURATION;
       
       if (isExpired) {
-        console.log('Cached profile data expired');
+
         await this.clearEmployerProfile();
         return null;
       }
       
-      console.log('Employer profile loaded from storage');
+
       return parsedData;
     } catch (error) {
-      console.error('Error loading employer profile:', error);
+
       return null;
     }
   }
@@ -100,7 +100,7 @@ class ProfileStorageService {
   async getJobseekerProfile(userId) {
     try {
       if (!userId) {
-        console.log('No userId provided for jobseeker profile retrieval');
+
         return null;
       }
 
@@ -116,7 +116,7 @@ class ProfileStorageService {
 
       // Verify this data belongs to the correct user
       if (parsedData.userId !== userId) {
-        console.log('Cached profile belongs to different user, clearing...');
+
         await this.clearJobseekerProfile(userId);
         return null;
       }
@@ -125,15 +125,15 @@ class ProfileStorageService {
       const isExpired = Date.now() - parsedData.timestamp > CACHE_DURATION;
 
       if (isExpired) {
-        console.log('Cached jobseeker profile data expired');
+
         await this.clearJobseekerProfile(userId);
         return null;
       }
 
-      console.log(`Jobseeker profile loaded from storage for user: ${userId}`);
+
       return parsedData;
     } catch (error) {
-      console.error('Error loading jobseeker profile:', error);
+
       return null;
     }
   }
@@ -156,7 +156,7 @@ class ProfileStorageService {
       
       return true;
     } catch (error) {
-      console.error('Error caching company logo:', error);
+
       return false;
     }
   }
@@ -185,7 +185,7 @@ class ProfileStorageService {
       
       return null;
     } catch (error) {
-      console.error('Error getting cached company logo:', error);
+
       return null;
     }
   }
@@ -208,7 +208,7 @@ class ProfileStorageService {
       
       return true;
     } catch (error) {
-      console.error('Error caching documents:', error);
+
       return false;
     }
   }
@@ -237,7 +237,7 @@ class ProfileStorageService {
       
       return null;
     } catch (error) {
-      console.error('Error getting cached documents:', error);
+
       return null;
     }
   }
@@ -248,10 +248,10 @@ class ProfileStorageService {
   async clearEmployerProfile() {
     try {
       await AsyncStorage.removeItem(STORAGE_KEYS.EMPLOYER_PROFILE);
-      console.log('Employer profile cache cleared');
+
       return true;
     } catch (error) {
-      console.error('Error clearing employer profile cache:', error);
+
       return false;
     }
   }
@@ -274,12 +274,12 @@ class ProfileStorageService {
         );
         if (jobseekerKeys.length > 0) {
           await AsyncStorage.multiRemove(jobseekerKeys);
-          console.log('All jobseeker profile caches cleared');
+
         }
       }
       return true;
     } catch (error) {
-      console.error('Error clearing jobseeker profile cache:', error);
+
       return false;
     }
   }
@@ -308,7 +308,7 @@ class ProfileStorageService {
 
       return true;
     } catch (error) {
-      console.error('❌ Error clearing all caches:', error);
+
       return false;
     }
   }
@@ -339,7 +339,7 @@ class ProfileStorageService {
       
       return cacheInfo;
     } catch (error) {
-      console.error('Error getting cache info:', error);
+
       return null;
     }
   }

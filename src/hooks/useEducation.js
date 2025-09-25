@@ -1,10 +1,10 @@
 // Custom hook for managing education
 import { useEffect, useState } from 'react';
 import {
-  createEducation as addEducation,
-  deleteEducation,
-  getEducation,
-  updateEducation
+    createEducation as addEducation,
+    deleteEducation,
+    getEducation,
+    updateEducation
 } from '../services/educationService';
 
 export const useEducation = () => {
@@ -15,7 +15,7 @@ export const useEducation = () => {
   // Transform API response to match UI expectations
   const transformEducationData = (apiData) => {
     if (!apiData) {
-      console.warn('transformEducationData received null/undefined data');
+      // Silent handling for null/undefined data
       return null;
     }
     
@@ -74,11 +74,9 @@ export const useEducation = () => {
         setEducation(prevEducation => [...prevEducation, transformedEducation]);
         return { success: true, data: transformedEducation };
       } else {
-        console.error('Education creation failed - unexpected response format:', result);
         throw new Error('Failed to create education - invalid response format');
       }
     } catch (err) {
-      console.error('Education creation error:', err);
       setError(err.message);
       return { success: false, error: err.message };
     }

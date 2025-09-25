@@ -133,7 +133,6 @@ export default function SearchScreen() {
           : await getAllJobs(1);
         setJobs(fallbackResults);
       } catch (fallbackError) {
-        console.error('Fallback search error:', fallbackError);
         setJobs([]);
       }
     } finally {
@@ -259,7 +258,7 @@ export default function SearchScreen() {
       // Fetch fresh jobs
       await fetchJobs(true);
     } catch (error) {
-      console.error('Error refreshing:', error);
+      // Silent error handling for production
     } finally {
       setRefreshing(false);
     }
@@ -296,7 +295,7 @@ export default function SearchScreen() {
 
       {/* Job List */}
       {loading ? (
-        <ActivityIndicator size="large" color={COLORS.primary.black} />
+        <ActivityIndicator size="large" color={COLORS.primary} />
       ) : (
         <FlatList
           data={jobs}
@@ -312,8 +311,8 @@ export default function SearchScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={handleRefresh}
-              colors={[COLORS.primary.black]}
-              tintColor={COLORS.primary.black}
+              colors={[COLORS.primary]}
+              tintColor={COLORS.primary}
             />
           }
         />

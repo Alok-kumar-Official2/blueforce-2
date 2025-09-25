@@ -75,7 +75,7 @@ export const useDocumentUpload = () => {
 
       return response;
     } catch (error) {
-      console.error(`Error uploading ${docType}:`, error);
+      // Error in document upload
       
       setUploadState(docType, { 
         loading: false, 
@@ -193,7 +193,7 @@ export const useDocumentUpload = () => {
    * Use profile data directly instead
    */
   const setExistingDocuments = useCallback((_documents) => {
-    console.warn('setExistingDocuments is deprecated. Use profile data directly.');
+    // setExistingDocuments is deprecated. Use profile data directly.
     // No-op to prevent breaking existing code
   }, []);
 

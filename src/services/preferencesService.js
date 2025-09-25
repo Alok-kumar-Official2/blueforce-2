@@ -7,7 +7,7 @@ export const preferencesService = {
     } catch (error) {
       // Handle 404 as empty preferences
       if (error.message.includes('404')) {
-        console.log('Preferences not found - returning empty preferences');
+        // Preferences not found - returning empty preferences
         return {
           success: true,
           data: {

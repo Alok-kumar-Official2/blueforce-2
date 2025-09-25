@@ -39,15 +39,12 @@ export const getAllJobs = async (page = 1, searchQuery = '', jobType = '') => {
     // Fallback for old structure
     return response.data?.data || [];
   } catch (error) {
-    console.error('Get jobs error:', error.response?.data || error.message);
-
     // If it's a pagination error and we're not on page 1, try without pagination
     if (page > 1 && (
       error.response?.data?.details?.includes('range not satisfiable') ||
       error.response?.data?.error?.includes('range not satisfiable') ||
       error.message?.includes('range not satisfiable')
     )) {
-      console.log('Pagination not supported, falling back to page 1');
       return []; // Return empty array to indicate no more pages
     }
 
@@ -78,8 +75,6 @@ export const searchJobs = async (title = '', location = '', page = 1, limit = 10
       params.limit = limit;
     }
 
-    console.log('Search jobs with params:', params);
-
     const response = await API.get(`/jobs/search`, { params });
 
     // Handle the new API response structure
@@ -91,13 +86,10 @@ export const searchJobs = async (title = '', location = '', page = 1, limit = 10
     // Fallback for old structure
     return response.data?.data || response.data || [];
   } catch (error) {
-    console.error('Search API error:', error.response?.data || error.message);
-
     // Handle specific validation errors
     if (error.response?.status === 400) {
       const errorData = error.response.data;
       if (errorData?.error?.includes('at least 2 characters')) {
-        console.warn('Search term too short, returning empty results');
         return [];
       }
     }
@@ -159,43 +151,28 @@ export const filterJobsAdvanced = async (filters = {}) => {
       params.has_incentives = filters.has_incentives;
     }
 
-    console.log('Advanced filter params being sent to API:', params);
-
     // Try the advanced filter endpoint first
     try {
       const response = await API.get('/jobs', { params });
-      console.log('Advanced filter API response status:', response.status);
 
       // Handle the API response structure
       const result = response.data;
-      console.log('Advanced filter API result structure:', {
-        hasSuccess: !!result?.success,
-        hasData: !!result?.data,
-        dataType: Array.isArray(result?.data) ? 'array' : typeof result?.data,
-        dataLength: Array.isArray(result?.data) ? result.data.length : 'N/A'
-      });
 
       if (result?.success && Array.isArray(result.data)) {
-        console.log('Advanced filter successful:', result.data.length, 'jobs found');
         return result.data;
       }
 
       // Fallback for different response structures
       const jobs = result?.data || result || [];
       if (Array.isArray(jobs)) {
-        console.log('Advanced filter successful (fallback):', jobs.length, 'jobs found');
         return jobs;
       }
 
-      console.warn('Advanced filter returned non-array data:', typeof jobs);
       return [];
 
     } catch (apiError) {
-      console.error('Advanced filter API call failed:', apiError.response?.data || apiError.message);
-
       // If advanced filtering fails, try basic search with available params
       if (filters.title || filters.location) {
-        console.log('Falling back to basic search');
         return await searchJobs(filters.title || '', filters.location || '');
       }
 
@@ -203,7 +180,6 @@ export const filterJobsAdvanced = async (filters = {}) => {
     }
 
   } catch (error) {
-    console.error('Advanced filter error:', error.response?.data || error.message);
     throw error;
   }
 };
@@ -218,11 +194,8 @@ export const searchJobsByLocation = async (location, page = 1, limit = 10) => {
 
     // Validate minimum length
     if (!trimmedLocation || trimmedLocation.length < 2) {
-      console.warn('Location search requires at least 2 characters');
       return [];
     }
-
-    console.log('Attempting location search for:', trimmedLocation);
 
     // First try the dedicated location search endpoint
     try {
@@ -232,57 +205,47 @@ export const searchJobsByLocation = async (location, page = 1, limit = 10) => {
         limit,
       };
 
-      console.log('Trying location search endpoint with params:', locationParams);
       const locationResponse = await API.get('/jobs/locations/search', { params: locationParams });
 
       // Handle the API response structure
       const locationResult = locationResponse.data;
       if (locationResult?.success && Array.isArray(locationResult.data)) {
-        console.log('Location search successful:', locationResult.data.length, 'jobs found');
         return locationResult.data;
       }
 
       // Fallback for different response structures
       const locationJobs = locationResult?.data || locationResult || [];
       if (Array.isArray(locationJobs) && locationJobs.length > 0) {
-        console.log('Location search successful (fallback):', locationJobs.length, 'jobs found');
         return locationJobs;
       }
     } catch (locationError) {
-      console.warn('Location search endpoint failed:', locationError.response?.data || locationError.message);
+      // Continue to fallback
     }
 
     // Fallback to regular search API with location parameter
-    console.log('Falling back to regular search API with location');
     const searchParams = {
       location: trimmedLocation,
       page,
       limit,
     };
 
-    console.log('Fallback search params:', searchParams);
     const searchResponse = await API.get('/jobs/search', { params: searchParams });
 
     // Handle the API response structure
     const searchResult = searchResponse.data;
     if (searchResult?.success && Array.isArray(searchResult.data)) {
-      console.log('Fallback search successful:', searchResult.data.length, 'jobs found');
       return searchResult.data;
     }
 
     // Final fallback for different response structures
     const searchJobs = searchResult?.data || searchResult || [];
-    console.log('Final fallback result:', Array.isArray(searchJobs) ? searchJobs.length : 'not array', 'jobs');
     return Array.isArray(searchJobs) ? searchJobs : [];
 
   } catch (error) {
-    console.error('All location search methods failed:', error.response?.data || error.message);
-
     // Handle specific error cases
     if (error.response?.status === 400) {
       const errorData = error.response.data;
       if (errorData?.error?.includes('at least 2 characters')) {
-        console.warn('Location search term too short, returning empty results');
         return [];
       }
     }
@@ -340,8 +303,6 @@ export const filterJobs = async (filters = {}) => {
       params.page = page;
     }
 
-    console.log('Filter params being sent:', params);
-
     const response = await API.get('/jobs/filter', { params });
 
     // Handle the new API response structure
@@ -353,8 +314,6 @@ export const filterJobs = async (filters = {}) => {
     // Fallback for old structure
     return response.data?.data || response.data;
   } catch (error) {
-    console.error('Filter error:', error.response?.data || error.message);
-
     // Re-throw with more specific error info
     const errorMessage = error.response?.data?.error || error.response?.data?.message || error.message;
     throw new Error(errorMessage);

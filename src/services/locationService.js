@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
+import logger from '../utils/logger';
 
 const LOCATION_CACHE_KEY = 'cached_user_location';
 const LOCATION_CACHE_DURATION = 24 * 60 * 60 * 1000; // 24 hours in milliseconds
@@ -10,7 +11,7 @@ export class LocationService {
       const { status } = await Location.requestForegroundPermissionsAsync();
       return status === 'granted';
     } catch (error) {
-      console.error('Error requesting location permission:', error);
+      logger.error('Error requesting location permission:', error);
       return false;
     }
   }
@@ -21,7 +22,7 @@ export class LocationService {
       if (useCache) {
         const cached = await this.getCachedLocation();
         if (cached) {
-          console.log('Using cached location:', cached);
+          logger.debug('Using cached location:', cached);
           return cached;
         }
       }
@@ -32,7 +33,7 @@ export class LocationService {
         throw new Error('Location permission denied');
       }
 
-      console.log('Getting fresh location...');
+      logger.debug('Getting fresh location...');
       // Get current location
       const location = await Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.Balanced,
@@ -56,16 +57,16 @@ export class LocationService {
 
       // Cache the location
       await this.cacheLocation(locationData);
-      console.log('Location detected and cached:', locationData);
+      logger.debug('Location detected and cached:', locationData);
       
       return locationData;
     } catch (error) {
-      console.error('Error getting current location:', error);
+      logger.error('Error getting current location:', error);
       
       // Try to return cached location as fallback
       const cached = await this.getCachedLocation();
       if (cached) {
-        console.log('Using cached location as fallback:', cached);
+        logger.debug('Using cached location as fallback:', cached);
         return cached;
       }
       
@@ -90,7 +91,7 @@ export class LocationService {
       await AsyncStorage.removeItem(LOCATION_CACHE_KEY);
       return null;
     } catch (error) {
-      console.error('Error getting cached location:', error);
+      logger.error('Error getting cached location:', error);
       return null;
     }
   }
@@ -99,7 +100,7 @@ export class LocationService {
     try {
       await AsyncStorage.setItem(LOCATION_CACHE_KEY, JSON.stringify(locationData));
     } catch (error) {
-      console.error('Error caching location:', error);
+      logger.error('Error caching location:', error);
     }
   }
 
@@ -107,7 +108,7 @@ export class LocationService {
     try {
       await AsyncStorage.removeItem(LOCATION_CACHE_KEY);
     } catch (error) {
-      console.error('Error clearing location cache:', error);
+      logger.error('Error clearing location cache:', error);
     }
   }
 
@@ -147,7 +148,7 @@ export class LocationService {
       // Check if we have cached location data that's still valid
       const cached = await this.getCachedLocation();
       if (cached && !forceRefresh && this.isLocationValid(cached)) {
-        console.log('LocationService - Using cached complete location data');
+        logger.debug('LocationService - Using cached complete location data');
         return {
           latitude: cached.latitude,
           longitude: cached.longitude,
@@ -159,7 +160,7 @@ export class LocationService {
         };
       }
 
-      console.log('LocationService - Getting fresh complete location data...');
+      logger.debug('LocationService - Getting fresh complete location data...');
       
       // Check permissions
       const hasPermission = await this.requestLocationPermission();
@@ -201,7 +202,7 @@ export class LocationService {
                 
         country_code = address.isoCountryCode || 'IN';
         
-        console.log('LocationService - Reverse geocoding result:', {
+        logger.debug('LocationService - Reverse geocoding result:', {
           city, state, country_code, 
           full_address: address
         });
@@ -219,17 +220,17 @@ export class LocationService {
 
       // Cache the complete location data
       await this.cacheLocation(completeData);
-      console.log('LocationService - Complete location data obtained and cached:', completeData);
+      logger.debug('LocationService - Complete location data obtained and cached:', completeData);
       
       return completeData;
 
     } catch (error) {
-      console.error('LocationService - Error getting complete location data:', error);
+      logger.error('LocationService - Error getting complete location data:', error);
       
       // Try to return cached data even if expired
       const cached = await this.getCachedLocation();
       if (cached) {
-        console.log('LocationService - Using expired cached data as fallback');
+        logger.debug('LocationService - Using expired cached data as fallback');
         return {
           latitude: cached.latitude,
           longitude: cached.longitude,
@@ -242,7 +243,7 @@ export class LocationService {
       }
 
       // Instead of providing false coordinates, throw error to let user manually enter
-      console.log('LocationService - No cached data available, requiring manual input');
+      logger.debug('LocationService - No cached data available, requiring manual input');
       throw new Error('Location detection failed. Please enter your city and state manually.');
     }
   }
@@ -259,9 +260,9 @@ export class LocationService {
     
     const now = Date.now();
     const cacheAge = now - locationData.timestamp;
-    const isValid = cacheAge < CACHE_DURATION;
+    const isValid = cacheAge < LOCATION_CACHE_DURATION;
     
-    console.log('LocationService - Cache age:', Math.round(cacheAge / (1000 * 60 * 60)), 'hours');
+    logger.debug('LocationService - Cache age:', Math.round(cacheAge / (1000 * 60 * 60)), 'hours');
     return isValid;
   }
 }

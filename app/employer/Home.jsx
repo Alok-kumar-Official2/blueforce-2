@@ -3,7 +3,6 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -255,7 +254,7 @@ const EmployerHome = () => {
         </View>
       )}
 
-      {applications.slice(0, 5).map((application, index) => (
+      {applications.map((application, index) => (
         <View key={application.id || index} style={styles.applicationCard}>
           <View style={styles.applicationHeader}>
             <View style={styles.avatarContainer}>
@@ -314,13 +313,6 @@ const EmployerHome = () => {
             >
               <Ionicons name="eye" size={14} color={COLORS.background.primary} />
               <Text style={styles.viewProfileText}>View Profile</Text>
-            </TouchableOpacity>
-            <TouchableOpacity 
-              style={styles.messageButton}
-              onPress={() => Alert.alert('Coming Soon', 'Messaging functionality will be available soon!')}
-            >
-              <Ionicons name="chatbubble-outline" size={14} color={COLORS.primary} />
-              <Text style={styles.messageText}>Message</Text>
             </TouchableOpacity>
           </View>
         </View>

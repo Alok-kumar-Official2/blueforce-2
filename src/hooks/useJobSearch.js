@@ -76,7 +76,6 @@ export const useJobSearch = (initialQuery = '', searchDelay = 500) => {
           throw new Error(response.message || 'Search failed');
         }
       } catch (err) {
-        console.error('Search error:', err);
         setError(err.message || 'Failed to search jobs');
         setResults([]);
         setTotalResults(0);
@@ -134,7 +133,6 @@ export const useJobSearch = (initialQuery = '', searchDelay = 500) => {
         setSuggestions(response.data || []);
       }
     } catch (err) {
-      console.error('Suggestions error:', err);
       setSuggestions([]);
     }
   }, []);
@@ -163,7 +161,7 @@ export const useJobSearch = (initialQuery = '', searchDelay = 500) => {
         setHasMore(newResults.length === 10);
       }
     } catch (err) {
-      console.error('Load more error:', err);
+      // Silent error handling for production
     } finally {
       setLoading(false);
     }

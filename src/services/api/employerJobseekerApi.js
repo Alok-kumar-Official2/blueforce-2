@@ -1,5 +1,6 @@
 import { API_BASE_URL } from '../../config/api';
 import { handleTokenExpiration } from '../../contexts/AuthContext';
+import logger from '../../utils/logger';
 import { getToken } from '../../utils/secureStore';
 
 const API_BASE = API_BASE_URL;
@@ -60,8 +61,6 @@ const apiRequest = async (endpoint, options = {}) => {
  */
 export const searchJobseekers = async (filters = {}, page = 1, limit = 10) => {
   try {
-    console.log('🔍 Searching jobseekers with filters:', filters);
-    
     // Build query parameters
     const queryParams = new URLSearchParams({
       page: page.toString(),
@@ -80,16 +79,8 @@ export const searchJobseekers = async (filters = {}, page = 1, limit = 10) => {
       method: 'GET',
     });
 
-    console.log('✅ Jobseeker search successful:', {
-      total: data.total,
-      filtered_count: data.filtered_count,
-      page: data.page,
-      results: data.data?.length || 0
-    });
-
     return data;
   } catch (error) {
-    console.error('❌ Error searching jobseekers:', error);
     throw error;
   }
 };
@@ -100,14 +91,14 @@ export const searchJobseekers = async (filters = {}, page = 1, limit = 10) => {
  */
 export const getJobseekerStats = async () => {
   try {
-    console.log('📊 Fetching jobseeker statistics...');
+    logger.debug('📊 Fetching jobseeker statistics...');
     
     // Use search endpoint with no filters to get basic stats
     const data = await apiRequest('/employer/search-jobseekers?page=1&limit=1', {
       method: 'GET',
     });
 
-    console.log('✅ Jobseeker stats fetched successfully:', data);
+    logger.debug('✅ Jobseeker stats fetched successfully:', data);
 
     // Return stats in expected format
     return {
@@ -117,7 +108,7 @@ export const getJobseekerStats = async () => {
       remote_preferred: Math.floor((data.total || 0) * 0.4), // Estimate 40% remote ready
     };
   } catch (error) {
-    console.error('❌ Error fetching jobseeker stats:', error);
+    logger.error('❌ Error fetching jobseeker stats:', error);
     // Return default stats on error
     return {
       total: 0,
@@ -135,16 +126,16 @@ export const getJobseekerStats = async () => {
  */
 export const getJobseekerProfile = async (userId) => {
   try {
-    console.log('👤 Fetching jobseeker profile:', userId);
+    logger.debug('👤 Fetching jobseeker profile:', userId);
     
     const data = await apiRequest(`/employer/jobseeker/${userId}`, {
       method: 'GET',
     });
 
-    console.log('✅ Jobseeker profile fetched successfully');
+    logger.debug('✅ Jobseeker profile fetched successfully');
     return data;
   } catch (error) {
-    console.error('❌ Error fetching jobseeker profile:', error);
+    logger.error('❌ Error fetching jobseeker profile:', error);
     throw error;
   }
 };
@@ -157,16 +148,16 @@ export const getJobseekerProfile = async (userId) => {
  */
 export const toggleSaveJobseeker = async (userId, save = true) => {
   try {
-    console.log(`${save ? '💾' : '🗑️'} ${save ? 'Saving' : 'Unsaving'} jobseeker:`, userId);
+    logger.debug(`${save ? '💾' : '🗑️'} ${save ? 'Saving' : 'Unsaving'} jobseeker:`, userId);
     
     const data = await apiRequest(`/employer/jobseeker/${userId}/${save ? 'save' : 'unsave'}`, {
       method: 'POST',
     });
 
-    console.log(`✅ Jobseeker ${save ? 'saved' : 'unsaved'} successfully`);
+    logger.debug(`✅ Jobseeker ${save ? 'saved' : 'unsaved'} successfully`);
     return data;
   } catch (error) {
-    console.error(`❌ Error ${save ? 'saving' : 'unsaving'} jobseeker:`, error);
+    logger.error(`❌ Error ${save ? 'saving' : 'unsaving'} jobseeker:`, error);
     throw error;
   }
 };
@@ -179,16 +170,16 @@ export const toggleSaveJobseeker = async (userId, save = true) => {
  */
 export const getSavedJobseekers = async (page = 1, limit = 10) => {
   try {
-    console.log('📋 Fetching saved jobseekers...');
+    logger.debug('📋 Fetching saved jobseekers...');
     
     const data = await apiRequest(`/employer/saved-jobseekers?page=${page}&limit=${limit}`, {
       method: 'GET',
     });
 
-    console.log('✅ Saved jobseekers fetched successfully:', data.data?.length || 0);
+    logger.debug('✅ Saved jobseekers fetched successfully:', data.data?.length || 0);
     return data;
   } catch (error) {
-    console.error('❌ Error fetching saved jobseekers:', error);
+    logger.error('❌ Error fetching saved jobseekers:', error);
     throw error;
   }
 };
@@ -202,7 +193,7 @@ export const getSavedJobseekers = async (page = 1, limit = 10) => {
  */
 export const contactJobseeker = async (userId, message, jobId = null) => {
   try {
-    console.log('📧 Contacting jobseeker:', userId);
+    logger.debug('📧 Contacting jobseeker:', userId);
     
     const payload = {
       message,
@@ -214,10 +205,10 @@ export const contactJobseeker = async (userId, message, jobId = null) => {
       body: payload,
     });
 
-    console.log('✅ Jobseeker contacted successfully');
+    logger.debug('✅ Jobseeker contacted successfully');
     return data;
   } catch (error) {
-    console.error('❌ Error contacting jobseeker:', error);
+    logger.error('❌ Error contacting jobseeker:', error);
     throw error;
   }
 };

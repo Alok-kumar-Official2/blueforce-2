@@ -1,6 +1,7 @@
 // Auto Location Manager Service
 // Handles automatic location detection on login and periodic updates
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import logger from '../utils/logger';
 import { updateProfileData } from './api/profileApi';
 import { LocationService } from './locationService';
 
@@ -9,6 +10,9 @@ const LOCATION_CHECK_INTERVAL = 2 * 24 * 60 * 60 * 1000; // 2 days in millisecon
 const LOCATION_SETTINGS_KEY = '@auto_location_settings';
 
 export class AutoLocationManager {
+  // Race condition protection
+  static isUpdating = false;
+
   /**
    * Initialize auto location settings
    */
@@ -23,10 +27,10 @@ export class AutoLocationManager {
           loginLocationCheck: true
         };
         await AsyncStorage.setItem(LOCATION_SETTINGS_KEY, JSON.stringify(defaultSettings));
-        console.log('AutoLocationManager - Default settings initialized');
+        logger.info('Auto-location: Initialized default settings');
       }
     } catch (error) {
-      console.error('AutoLocationManager - Error initializing settings:', error);
+      logger.error('Auto-location: Error initializing settings:', error);
     }
   }
 
@@ -44,7 +48,7 @@ export class AutoLocationManager {
         loginLocationCheck: true
       };
     } catch (error) {
-      console.error('AutoLocationManager - Error getting settings:', error);
+      logger.error('Auto-location: Error getting settings:', error);
       return {
         autoLocationEnabled: true,
         lastUpdateCheck: null,
@@ -60,12 +64,16 @@ export class AutoLocationManager {
    */
   static async updateSettings(newSettings) {
     try {
+      if (!newSettings || typeof newSettings !== 'object') {
+        throw new Error('Invalid settings object provided');
+      }
+      
       const currentSettings = await this.getSettings();
       const updatedSettings = { ...currentSettings, ...newSettings };
       await AsyncStorage.setItem(LOCATION_SETTINGS_KEY, JSON.stringify(updatedSettings));
-      console.log('AutoLocationManager - Settings updated:', updatedSettings);
+      logger.debug('Auto-location: Settings updated:', newSettings);
     } catch (error) {
-      console.error('AutoLocationManager - Error updating settings:', error);
+      logger.error('Auto-location: Error updating settings:', error);
     }
   }
 
@@ -79,21 +87,21 @@ export class AutoLocationManager {
       const settings = await this.getSettings();
       
       if (!settings.autoLocationEnabled && !forceUpdate) {
-        console.log('AutoLocationManager - Auto location disabled, skipping update');
+        logger.debug('Auto-location: Auto location is disabled, skipping update');
         return false;
       }
 
       const shouldUpdate = await this.shouldUpdateLocation();
       
       if (shouldUpdate || forceUpdate) {
-        console.log('AutoLocationManager - Location update needed, starting update...');
+        logger.info('Auto-location: Update needed, performing location update');
         return await this.performLocationUpdate();
       } else {
-        console.log('AutoLocationManager - Location update not needed yet');
+        logger.debug('Auto-location: No update needed at this time');
         return false;
       }
     } catch (error) {
-      console.error('AutoLocationManager - Error in checkAndUpdateLocation:', error);
+      logger.error('Auto-location: Error in checkAndUpdateLocation:', error);
       return false;
     }
   }
@@ -107,7 +115,7 @@ export class AutoLocationManager {
       const lastUpdateStr = await AsyncStorage.getItem(LOCATION_UPDATE_KEY);
       
       if (!lastUpdateStr) {
-        console.log('AutoLocationManager - No previous location update found');
+        logger.debug('Auto-location: First time check, update needed');
         return true; // First time, should update
       }
 
@@ -118,13 +126,13 @@ export class AutoLocationManager {
       
       const shouldUpdate = timeSinceUpdate > settings.updateInterval;
       
-      console.log('AutoLocationManager - Time since last update:', 
+      logger.debug('Auto-location: Time since last update:', 
         Math.round(timeSinceUpdate / (1000 * 60 * 60)), 'hours');
-      console.log('AutoLocationManager - Should update:', shouldUpdate);
+      logger.debug('Auto-location: Should update:', shouldUpdate);
       
       return shouldUpdate;
     } catch (error) {
-      console.error('AutoLocationManager - Error checking update time:', error);
+      logger.error('Auto-location: Error checking update schedule:', error);
       return false;
     }
   }
@@ -134,13 +142,19 @@ export class AutoLocationManager {
    * @returns {boolean} Whether update was successful
    */
   static async performLocationUpdate() {
+    if (this.isUpdating) {
+      logger.debug('Auto-location: Update already in progress, skipping');
+      return false;
+    }
+
     try {
-      console.log('AutoLocationManager - Starting location update...');
+      this.isUpdating = true;
+      logger.info('Auto-location: Starting location update process');
       
       // Get complete location data with automatic city/state detection
       const locationData = await LocationService.getCompleteLocationData(true);
       
-      console.log('AutoLocationManager - Location data obtained:', {
+      logger.info('Auto-location: Location detected:', {
         city: locationData.city,
         state: locationData.state,
         coordinates: `${locationData.latitude}, ${locationData.longitude}`,
@@ -154,26 +168,27 @@ export class AutoLocationManager {
         // Record successful update timestamp
         await AsyncStorage.setItem(LOCATION_UPDATE_KEY, Date.now().toString());
         await this.updateSettings({ lastUpdateCheck: Date.now() });
-        
-        console.log('AutoLocationManager - Location update completed successfully');
+        logger.info('Auto-location: Profile updated successfully');
         return true;
       } else {
-        console.log('AutoLocationManager - Profile update failed, but location was detected');
+        logger.warn('Auto-location: Profile update failed');
         // Still record the attempt to avoid repeated failures
         await this.updateSettings({ lastUpdateCheck: Date.now() });
         return false;
       }
     } catch (error) {
-      console.error('AutoLocationManager - Error performing location update:', error);
+      logger.error('Auto-location: Location update failed:', error);
       
       // If it's a location detection error, don't retry soon
       if (error.message.includes('Location detection failed') || 
           error.message.includes('Location permission denied')) {
         await this.updateSettings({ lastUpdateCheck: Date.now() });
-        console.log('AutoLocationManager - Location detection failed, marked for manual input');
+        logger.debug('Auto-location: Recorded failed attempt to avoid retry loop');
       }
       
       return false;
+    } finally {
+      this.isUpdating = false;
     }
   }
 
@@ -194,19 +209,19 @@ export class AutoLocationManager {
         }
       };
 
-      console.log('AutoLocationManager - Updating profile with location:', profilePayload);
+      logger.debug('Auto-location: Updating profile with location data');
       
       const result = await updateProfileData(profilePayload);
       
       if (result) {
-        console.log('AutoLocationManager - Profile location updated successfully');
+        logger.debug('Auto-location: Profile API update successful');
         return true;
       } else {
-        console.log('AutoLocationManager - Profile update returned no result');
+        logger.warn('Auto-location: Profile API update returned false');
         return false;
       }
     } catch (error) {
-      console.error('AutoLocationManager - Error updating profile location:', error);
+      logger.error('Auto-location: Profile update error:', error);
       
       // Don't throw error for profile update failures - location was still detected
       // This allows the system to continue working even if API is temporarily unavailable
@@ -221,12 +236,12 @@ export class AutoLocationManager {
    */
   static async handleLoginLocationUpdate(userId) {
     try {
-      console.log(`AutoLocationManager - Handling login location update for user: ${userId}`);
+      logger.info('Auto-location: Handling login location update for user:', userId);
       
       const settings = await this.getSettings();
       
       if (!settings.loginLocationCheck) {
-        console.log('AutoLocationManager - Login location check disabled');
+        logger.debug('Auto-location: Login location check is disabled');
         return { success: false, reason: 'disabled' };
       }
 
@@ -252,7 +267,7 @@ export class AutoLocationManager {
             };
           }
         } catch (error) {
-          console.log('AutoLocationManager - Auto location failed, will require manual input:', error.message);
+          logger.error('Auto-location: Login location detection failed:', error);
           return { 
             success: false, 
             reason: 'location_detection_failed',
@@ -279,7 +294,7 @@ export class AutoLocationManager {
         }
       }
     } catch (error) {
-      console.error('AutoLocationManager - Error in login location update:', error);
+      logger.error('Auto-location: Login location update error:', error);
       return { 
         success: false, 
         error: error.message,
@@ -313,7 +328,7 @@ export class AutoLocationManager {
         updateInterval: Math.round(settings.updateInterval / (1000 * 60 * 60 * 24)) // in days
       };
     } catch (error) {
-      console.error('AutoLocationManager - Error getting status:', error);
+      logger.error('Auto-location: Error getting status:', error);
       return {
         autoLocationEnabled: false,
         error: error.message
@@ -327,7 +342,7 @@ export class AutoLocationManager {
    */
   static async manualLocationUpdate() {
     try {
-      console.log('AutoLocationManager - Manual location update triggered');
+      logger.info('Auto-location: Manual location update triggered');
       const success = await this.performLocationUpdate();
       
       if (success) {
@@ -344,7 +359,7 @@ export class AutoLocationManager {
         };
       }
     } catch (error) {
-      console.error('AutoLocationManager - Error in manual update:', error);
+      logger.error('Auto-location: Manual update error:', error);
       return {
         success: false,
         error: error.message,
@@ -358,7 +373,7 @@ export class AutoLocationManager {
    */
   static async disableAutoLocation() {
     await this.updateSettings({ autoLocationEnabled: false });
-    console.log('AutoLocationManager - Auto location updates disabled');
+    logger.info('Auto-location: Automatic location updates disabled');
   }
 
   /**
@@ -366,6 +381,6 @@ export class AutoLocationManager {
    */
   static async enableAutoLocation() {
     await this.updateSettings({ autoLocationEnabled: true });
-    console.log('AutoLocationManager - Auto location updates enabled');
+    logger.info('Auto-location: Automatic location updates enabled');
   }
 }

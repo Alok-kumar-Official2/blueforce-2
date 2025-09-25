@@ -1,16 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
-  Alert,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  ScrollView,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+    ActivityIndicator,
+    Alert,
+    KeyboardAvoidingView,
+    Modal,
+    Platform,
+    ScrollView,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from 'react-native';
 import { COLORS } from '../../../constant/colors';
 import { useReferenceData } from '../../hooks/useReferenceData';
@@ -55,7 +55,7 @@ const EditProfileModal = ({ visible, onClose, profileData, onUpdate }) => {
         line_2: profileData.companyInfo?.companyAddress?.split(',')[1] || '',
         city: profileData.companyInfo?.city || '',
         state: profileData.companyInfo?.state || '',
-        country_code: profileData.companyInfo?.country_code || 'IN',
+        country_code: 'IN',
         postal_code: profileData.companyInfo?.postal_code || '',
       });
     }
@@ -90,13 +90,7 @@ const EditProfileModal = ({ visible, onClose, profileData, onUpdate }) => {
       }
     }
 
-    // Phone validation (if provided)
-    if (formData.phone?.trim()) {
-      const phoneRegex = /^[\+]?[1-9][\d]{0,15}$/;
-      if (!phoneRegex.test(formData.phone.trim().replace(/[\s\-\(\)]/g, ''))) {
-        errors.push('Please enter a valid phone number');
-      }
-    }
+    // Phone field is disabled and not validated
 
     // Website validation (if provided)
     if (formData.website?.trim()) {
@@ -150,9 +144,10 @@ const EditProfileModal = ({ visible, onClose, profileData, onUpdate }) => {
     try {
       setLoading(true);
       
-      // Prepare data for API
+      // Prepare data for API - exclude phone as it's disabled
+      const { phone, ...dataWithoutPhone } = formData;
       const updateData = {
-        ...formData,
+        ...dataWithoutPhone,
         size: parseInt(formData.size) || 0,
         founded_year: parseInt(formData.founded_year) || null,
         is_agency: profileData?.is_agency || false,
@@ -175,18 +170,19 @@ const EditProfileModal = ({ visible, onClose, profileData, onUpdate }) => {
     }
   };
 
-  const renderInput = (label, field, placeholder, keyboardType = 'default', multiline = false) => (
+  const renderInput = (label, field, placeholder, keyboardType = 'default', multiline = false, disabled = false) => (
     <View style={styles.inputGroup}>
       <Text style={styles.inputLabel}>{label}</Text>
       <TextInput
-        style={[styles.textInput, multiline && styles.textArea]}
+        style={[styles.textInput, multiline && styles.textArea, disabled && styles.disabledInput]}
         value={formData[field]}
-        onChangeText={(value) => handleInputChange(field, value)}
+        onChangeText={disabled ? undefined : (value) => handleInputChange(field, value)}
         placeholder={placeholder}
         placeholderTextColor={COLORS.text.secondary}
         keyboardType={keyboardType}
         multiline={multiline}
         numberOfLines={multiline ? 3 : 1}
+        editable={!disabled}
       />
     </View>
   );
@@ -251,7 +247,7 @@ const EditProfileModal = ({ visible, onClose, profileData, onUpdate }) => {
             <Text style={styles.sectionTitle}>Contact Information</Text>
             {renderInput('Contact Person *', 'contactPerson', 'Enter contact person name')}
             {renderInput('Email *', 'email', 'contact@company.com', 'email-address')}
-            {renderInput('Phone', 'phone', '+1234567890', 'phone-pad')}
+            {renderInput('Phone', 'phone', '+1234567890', 'phone-pad', false, true)}
           </View>
 
           {/* Address Information */}
@@ -261,7 +257,7 @@ const EditProfileModal = ({ visible, onClose, profileData, onUpdate }) => {
             {renderInput('Address Line 2', 'line_2', 'Suite, floor, etc.')}
             {renderInput('City', 'city', 'City name')}
             {renderInput('State', 'state', 'State name')}
-            {renderInput('Country Code', 'country_code', 'e.g., IN, US')}
+            {renderInput('Country Code', 'country_code', 'IN', 'default', false, true)}
             {renderInput('Postal Code', 'postal_code', '123456')}
           </View>
         </ScrollView>
@@ -345,6 +341,11 @@ const styles = {
   textArea: {
     minHeight: 80,
     textAlignVertical: 'top',
+  },
+  disabledInput: {
+    backgroundColor: COLORS.background.secondary,
+    color: COLORS.text.muted,
+    opacity: 0.6,
   },
 };
 

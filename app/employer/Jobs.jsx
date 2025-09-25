@@ -30,12 +30,10 @@ import JobPostForm from '../../src/components/employer/JobPostForm';
 // Additional Components
 const JobCard = require('../../src/components/employer/JobCard').default;
 const StatsCard = require('../../src/components/employer/StatsCard').default;
-const JobActionsModal = require('../../src/components/employer/JobActionsModal').default;
 const PostJobButton = require('../../src/components/employer/PostJobButton').default;
 
 const EmployerJobs = () => {
   // State management
-  const [showJobActions, setShowJobActions] = useState(null);
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -142,60 +140,23 @@ const EmployerJobs = () => {
     }
   };
 
-  // Handle job actions
-  const handleJobAction = async (jobId, action) => {
-    const job = jobs.find(j => j.id === jobId);
+  // Handle job press to view details
+  const handleJobPress = async (jobId) => {
+    try {
+      setLoading(true);
+      // Fetch full job details for viewing
+      const { getJobById } = await import('../../src/services/api/employerJobApi');
+      const jobDetails = await getJobById(jobId);
 
-    switch (action) {
-      case 'view':
-        try {
-          setLoading(true);
-          // Fetch full job details for viewing
-          const { getJobById } = await import('../../src/services/api/employerJobApi');
-          const jobDetails = await getJobById(jobId);
-
-          // Extract the job data from the API response
-          const jobData = jobDetails.data || jobDetails;
-          setSelectedJob(jobData);
-          setShowJobDetails(true);
-        } catch (error) {
-          Alert.alert('Error', 'Failed to load job details. Please try again.');
-        } finally {
-          setLoading(false);
-        }
-        break;
-      case 'edit':
-        try {
-          setLoading(true);
-          // Fetch full job details for editing
-          const { getJobById } = await import('../../src/services/api/employerJobApi');
-          const jobDetails = await getJobById(jobId);
-
-          // Extract the job data from the API response
-          const jobData = jobDetails.data || jobDetails;
-          setSelectedJob(jobData);
-          setShowJobEditForm(true);
-        } catch (error) {
-          Alert.alert('Error', 'Failed to load job details for editing. Please try again.');
-        } finally {
-          setLoading(false);
-        }
-        break;
-      case 'applications':
-        setSelectedJob(job);
-        setShowApplications(true);
-        break;
-      case 'delete':
-        handleDeleteJob(jobId);
-        break;
-      case 'duplicate':
-        handleDuplicateJob(jobId);
-        break;
-      default:
-        // Handle other actions
+      // Extract the job data from the API response
+      const jobData = jobDetails.data || jobDetails;
+      setSelectedJob(jobData);
+      setShowJobDetails(true);
+    } catch (error) {
+      Alert.alert('Error', 'Failed to load job details. Please try again.');
+    } finally {
+      setLoading(false);
     }
-
-    setShowJobActions(null);
   };
 
   // Handle create job
@@ -349,8 +310,7 @@ const EmployerJobs = () => {
           <JobCard
             job={job}
             applicationCount={applicationCounts[job.id] || 0}
-            onPress={handleJobAction}
-            onMenuPress={setShowJobActions}
+            onPress={() => handleJobPress(job.id)}
             formatSalary={formatSalary}
             formatDate={formatDate}
           />
@@ -367,16 +327,7 @@ const EmployerJobs = () => {
         contentContainerStyle={styles.listContainer}
       />
 
-      {/* Job Actions Modal */}
-      <JobActionsModal
-        visible={showJobActions !== null}
-        onClose={() => setShowJobActions(null)}
-        onAction={(action) => {
-          const jobId = showJobActions;
-          setShowJobActions(null);
-          handleJobAction(jobId, action);
-        }}
-      />
+
 
       {/* Job Post Form Modal */}
       <JobPostForm

@@ -1,9 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import {
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from 'react-native';
 import { moderateScale, scale, verticalScale } from '../../utils/scaling';
 
@@ -11,7 +11,6 @@ const JobCard = ({
   job,
   applicationCount = 0,
   onPress,
-  onMenuPress,
   formatSalary,
   formatDate
 }) => {
@@ -112,17 +111,7 @@ const JobCard = ({
           </View>
         </View>
 
-        <TouchableOpacity
-          style={styles.menuButton}
-          onPress={(e) => {
-            e.stopPropagation();
-            onMenuPress(job.id);
-          }}
-        >
-          <View style={styles.menuIconContainer}>
-            <Ionicons name="ellipsis-vertical" size={14} color="#000" />
-          </View>
-        </TouchableOpacity>
+
       </View>
 
       {/* Single Line Description */}
@@ -230,17 +219,6 @@ const styles = StyleSheet.create({
     fontSize: moderateScale(11),
     color: '#333',
     fontWeight: '500',
-  },
-  menuButton: {
-    padding: scale(2),
-  },
-  menuIconContainer: {
-    width: scale(24),
-    height: scale(24),
-    borderRadius: scale(6),
-    backgroundColor: '#f5f5f5',
-    justifyContent: 'center',
-    alignItems: 'center',
   },
   description: {
     fontSize: moderateScale(13),

@@ -63,7 +63,6 @@ export const useAppliedJobs = () => {
       }
 
     } catch (err) {
-      console.error('Error fetching applied jobs:', err);
       setError(err.message || 'Failed to fetch applied jobs');
       // Set empty array on error to prevent UI issues
       setAppliedJobs([]);
@@ -147,23 +146,19 @@ export const useAppliedJobs = () => {
       // Check if application is already withdrawn
       const existingApp = appliedJobs.find(app => app.id === applicationId);
       if (!existingApp) {
-        console.log('Application not found in current list, may already be withdrawn');
         return true;
       }
 
-      console.log('Withdrawing application via hook:', applicationId);
       await withdrawApplication(applicationId);
 
       // Remove the withdrawn application from the list immediately
       setAppliedJobs(prev => {
         const filtered = prev.filter(app => app.id !== applicationId);
-        console.log('Removed application from list. Remaining:', filtered.length);
         return filtered;
       });
 
       return true;
     } catch (err) {
-      console.error('withdrawJobApplication error:', err);
 
       // If it's already withdrawn, just remove it from the list
       if (err.message?.includes('already withdrawn')) {

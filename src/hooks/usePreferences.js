@@ -55,7 +55,7 @@ export const usePreferences = () => {
     } catch (err) {
       // Don't set error for "Preferences not found" - it's a normal case
       if (err.message !== 'Preferences not found') {
-        console.error('Preferences fetch exception:', err);
+        // Preferences fetch exception
         setError(err.message);
       } else {
         // Set empty preferences for new users
@@ -88,11 +88,11 @@ export const usePreferences = () => {
     try {
       setError(null);
       
-      // console.log('Updating preferences with data:', preferencesData);
+
       const result = await updatePreferences(preferencesData);
       
       if (result.success) {
-        // console.log('Raw preferences update response:', result.data);
+
 
         // Handle the response - it might be nested or direct
         let updatedPreferences = result.data;
@@ -104,11 +104,11 @@ export const usePreferences = () => {
           updatedPreferences = result.data.data;
         }
 
-        // console.log('Extracted updated preferences data:', updatedPreferences);
+
 
         // Transform the updated preferences data
         const transformedPreferences = transformPreferencesData(updatedPreferences);
-        // console.log('Transformed updated preferences:', transformedPreferences);
+
 
         // Update preferences in local state
         setPreferences(transformedPreferences);

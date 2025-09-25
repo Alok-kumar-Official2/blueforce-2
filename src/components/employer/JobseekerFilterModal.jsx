@@ -66,7 +66,7 @@ const JobseekerFilterModal = ({ visible, onClose, onApply, initialFilters = {} }
   };
 
   const handleReset = () => {
-    setFilters({
+    const emptyFilters = {
       name: '',
       headline: '',
       current_location: '',
@@ -84,7 +84,13 @@ const JobseekerFilterModal = ({ visible, onClose, onApply, initialFilters = {} }
       notice_period: '',
       highest_education_level: '',
       currentRole: '',
-    });
+    };
+    
+    setFilters(emptyFilters);
+    
+    // Immediately apply the reset (empty filters) and close modal
+    onApply({});
+    onClose();
   };
 
   const getActiveFiltersCount = () => {

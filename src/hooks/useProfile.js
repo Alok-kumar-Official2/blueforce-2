@@ -215,9 +215,7 @@ export const useProfile = () => {
       updatedAt: apiData.updated_at
     };
 
-    // console.log('Final transformed data - headline:', transformed.headline);
-    // console.log('Final transformed data - currentRole:', transformed.currentRole);
-    // console.log('Final transformed data - title:', transformed.title);
+
     return transformed;
   };
 
@@ -339,7 +337,7 @@ export const useProfile = () => {
       setLoading(true);
       setError(null);
 
-      // console.log('Updating profile with payload:', updates);
+
 
       const authToken = token || await getToken();
       if (!authToken) {
@@ -363,16 +361,16 @@ export const useProfile = () => {
         }
       };
 
-      // console.log('Flattened payload for API:', flattenedPayload);
+
 
       const response = await apiClient.put('/jobseeker/profile', apiPayload);
 
-      // console.log('Update API response status:', response.status);
+
 
       // Check if the response contains the updated profile data or just a success message
       if (response.message && !response.user) {
         // API returned success message only, need to refetch profile data
-        // console.log('API returned success message only, refetching profile...');
+
         await fetchUserProfile();
         return { success: true, message: response.message };
       } else {
@@ -382,7 +380,7 @@ export const useProfile = () => {
         return { success: true, data: transformedProfile };
       }
     } catch (err) {
-      console.error('Error updating profile:', err);
+      // Error updating profile
       setError(err.message);
       return { success: false, error: err.message || 'Failed to update profile' };
     } finally {

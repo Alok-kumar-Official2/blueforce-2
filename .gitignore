@@ -110,3 +110,13 @@ pids
 # Temporary folders
 tmp/
 temp/
+
+# Production builds
+*.apk
+*.aab
+*.ipa
+eas-build-*/
+
+# Development documentation (if any remain)
+**/DEV_*.md
+**/DEVELOPMENT*.md

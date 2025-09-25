@@ -26,7 +26,7 @@ export const useReferenceData = () => {
       const data = await getAllReferenceData();
       setReferenceData(data);
     } catch (err) {
-      console.error('Error loading reference data:', err);
+      // Error loading reference data
       setError(err.message || 'Failed to load reference data');
       
       // Set fallback data in case of error

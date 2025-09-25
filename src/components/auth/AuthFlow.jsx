@@ -12,14 +12,14 @@ const AuthFlow = () => {
 
   useEffect(() => {
     // If user is already authenticated, navigate to appropriate dashboard
-    if (!loading && token) {
+    if (!loading && token && userType) {
       if (userType === 'employer') {
-        router.push('/employer/Home');
+        router.replace('/employer/Home');
       } else {
-        router.push('/(tabs)/Home');
+        router.replace('/(tabs)/Home');
       }
     }
-  }, [token, loading, userType]);
+  }, [token, loading, userType, router]);
 
   useEffect(() => {
     // Show animated logo for 2 seconds then go to user type selection
@@ -30,8 +30,17 @@ const AuthFlow = () => {
     return () => clearTimeout(timer);
   }, []);
 
-  // Show animated logo while loading or if user is authenticated
-  if (loading || token) {
+  // Show animated logo while loading
+  if (loading) {
+    return (
+      <View style={styles.splashContainer}>
+        <AnimatedLogo size="large" showCompanyName={true} />
+      </View>
+    );
+  }
+
+  // If authenticated, show logo briefly while navigating
+  if (token && userType) {
     return (
       <View style={styles.splashContainer}>
         <AnimatedLogo size="large" showCompanyName={true} />

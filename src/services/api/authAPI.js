@@ -10,14 +10,11 @@ import { apiClient } from './apiClient';
 class AuthAPI {
   // Jobseeker Authentication
   async sendJobseekerRegistrationOTP(data) {
-    console.log('API Call: sendJobseekerRegistrationOTP', API_ENDPOINTS.WORKER_REGISTER, data);
     const response = await apiClient.publicPost(API_ENDPOINTS.WORKER_REGISTER, data);
-    console.log('API Response: sendJobseekerRegistrationOTP', response);
     return response;
   }
 
   async verifyJobseekerRegistrationOTP(data) {
-    console.log('API Call: verifyJobseekerRegistrationOTP', API_ENDPOINTS.WORKER_REGISTER_VERIFY, data);
     const response = await apiClient.publicPost(API_ENDPOINTS.WORKER_REGISTER_VERIFY, data);
     console.log('API Response: verifyJobseekerRegistrationOTP', response);
     return response;

@@ -7,12 +7,14 @@ const LOG_LEVELS = {
   DEBUG: 3,
 };
 
+const IS_DEVELOPMENT = __DEV__;
 const CURRENT_LOG_LEVEL = IS_DEVELOPMENT ? LOG_LEVELS.DEBUG : LOG_LEVELS.ERROR;
+const SENTRY_DSN = process.env.EXPO_PUBLIC_SENTRY_DSN;
 
 class Logger {
   constructor() {
     this.isDevelopment = IS_DEVELOPMENT;
-    this.isProduction = IS_PRODUCTION;
+    this.isProduction = !IS_DEVELOPMENT;
   }
 
   // Error logging - always enabled
