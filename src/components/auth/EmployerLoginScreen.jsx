@@ -98,8 +98,14 @@ const EmployerLoginScreen = ({ onBack, onSignupPress }) => {
 
       if (response.success) {
         setOtpData(response);
+        setOtp(''); // Clear any existing OTP
         setStep(2);
         startCountdown();
+
+        // Focus OTP input after a small delay to ensure component is rendered
+        setTimeout(() => {
+          otpInputRef.current?.focus();
+        }, 100);
 
         Alert.alert(
           'OTP Sent!',
@@ -244,11 +250,17 @@ const EmployerLoginScreen = ({ onBack, onSignupPress }) => {
                   label="Enter OTP"
                   placeholder="6-digit OTP"
                   value={otp}
-                  onChangeText={setOtp}
+                  onChangeText={(text) => {
+                    // Ensure only numbers are entered and limit to 6 digits
+                    const numericValue = text.replace(/[^0-9]/g, '').slice(0, 6);
+                    setOtp(numericValue);
+                  }}
                   keyboardType="number-pad"
                   maxLength={6}
                   leftIcon="lock-closed-outline"
                   autoFocus
+                  textContentType="oneTimeCode"
+                  selectTextOnFocus
                 />
 
                 {countdown > 0 && (

@@ -2,7 +2,7 @@
   "expo": {
     "name": "BlueForce",
     "slug": "blueforce-app",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "Find blue-collar jobs easily with BlueForce - connecting job seekers with employers.",
     "extra": {
       "EXPO_PUBLIC_API_BASE_URL": "https://devapi.blueforce.app",
@@ -12,14 +12,14 @@
       }
     },
     "orientation": "portrait",
-    "icon": "./assets/images/bf_Logo.png",
+    "icon": "./assets/images/bf_Logo_1024x1024_padded.png",
     "scheme": "blueforce",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.blueforce.app",
-      "buildNumber": "1",
+      "buildNumber": "2",
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "This app uses location to help you find nearby jobs and update your profile location for better job matching.",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "This app uses location to help you find nearby jobs and update your profile location for better job matching."
@@ -27,15 +27,12 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/bf_Logo.png",
+        "foregroundImage": "./assets/images/bf_Logo_1024x1024_padded.png",
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
       "package": "com.blueforce.app",
-      "versionCode": 1,
-      "compileSdkVersion": 35,
-      "targetSdkVersion": 35,
-      "buildToolsVersion": "35.0.0",
+      "versionCode": 6,
       "permissions": [
         "ACCESS_FINE_LOCATION",
         "ACCESS_COARSE_LOCATION",
