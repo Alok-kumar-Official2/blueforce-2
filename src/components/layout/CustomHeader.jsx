@@ -31,10 +31,10 @@ const CustomHeader = ({ title = "BLUEFORCE CERTIFIED", showLogout = false }) => 
       >
         {/* Left - BlueForce Logo and Name */}
         <View className="flex-row items-center flex-1">
-          <BFLogo size="small" />
+          
           <Text 
             style={{ color: COLORS.text.primary }} 
-            className="font-semibold text-lg"
+            className="font-semibold text-lg "
             numberOfLines={1}
           >
             BLUEFORCE

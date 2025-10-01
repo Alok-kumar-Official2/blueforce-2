@@ -15,7 +15,7 @@ const BFLogo = ({ size = 'medium', style }) => {
   return (
     <View style={[styles.container, style]}>
       <Image 
-        source={require('../../../assets/images/bf_Logo.png')}
+        source={require('../../../assets/images/bf_Logo_header.png')}
         style={[styles.logo, { width: logoSize, height: logoSize }]}
         resizeMode="contain"
       />

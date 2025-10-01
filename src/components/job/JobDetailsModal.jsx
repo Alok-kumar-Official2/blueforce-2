@@ -17,17 +17,17 @@ const JobDetailsModal = ({ visible, job, onClose, onWithdraw, profileData }) => 
   
   // Use applied jobs hook
   const {
-    isJobApplied,
     submitJobApplication,
     withdrawJobApplication,
-    refreshAppliedJobs
+    refreshAppliedJobs,
+    appliedJobsMap
   } = useAppliedJobs();
 
   if (!job) return null;
 
-  // Check if this job is applied using the hook
+  // Check if this job is applied using the appliedJobsMap
   const jobId = job.id || job._id;
-  const isApplied = isJobApplied(jobId);
+  const isApplied = appliedJobsMap.has(String(jobId));
 
   const handleApply = async () => {
     if (isApplied) {

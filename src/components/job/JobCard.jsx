@@ -1,21 +1,30 @@
 // components/JobCard.jsx
 
 import { MaterialIcons } from '@expo/vector-icons';
-import { memo, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { Alert, Text, TouchableOpacity, View } from 'react-native';
 import { COLORS } from '../../../constant/colors';
 import { useAppliedJobs } from '../../hooks/useAppliedJobs';
+import { eventEmitter, JOB_EVENTS } from '../../utils/eventEmitter';
 
 function JobCard({ job, onJobPress }) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [applying, setApplying] = useState(false);
+  const [localApplied, setLocalApplied] = useState(false);
 
   // Use applied jobs hook directly
-  const { isJobApplied, submitJobApplication } = useAppliedJobs();
+  const { submitJobApplication, appliedJobsMap } = useAppliedJobs();
 
-  // Check if this job is applied - simple check
+  // Check if this job is applied - using appliedJobsMap and local state
   const jobId = job.id || job._id;
-  const isApplied = isJobApplied(jobId);
+  const isApplied = localApplied || appliedJobsMap.has(String(jobId));
+
+  // Sync with applied jobs map only if not locally applied
+  useEffect(() => {
+    if (!localApplied && appliedJobsMap.has(String(jobId))) {
+      setLocalApplied(true);
+    }
+  }, [appliedJobsMap, jobId, localApplied]);
 
   const MAX_DESCRIPTION_LENGTH = 90; // Characters to show before truncation
   const shouldTruncate = job.description && job.description.length > MAX_DESCRIPTION_LENGTH;
@@ -40,11 +49,45 @@ function JobCard({ job, onJobPress }) {
     try {
       setApplying(true);
       
-      // Use the hook's submit function which handles the refresh
-      await submitJobApplication(jobId);
+      // Set local state immediately for instant UI feedback
+      setLocalApplied(true);
+      
+      // Prepare complete job data for submission
+      const completeJobData = {
+        ...job,
+        id: jobId,
+        title: job.title || 'Unknown Position',
+        company: {
+          name: job.company?.name || job.organisation?.name || 'Unknown Company',
+          ...(job.company || job.organisation)
+        },
+        company_name: job.company?.name || job.organisation?.name || 'Unknown Company',
+        organisation: job.organisation || job.company,
+        location: typeof job.location === 'object' ? 
+          [job.location?.city, job.location?.region || job.location?.state, job.location?.country]
+            .filter(Boolean).join(', ') : 
+          job.location || 'Unknown Location',
+        salary: job.salary || null,
+        employment_type: job.employment_type || null,
+        description: job.description || '',
+        requirements: job.requirements || '',
+        published_at: job.published_at || job.created_at || new Date().toISOString(),
+        created_at: job.created_at || new Date().toISOString()
+      };
+      
+      // Use the hook's submit function
+      await submitJobApplication(jobId, null, completeJobData);
+      
+      // Emit event for other components to listen
+      eventEmitter.emit(JOB_EVENTS.APPLICATION_SUBMITTED, {
+        jobId,
+        jobDetails: completeJobData
+      });
       
       Alert.alert('Success', 'Application submitted successfully!');
     } catch (error) {
+      // Revert local state only if the API call fails
+      setLocalApplied(false);
       Alert.alert('Error', error.message || 'Failed to submit application');
     } finally {
       setApplying(false);
@@ -186,4 +229,11 @@ function JobCard({ job, onJobPress }) {
   );
 }
 
-export default memo(JobCard);
+// Memoize the component with proper comparison
+export default memo(JobCard, (prevProps, nextProps) => {
+  // Compare job IDs and other relevant props
+  const prevJobId = prevProps.job?.id || prevProps.job?._id;
+  const nextJobId = nextProps.job?.id || nextProps.job?._id;
+  
+  return prevJobId === nextJobId && prevProps.job === nextProps.job;
+});

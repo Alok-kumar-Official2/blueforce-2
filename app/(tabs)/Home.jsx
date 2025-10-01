@@ -20,6 +20,7 @@ import JobCard from '../../src/components/job/JobCard';
 import JobDetailsModal from '../../src/components/job/JobDetailsModal';
 import { useProfile } from '../../src/hooks/useProfile';
 import { getAllJobs } from '../../src/services/job/JobService';
+import { eventEmitter, JOB_EVENTS } from '../../src/utils/eventEmitter';
 
 // Add these imports at the top of app/(tabs)/Home.jsx
 import AppliedJobsModal from '../../src/components/jobs/AppliedJobsModal';
@@ -124,6 +125,31 @@ export default function HomeScreen() {
     }, [refreshAppliedJobs])
   );
 
+  // Listen for job application events
+  useEffect(() => {
+    const handleApplicationEvent = () => {
+      // Wait a bit for the API to process, then force refresh
+      setTimeout(() => {
+        refreshAppliedJobs();
+      }, 1500);
+    };
+
+    const handleStatusUpdate = (data) => {
+      // Force refresh to update UI immediately
+      refreshAppliedJobs();
+    };
+
+    const unsubscribeApplication = eventEmitter.on(JOB_EVENTS.APPLICATION_SUBMITTED, handleApplicationEvent);
+    const unsubscribeStatus = eventEmitter.on(JOB_EVENTS.STATUS_UPDATED, handleStatusUpdate);
+    
+    return () => {
+      unsubscribeApplication();
+      unsubscribeStatus();
+    };
+  }, [refreshAppliedJobs]);
+
+
+
   const handleEndReached = () => {
     if (!loading && hasMore) loadJobs(false);
   };
@@ -174,6 +200,8 @@ export default function HomeScreen() {
 
   const handleAppliedJobsPress = () => {
     setShowAppliedJobs(true);
+    // Immediately refresh to get latest status updates
+    refreshAppliedJobs();
   };
 
   const handleApplicationPress = (application) => {
@@ -306,6 +334,7 @@ export default function HomeScreen() {
       />
 
       <AppliedJobsModal
+        key={`applied-jobs-${appliedJobs.length}`}
         visible={showAppliedJobs}
         onClose={() => setShowAppliedJobs(false)}
         appliedJobs={appliedJobs}

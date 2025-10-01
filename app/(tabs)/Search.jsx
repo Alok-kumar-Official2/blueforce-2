@@ -13,6 +13,7 @@ import { useProfile } from '../../src/hooks/useProfile';
 
 // Keep the old imports as fallback
 import { filterJobsAdvanced, getAllJobs, searchJobs, searchJobsByLocation } from '../../src/services/job/JobService';
+import { eventEmitter, JOB_EVENTS } from '../../src/utils/eventEmitter';
 
 export default function SearchScreen() {
   const { profileData } = useProfile();
@@ -151,6 +152,26 @@ export default function SearchScreen() {
       refreshAppliedJobs(); // Refresh applied jobs when user switches to this tab
     }, [refreshAppliedJobs])
   );
+
+  // Listen for job application events
+  useEffect(() => {
+    const handleApplicationEvent = () => {
+      refreshAppliedJobs();
+    };
+
+    const handleStatusUpdate = (data) => {
+      // Refresh applied jobs to update button states
+      refreshAppliedJobs();
+    };
+
+    const unsubscribeApplication = eventEmitter.on(JOB_EVENTS.APPLICATION_SUBMITTED, handleApplicationEvent);
+    const unsubscribeStatus = eventEmitter.on(JOB_EVENTS.STATUS_UPDATED, handleStatusUpdate);
+    
+    return () => {
+      unsubscribeApplication();
+      unsubscribeStatus();
+    };
+  }, [refreshAppliedJobs]);
 
   // Debounced search effect
   useEffect(() => {
