@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { COLORS } from '../../constant/colors';
 import ApplicationDetailsModal from '../../src/components/employer/ApplicationDetailsModal';
+import JobseekerCard from '../../src/components/employer/JobseekerCard';
 import { useEmployerProfile } from '../../src/hooks/useEmployerProfile';
 import { getEmployerApplications } from '../../src/services/api/employerApplicationApi';
 import { getEmployerJobs } from '../../src/services/api/employerJobApi';
@@ -46,15 +47,13 @@ const EmployerHome = () => {
       setLoading(true);
       setError(null);
 
-      // Load jobs first to get accurate stats
-      const jobsResponse = await getEmployerJobs({ page: 1, limit: 50 });
+      // Load jobs and applications in parallel for faster performance
+      const [jobsResponse, applicationsResponse] = await Promise.all([
+        getEmployerJobs({ page: 1, limit: 50 }),
+        getEmployerApplications({ page: 1, limit: 50 })
+      ]);
+      
       const jobsData = jobsResponse.data || [];
-
-      // Load applications using the same parameters as EmployerApplicationsModal
-      const applicationsResponse = await getEmployerApplications({ 
-        page: 1, 
-        limit: 50  // Same as EmployerApplicationsModal
-      });
       const applicationsData = applicationsResponse.data || [];
 
       // If we have fewer than 3 applications, try to load more from page 2
@@ -255,67 +254,13 @@ const EmployerHome = () => {
       )}
 
       {applications.map((application, index) => (
-        <View key={application.id || index} style={styles.applicationCard}>
-          <View style={styles.applicationHeader}>
-            <View style={styles.avatarContainer}>
-              <Text style={styles.avatarText}>
-                {getInitials(
-                  application.applicant?.name || 
-                  application.jobseeker?.name || 
-                  application.candidate_name ||
-                  'User'
-                )}
-              </Text>
-            </View>
-            <View style={styles.applicationInfo}>
-              <View style={styles.nameRow}>
-                <Text style={styles.applicantName}>
-                  {application.applicant?.name || 
-                   application.jobseeker?.name || 
-                   application.candidate_name || 
-                   `Candidate ${index + 1}`}
-                </Text>
-                <View style={[styles.statusBadge, { backgroundColor: getStatusColor(application.status) }]}>
-                  <Text style={styles.statusText}>{getStatusText(application.status)}</Text>
-                </View>
-              </View>
-              <Text style={styles.applicantTitle}>
-                {application.applicant?.headline || 
-                 application.jobseeker?.headline || 
-                 application.candidate_title || 
-                 'Professional'}
-              </Text>
-              {(application.applicant?.email) && (
-                <View style={styles.locationRow}>
-                  <Ionicons name="mail-outline" size={12} color={COLORS.text.secondary} />
-                  <Text style={styles.locationText}>
-                    {application.applicant.email}
-                  </Text>
-                </View>
-              )}
-              <View style={styles.appliedForRow}>
-                <Ionicons name="briefcase-outline" size={12} color={COLORS.text.secondary} />
-                <Text style={styles.appliedForText}>
-                  Applied for: {application.job?.title || application.job_title || 'Job Position'}
-                </Text>
-              </View>
-              <View style={styles.timeRow}>
-                <Ionicons name="time-outline" size={12} color={COLORS.text.secondary} />
-                <Text style={styles.timeText}>{formatTimeAgo(application.applied_at || application.created_at)}</Text>
-              </View>
-            </View>
-          </View>
-
-          <View style={styles.actionButtons}>
-            <TouchableOpacity 
-              style={styles.viewProfileButton}
-              onPress={() => handleViewProfile(application.id)}
-            >
-              <Ionicons name="eye" size={14} color={COLORS.background.primary} />
-              <Text style={styles.viewProfileText}>View Profile</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
+        <JobseekerCard
+          key={application.id || index}
+          application={application}
+          onViewDetails={() => handleViewProfile(application.id)}
+          showApplicationStatus={true}
+          showJobTitle={true}
+        />
       ))}
       </ScrollView>
       

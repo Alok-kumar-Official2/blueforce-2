@@ -1,4 +1,3 @@
-// Edit Profile Modal Component
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import {
@@ -16,23 +15,8 @@ import {
 import { updateProfileData } from '../../services/api/profileApi';
 import { LocationService } from '../../services/locationService';
 
-// Helper function to format location object for editing
-const formatLocationForEdit = (locationObj) => {
-  if (!locationObj) return '';
-  if (typeof locationObj === 'string') return locationObj;
-  if (typeof locationObj === 'object') {
-    const parts = [];
-    if (locationObj.city) parts.push(locationObj.city);
-    if (locationObj.region) parts.push(locationObj.region);
-    if (locationObj.country_code) parts.push(locationObj.country_code);
-    return parts.length > 0 ? parts.join(', ') : '';
-  }
-  return '';
-};
-
 const EditProfileModal = ({ visible, onClose, profileData, onUpdateSuccess }) => {
   const [formData, setFormData] = useState({
-    // Professional Profile Fields (matching API payload structure)
     headline: profileData?.headline || '',
     bio: profileData?.bio || '',
     years_of_experience: profileData?.years_of_experience?.toString() || '',
@@ -44,24 +28,112 @@ const EditProfileModal = ({ visible, onClose, profileData, onUpdateSuccess }) =>
     state: profileData?.current_location?.state || '',
   });
   const [loading, setLoading] = useState(false);
+  const [detectedLocationData, setDetectedLocationData] = useState(null);
 
   // Update form data when profileData changes
   useEffect(() => {
-    if (profileData) {
-      setFormData({
-        // Professional Profile Fields (matching API payload structure)
-        headline: profileData?.headline || '',
-        bio: profileData?.bio || '',
-        years_of_experience: profileData?.years_of_experience?.toString() || '',
-        current_monthly_salary: profileData?.current_monthly_salary?.toString() || '',
-        expected_monthly_salary: profileData?.max_expected_salary?.toString() || '',
-        is_available_for_work: profileData?.is_available_for_work ?? true,
-        notice_period_days: profileData?.notice_period_days?.toString() || '30',
-        city: profileData?.current_location?.city || '',
-        state: profileData?.current_location?.state || '',
-      });
-    }
+    const initializeProfileData = async () => {
+      if (profileData) {
+        // Check if user already has a saved location
+        const hasCurrentLocation = profileData?.current_location?.city && profileData?.current_location?.state;
+        
+        let initialCity = '';
+        let initialState = '';
+        let initialDetectedData = null;
+
+        if (hasCurrentLocation) {
+          // User already has a saved location, use it
+          initialCity = profileData.current_location.city;
+          initialState = profileData.current_location.state;
+        } else {
+          // User has no saved location, check for cached location from user selection
+          try {
+            const cachedLocation = await LocationService.getCachedLocation();
+            if (cachedLocation && cachedLocation.city && cachedLocation.state) {
+              initialCity = cachedLocation.city;
+              initialState = cachedLocation.state;
+              initialDetectedData = cachedLocation;
+            }
+          } catch (error) {
+            // Silently handle cache read errors
+          }
+        }
+
+        setFormData({
+          headline: profileData?.headline || '',
+          bio: profileData?.bio || '',
+          years_of_experience: profileData?.years_of_experience?.toString() || '',
+          current_monthly_salary: profileData?.current_monthly_salary?.toString() || '',
+          expected_monthly_salary: profileData?.max_expected_salary?.toString() || '',
+          is_available_for_work: profileData?.is_available_for_work ?? true,
+          notice_period_days: profileData?.notice_period_days?.toString() || '30',
+          city: initialCity,
+          state: initialState,
+        });
+        
+        // Set detected location data if we auto-populated from cache
+        setDetectedLocationData(initialDetectedData);
+      }
+    };
+
+    initializeProfileData();
   }, [profileData]);
+
+  const prepareLocationData = async () => {
+    if (!formData.city || !formData.state) return null;
+
+    const roundCoordinate = (coord) => {
+      const num = typeof coord === 'string' ? parseFloat(coord) : coord;
+      return Math.round(num * 1000000) / 1000000;
+    };
+
+    try {
+      // Priority 1: Use auto-detected location data if available and city/state match
+      if (detectedLocationData && 
+          detectedLocationData.city === formData.city && 
+          detectedLocationData.state === formData.state) {
+        return {
+          city: formData.city,
+          state: formData.state,
+          latitude: roundCoordinate(detectedLocationData.latitude),
+          longitude: roundCoordinate(detectedLocationData.longitude),
+          country_code: detectedLocationData.country_code || "IN"
+        };
+      }
+
+      // Priority 2: Try cached location data if city/state matches
+      const cachedLocation = await LocationService.getCachedLocation();
+      if (cachedLocation && 
+          cachedLocation.city === formData.city && 
+          cachedLocation.state === formData.state) {
+        return {
+          city: formData.city,
+          state: formData.state,
+          latitude: roundCoordinate(cachedLocation.latitude),
+          longitude: roundCoordinate(cachedLocation.longitude),
+          country_code: cachedLocation.country_code || "IN"
+        };
+      }
+
+      // Priority 3: Try to get fresh coordinates (fallback)
+      const coordinates = await LocationService.getCurrentLocation();
+      return {
+        city: formData.city,
+        state: formData.state,
+        latitude: roundCoordinate(coordinates.latitude),
+        longitude: roundCoordinate(coordinates.longitude),
+        country_code: coordinates.country_code || "IN"
+      };
+
+    } catch (locationError) {
+      // Use manual entry without coordinates if location services fail
+      return {
+        city: formData.city.trim(),
+        state: formData.state.trim(),
+        country_code: "IN"
+      };
+    }
+  };
 
   const handleSave = async () => {
     try {
@@ -73,68 +145,47 @@ const EditProfileModal = ({ visible, onClose, profileData, onUpdateSuccess }) =>
         return;
       }
 
-      // Smart location handling
-      let locationData = null;
-      if (formData.city && formData.state) {
-        try {
-          // First, try to use any cached location data that matches current city/state
-          const cachedLocation = await LocationService.getCachedLocation();
-          
-          if (cachedLocation && 
-              cachedLocation.city === formData.city && 
-              cachedLocation.state === formData.state) {
-            // Use cached coordinates if city/state matches
-            locationData = {
-              city: formData.city,
-              state: formData.state,
-              latitude: cachedLocation.latitude,
-              longitude: cachedLocation.longitude,
-              country_code: "IN"
-            };
-          } else {
-            // Try to get fresh coordinates for the current city/state
-            const coordinates = await LocationService.getCurrentLocation();
-            
-            locationData = {
-              city: formData.city,
-              state: formData.state,
-              latitude: coordinates.latitude,
-              longitude: coordinates.longitude,
-              country_code: "IN"
-            };
-          }
-        } catch (locationError) {
-          // Use manual entry without coordinates - this is perfectly fine!
-          locationData = {
-            city: formData.city.trim(),
-            state: formData.state.trim(),
-            country_code: "IN"
-          };
-        }
-      }
+      // Prepare location data
+      const locationData = await prepareLocationData();
 
       // Prepare API payload according to your exact API structure
       const updatePayload = {
         headline: formData.headline,
         bio: formData.bio || null,
-        years_of_experience: formData.years_of_experience ? parseInt(formData.years_of_experience) : null,
-        highest_education_level: "Bachelor's Degree", // Default value, can be made dynamic later
-        current_monthly_salary: formData.current_monthly_salary ? parseInt(formData.current_monthly_salary) : null,
-        expected_monthly_salary: formData.expected_monthly_salary ? parseInt(formData.expected_monthly_salary) : null,
-        is_available_for_work: formData.is_available_for_work,
-        notice_period_days: formData.notice_period_days ? parseInt(formData.notice_period_days) : 30,
+        years_of_experience: formData.years_of_experience ? (parseInt(formData.years_of_experience) || null) : null,
+        highest_education_level: "Bachelor's Degree",
+        current_monthly_salary: formData.current_monthly_salary ? (parseInt(formData.current_monthly_salary) || null) : null,
+        expected_monthly_salary: formData.expected_monthly_salary ? (parseInt(formData.expected_monthly_salary) || null) : null,
+        is_available_for_work: Boolean(formData.is_available_for_work),
+        notice_period_days: formData.notice_period_days ? (parseInt(formData.notice_period_days) || 30) : 30,
         current_location: locationData
       };
+
+
 
       // Call the API to update profile
       const result = await updateProfileData(updatePayload);
 
       // Check if we got a successful response
       if (result && result.success) {
+        // Clear cached location after successful profile update
+        try {
+          await LocationService.clearLocationCache();
+        } catch (clearError) {
+          // Silently handle cache clear errors
+        }
+        
         Alert.alert('Success', result.message || 'Profile updated successfully!');
         onUpdateSuccess?.(); // Call the callback to refresh profile data
         onClose();
       } else if (result) {
+        // Clear cached location after successful profile update
+        try {
+          await LocationService.clearLocationCache();
+        } catch (clearError) {
+          // Silently handle cache clear errors
+        }
+        
         Alert.alert('Success', 'Profile updated successfully!');
         onUpdateSuccess?.(); // Call the callback to refresh profile data
         onClose();
@@ -142,18 +193,19 @@ const EditProfileModal = ({ visible, onClose, profileData, onUpdateSuccess }) =>
         Alert.alert('Error', 'Session expired. Please log in again.');
       }
     } catch (error) {
-      console.error('EditProfileModal - Update error:', error);
       
       // Handle specific API error responses
-      if (error.message && error.message.includes('Years of experience')) {
+      if (error.response?.data?.message) {
+        Alert.alert('Server Error', error.response.data.message);
+      } else if (error.message?.includes('Years of experience')) {
         Alert.alert('Validation Error', 'Please enter a valid years of experience (0 or positive number).');
-      } else if (error.message && error.message.includes('salary')) {
+      } else if (error.message?.includes('salary')) {
         Alert.alert('Validation Error', 'Please enter valid salary amounts (0 or positive numbers).');
-      } else if (error.message && error.message.includes('Latitude and longitude')) {
+      } else if (error.message?.includes('Latitude and longitude')) {
         Alert.alert('Location Error', 'Location coordinates are required. Please try again or leave location fields empty.');
       } else if (error.message === 'Session expired') {
         Alert.alert('Session Expired', 'Please log in again to continue.');
-      } else if (error.message && error.message.includes('Network')) {
+      } else if (error.message?.includes('Network')) {
         Alert.alert('Network Error', 'Please check your internet connection and try again.');
       } else {
         Alert.alert('Error', error.message || 'Failed to update profile. Please try again.');
@@ -168,14 +220,22 @@ const EditProfileModal = ({ visible, onClose, profileData, onUpdateSuccess }) =>
       ...prev,
       [field]: value
     }));
+    
+    // Clear auto-detected location data if user manually edits city or state
+    if (field === 'city' || field === 'state') {
+      setDetectedLocationData(null);
+    }
   };
 
   const handleAutoDetectLocation = async () => {
     try {
       setLoading(true);
       
-      // Get complete location data with automatic city/state detection
+      // Always get FRESH location data, never use cached data for manual auto-detect
       const locationData = await LocationService.getCompleteLocationData(true);
+      
+      // Store the complete location data (including coordinates) for later use during save
+      setDetectedLocationData(locationData);
       
       // Update the form fields with detected location
       setFormData(prev => ({

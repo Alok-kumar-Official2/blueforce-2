@@ -1,32 +1,79 @@
-import { Ionicons, MaterialIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { COLORS } from '../../../constant/colors';
 
 const JobseekerCard = ({
   jobseeker,
+  application, // For application data when used in employer home/jobs
   onPress,
   onContact,
-  onViewDetails
+  onViewDetails,
+  onStatusUpdate, // For updating application status
+  showApplicationStatus = false,
+  showJobTitle = false,
+  showStatusUpdateButton = false
 }) => {
-  const {
-    user_id_fk,
-    name,
-    email,
-    phone,
-    headline,
-    currentRole,
-    current_location,
-    years_of_experience,
-    current_monthly_salary,
-    max_expected_salary,
-    skills = [],
-    open_to_work,
-    profile_photo_url,
-    is_fluent_in_english,
-    notice_period,
-    highest_education_level
-  } = jobseeker;
+  // Handle both jobseeker search data and application data
+  let data, applicantData, applicationMeta;
+  
+  if (jobseeker) {
+    // For jobseeker search results
+    data = jobseeker;
+    applicantData = jobseeker;
+    applicationMeta = {};
+  } else if (application) {
+    // For application data - applicant info is nested in application.applicant
+    data = application;
+    applicantData = application.applicant || {};
+    applicationMeta = {
+      status: application.status,
+      applied_at: application.applied_at,
+      created_at: application.created_at,
+      job: application.job
+    };
+  } else {
+    data = {};
+    applicantData = {};
+    applicationMeta = {};
+  }
 
-  const formatSalary = (salary) => {
+  // For applications, also get job info
+  const jobInfo = applicationMeta.job || {};
+  const jobTitle = jobInfo?.title || application?.job_title;
+
+  // Helper function to format location objects into strings
+  const formatLocation = (location) => {
+    if (!location) return 'Location not specified';
+    
+    // If it's already a string, return it
+    if (typeof location === 'string') return location;
+    
+    // If it's an object with city/state properties
+    if (typeof location === 'object') {
+      const parts = [];
+      if (location.city) parts.push(location.city);
+      if (location.state) parts.push(location.state);
+      if (location.country) parts.push(location.country);
+      
+      if (parts.length > 0) {
+        return parts.join(', ');
+      }
+    }
+    
+    return 'Location not specified';
+  };
+
+  // Use applicant data for display - works for both jobseeker search and applications
+  const displayName = applicantData.name || 'Unknown';
+  const displayTitle = applicantData.headline || applicantData.current_role || 'Professional';
+  const displayLocation = formatLocation(applicantData.current_location || applicantData.location);
+  const displayPhoto = applicantData.profile_photo_url || applicantData.photo_url;
+  const displayExperience = applicantData.years_of_experience || applicantData.experience_years;
+  const displaySalary = applicantData.max_expected_salary || applicantData.expected_salary;
+  const displaySkills = applicantData.skills || [];
+  const displayEmail = applicantData.email;
+  const displayPhone = applicantData.phone;
+  const displayOpenToWork = applicantData.open_to_work;  const formatSalary = (salary) => {
     if (!salary) return 'Not disclosed';
     if (salary >= 100000) {
       return `₹${(salary / 100000).toFixed(1)}L`;
@@ -40,297 +87,324 @@ const JobseekerCard = ({
     return `${years} years`;
   };
 
-  const getAvailabilityColor = (openToWork) => {
-    return openToWork ? '#34C759' : '#FF9500';
+  const getAvailabilityIcon = (openToWork) => {
+    return openToWork ? '🟢' : '⚫';
   };
 
   const getAvailabilityText = (openToWork) => {
-    return openToWork ? 'Available' : 'Not actively looking';
+    return openToWork ? 'Available' : 'Not Available';
   };
+
+  const getSkillsText = () => {
+    const skillsArray = Array.isArray(displaySkills) ? displaySkills : [];
+    if (skillsArray.length === 0) return 'No skills listed';
+    if (skillsArray.length <= 2) {
+      return skillsArray.join(', ');
+    }
+    return `${skillsArray[0]}, ${skillsArray[1]}`;
+  };
+
+  const getApplicationStatus = () => {
+    if (!showApplicationStatus || !applicationMeta.status) return null;
+    
+    const getStatusColor = (status) => {
+      switch (status?.toLowerCase()) {
+        case 'applied':
+        case 'pending':
+          return '#007AFF';
+        case 'shortlisted':
+          return '#FF9500';
+        case 'interviewed':
+          return '#8E44AD';
+        case 'hired':
+          return '#34C759';
+        case 'rejected':
+          return '#FF3B30';
+        default:
+          return '#8E8E93';
+      }
+    };
+
+    const getStatusText = (status) => {
+      switch (status?.toLowerCase()) {
+        case 'applied':
+        case 'pending':
+          return 'New';
+        case 'shortlisted':
+          return 'Shortlisted';
+        case 'interviewed':
+          return 'Interviewed';
+        case 'hired':
+          return 'Hired';
+        case 'rejected':
+          return 'Rejected';
+        default:
+          return 'Pending';
+      }
+    };
+
+    return {
+      color: getStatusColor(applicationMeta.status),
+      text: getStatusText(applicationMeta.status)
+    };
+  };
+
+  const formatTimeAgo = (timestamp) => {
+    if (!timestamp) return 'Recently';
+
+    try {
+      const applicationDate = new Date(timestamp);
+      const now = new Date();
+      const diffTime = now.getTime() - applicationDate.getTime();
+      
+      if (diffTime < 0) return 'Recently';
+      
+      const diffMinutes = Math.floor(diffTime / (1000 * 60));
+      const diffHours = Math.floor(diffTime / (1000 * 60 * 60));
+      const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+
+      const today = new Date();
+      const isToday = applicationDate.toDateString() === today.toDateString();
+      
+      if (isToday) {
+        if (diffMinutes < 1) return 'Just now';
+        if (diffMinutes < 60) return `${diffMinutes}m ago`;
+        return `${diffHours}h ago`;
+      }
+      
+      if (diffDays === 1) return '1d ago';
+      return `${diffDays}d ago`;
+      
+    } catch (error) {
+      return 'Recently';
+    }
+  };
+
+  const applicationStatus = getApplicationStatus();
 
   return (
     <TouchableOpacity 
       style={styles.card} 
-      onPress={() => onPress?.(jobseeker)}
+      onPress={() => onViewDetails?.(applicantData.user_id_fk || applicantData.id || data.id)}
       activeOpacity={0.7}
     >
-      {/* Header Section */}
-      <View style={styles.header}>
-        <View style={styles.profileSection}>
-          {profile_photo_url ? (
-            <Image source={{ uri: profile_photo_url }} style={styles.avatar} />
+      {/* Main content row - similar to job card */}
+      <View style={styles.mainRow}>
+        {/* Profile Photo */}
+        <View style={styles.photoContainer}>
+          {displayPhoto ? (
+            <Image source={{ uri: displayPhoto }} style={styles.avatar} />
           ) : (
             <View style={styles.avatarPlaceholder}>
               <Text style={styles.avatarText}>
-                {name?.charAt(0)?.toUpperCase() || 'U'}
+                {displayName?.charAt(0)?.toUpperCase() || 'U'}
               </Text>
             </View>
           )}
-          
-          <View style={styles.profileInfo}>
-            <View style={styles.nameRow}>
-              <Text style={styles.name} numberOfLines={1}>{name || 'Unknown'}</Text>
-              <View style={[styles.availabilityBadge, { backgroundColor: getAvailabilityColor(open_to_work) }]}>
-                <Text style={styles.availabilityText}>
-                  {getAvailabilityText(open_to_work)}
-                </Text>
-              </View>
-            </View>
-            
-            <Text style={styles.headline} numberOfLines={1}>
-              {headline || currentRole || 'Professional'}
+        </View>
+        
+        {/* Candidate Info */}
+        <View style={styles.candidateInfo}>
+          <Text style={styles.name} numberOfLines={1}>
+            {displayName}
+          </Text>
+          <Text style={styles.headline} numberOfLines={1}>
+            {displayTitle}
+          </Text>
+          <Text style={styles.location} numberOfLines={1}>
+            {displayLocation}
+          </Text>
+          {showJobTitle && jobTitle && (
+            <Text style={styles.jobTitle} numberOfLines={1}>
+              Applied for: {jobTitle}
             </Text>
-            
-            <View style={styles.locationRow}>
-              <Ionicons name="location-outline" size={14} color="#666" />
-              <Text style={styles.locationText} numberOfLines={1}>
-                {current_location || 'Location not specified'}
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Action Buttons */}
-        <View style={styles.actionButtons}>
-          <TouchableOpacity
-            style={styles.actionButton}
-            onPress={() => onViewDetails?.(user_id_fk)}
-            activeOpacity={0.7}
-          >
-            <MaterialIcons name="visibility" size={20} color="#007AFF" />
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.actionButton}
-            onPress={() => onContact?.(user_id_fk)}
-            activeOpacity={0.7}
-          >
-            <MaterialIcons name="message" size={20} color="#007AFF" />
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      {/* Details Section */}
-      <View style={styles.detailsSection}>
-        <View style={styles.detailRow}>
-          <View style={styles.detailItem}>
-            <Ionicons name="briefcase-outline" size={16} color="#666" />
-            <Text style={styles.detailText}>
-              {getExperienceText(years_of_experience)}
+          )}
+          {!showApplicationStatus && (
+            <Text style={styles.expectedSalary} numberOfLines={1}>
+              {formatSalary(displaySalary)}
             </Text>
-          </View>
-          
-          {current_monthly_salary && (
-            <View style={styles.detailItem}>
-              <Ionicons name="card-outline" size={16} color="#666" />
-              <Text style={styles.detailText}>
-                {formatSalary(current_monthly_salary)}
-              </Text>
-            </View>
-          )}
-          
-          {max_expected_salary && (
-            <View style={styles.detailItem}>
-              <Ionicons name="trending-up-outline" size={16} color="#666" />
-              <Text style={styles.detailText}>
-                Expects {formatSalary(max_expected_salary)}
-              </Text>
-            </View>
           )}
         </View>
-
-        {/* Additional Info Row */}
-        <View style={styles.detailRow}>
-          {notice_period && (
-            <View style={styles.detailItem}>
-              <Ionicons name="time-outline" size={16} color="#666" />
-              <Text style={styles.detailText}>{notice_period}</Text>
-            </View>
-          )}
+        
+        {/* Right Column: Experience, Availability/Status, Skills */}
+        <View style={styles.rightColumn}>
+          {/* Time ago for applications or Experience for search */}
+          <Text style={styles.experience}>
+            {showApplicationStatus ? formatTimeAgo(applicationMeta.applied_at || applicationMeta.created_at) : getExperienceText(displayExperience)}
+          </Text>
           
-          {is_fluent_in_english && (
-            <View style={styles.detailItem}>
-              <Ionicons name="language-outline" size={16} color="#666" />
-              <Text style={styles.detailText}>English</Text>
-            </View>
-          )}
-          
-          {highest_education_level && (
-            <View style={styles.detailItem}>
-              <Ionicons name="school-outline" size={16} color="#666" />
-              <Text style={styles.detailText} numberOfLines={1}>
-                {highest_education_level}
+          {/* Application Status or Availability */}
+          {showApplicationStatus && applicationStatus ? (
+            <View style={[styles.statusBadge, { backgroundColor: applicationStatus.color }]}>
+              <Text style={styles.statusText}>
+                {applicationStatus.text}
               </Text>
             </View>
+          ) : (
+            <View style={styles.availabilityRow}>
+              <Text style={styles.availabilityIcon}>
+                {getAvailabilityIcon(displayOpenToWork)}
+              </Text>
+              <Text style={styles.availabilityText}>
+                {getAvailabilityText(displayOpenToWork)}
+              </Text>
+            </View>
+          )}
+          
+          {/* Skills or Update Status Button */}
+          {showStatusUpdateButton && onStatusUpdate ? (
+            <TouchableOpacity
+              style={styles.statusUpdateButton}
+              onPress={(e) => {
+                e.stopPropagation();
+                onStatusUpdate(application);
+              }}
+              activeOpacity={0.7}
+            >
+              <Ionicons name="create-outline" size={12} color="#007AFF" />
+              <Text style={styles.statusUpdateText}>Update</Text>
+            </TouchableOpacity>
+          ) : (
+            <Text style={styles.skills} numberOfLines={1}>
+              {getSkillsText()}
+            </Text>
           )}
         </View>
       </View>
-
-      {/* Skills Section */}
-      {skills && skills.length > 0 && (
-        <View style={styles.skillsSection}>
-          <View style={styles.skillsContainer}>
-            {skills.slice(0, 4).map((skill, index) => (
-              <View key={index} style={styles.skillTag}>
-                <Text style={styles.skillText} numberOfLines={1}>
-                  {skill}
-                </Text>
-              </View>
-            ))}
-            {skills.length > 4 && (
-              <View style={styles.skillTag}>
-                <Text style={styles.skillText}>
-                  +{skills.length - 4} more
-                </Text>
-              </View>
-            )}
-          </View>
-        </View>
-      )}
     </TouchableOpacity>
   );
 };
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 16,
-    marginVertical: 6,
+    backgroundColor: COLORS.background.card,
+    borderRadius: 6,
+    padding: 8,
+    marginVertical: 3,
     marginHorizontal: 16,
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
-      height: 2,
+      height: 1,
     },
-    shadowOpacity: 0.1,
-    shadowRadius: 3.84,
-    elevation: 5,
-    borderWidth: 1,
-    borderColor: '#F0F0F0',
+    shadowOpacity: 0.08,
+    shadowRadius: 1,
+    elevation: 1,
   },
-  header: {
+  mainRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: 12,
   },
-  profileSection: {
-    flexDirection: 'row',
-    flex: 1,
-    marginRight: 12,
+  photoContainer: {
+    marginRight: 8,
   },
   avatar: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    marginRight: 12,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
   },
   avatarPlaceholder: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    backgroundColor: '#E0E0E0',
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: COLORS.background.secondary,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 12,
   },
   avatarText: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#666',
-  },
-  profileInfo: {
-    flex: 1,
-  },
-  nameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 4,
-  },
-  name: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#000',
+    color: COLORS.text.primary,
+  },
+  candidateInfo: {
     flex: 1,
     marginRight: 8,
   },
-  availabilityBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 12,
+  name: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: COLORS.text.primary,
+    marginBottom: 1,
+  },
+  headline: {
+    fontSize: 13,
+    color: COLORS.text.secondary,
+    marginBottom: 1,
+  },
+  location: {
+    fontSize: 11,
+    color: COLORS.text.tertiary,
+    marginBottom: 2,
+  },
+  expectedSalary: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.text.primary,
+  },
+  rightColumn: {
+    alignItems: 'flex-end',
+    minWidth: 80,
+  },
+  experience: {
+    fontSize: 10,
+    color: COLORS.text.tertiary,
+    marginBottom: 4,
+    textAlign: 'right',
+  },
+  availabilityRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  availabilityIcon: {
+    fontSize: 6,
+    marginRight: 2,
   },
   availabilityText: {
-    fontSize: 10,
+    fontSize: 9,
+    color: COLORS.text.secondary,
+  },
+  skills: {
+    fontSize: 9,
+    color: COLORS.text.secondary,
+    textAlign: 'right',
+    maxWidth: 80,
+  },
+  jobTitle: {
+    fontSize: 11,
+    color: COLORS.text.tertiary,
+    fontStyle: 'italic',
+    marginBottom: 2,
+  },
+  statusBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 8,
+    minWidth: 60,
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  statusText: {
+    fontSize: 9,
     fontWeight: '600',
     color: '#FFFFFF',
   },
-  headline: {
-    fontSize: 14,
-    color: '#666',
-    marginBottom: 4,
-  },
-  locationRow: {
+  statusUpdateButton: {
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  locationText: {
-    fontSize: 12,
-    color: '#666',
-    marginLeft: 4,
-    flex: 1,
-  },
-  actionButtons: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  actionButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#F3F2EF',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  detailsSection: {
-    marginBottom: 12,
-  },
-  detailRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginBottom: 8,
-  },
-  detailItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginRight: 16,
-    marginBottom: 4,
-  },
-  detailText: {
-    fontSize: 12,
-    color: '#666',
-    marginLeft: 4,
-  },
-  skillsSection: {
-    borderTopWidth: 1,
-    borderTopColor: '#F0F0F0',
-    paddingTop: 12,
-  },
-  skillsContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  skillTag: {
-    backgroundColor: '#F3F2EF',
-    paddingHorizontal: 8,
+    backgroundColor: '#F0F8FF',
+    paddingHorizontal: 6,
     paddingVertical: 4,
-    borderRadius: 12,
-    maxWidth: 120,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#007AFF',
+    minWidth: 60,
+    justifyContent: 'center',
   },
-  skillText: {
-    fontSize: 11,
-    color: '#666',
+  statusUpdateText: {
+    fontSize: 8,
+    color: '#007AFF',
+    marginLeft: 2,
     fontWeight: '500',
   },
 });

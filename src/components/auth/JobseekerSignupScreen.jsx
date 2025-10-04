@@ -187,21 +187,20 @@ const JobseekerSignupScreen = ({ onBack, onLoginPress }) => {
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <KeyboardAvoidingView
-        style={styles.keyboardContainer}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 60 : 0}
+    <KeyboardAvoidingView 
+      style={[styles.container, { paddingTop: insets.top }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
+    >
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        enableOnAndroid={true}
+        bounces={false}
+        nestedScrollEnabled={true}
       >
-        <ScrollView
-          style={styles.scrollView}
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          enableOnAndroid={true}
-          bounces={false}
-          overScrollMode="never"
-        >
         {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity style={styles.backButton} onPress={handleBack}>
@@ -318,8 +317,7 @@ const JobseekerSignupScreen = ({ onBack, onLoginPress }) => {
             </View>
           )}
         </ScrollView>
-      </KeyboardAvoidingView>
-    </View>
+    </KeyboardAvoidingView>
   );
 };
 
@@ -328,28 +326,27 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#FFFFFF',
   },
-  keyboardContainer: {
-    flex: 1,
-  },
   scrollView: {
     flex: 1,
   },
   scrollContent: {
+    flexGrow: 1,
     paddingHorizontal: 20,
-    paddingBottom: 10,
+    paddingBottom: 40,
+    minHeight: '100%',
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 5,
-    marginBottom: 2,
+    paddingVertical: 8,
+    marginBottom: 10,
   },
   backButton: {
     padding: 5,
   },
   logoSection: {
     alignItems: 'center',
-    marginBottom: 5,
+    marginBottom: 20,
   },
   title: {
     fontSize: 24,
@@ -357,28 +354,28 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#000000',
     textAlign: 'center',
-    marginBottom: 3,
+    marginBottom: 8,
   },
   subtitle: {
     fontSize: 14,
     fontFamily: 'Poppins-Regular',
     color: '#666666',
     textAlign: 'center',
-    lineHeight: 18,
-    marginBottom: 8,
+    lineHeight: 20,
+    marginBottom: 20,
   },
   formContainer: {
-    gap: 8,
+    gap: 16,
+    paddingVertical: 10,
   },
   backToLoginContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 8,
-    paddingVertical: 4,
+    marginTop: 20,
+    paddingVertical: 15,
     gap: 6,
-    minHeight: 24,
-    position: 'relative',
+    minHeight: 44,
   },
   backToLoginText: {
     fontSize: 14,
@@ -394,7 +391,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Poppins-Medium',
     color: '#007AFF',
     textAlign: 'center',
-    marginTop: -5,
+    marginVertical: 8,
   },
 });
 

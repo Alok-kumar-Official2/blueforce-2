@@ -111,7 +111,7 @@ export const LocationSetupHelper = ({
         
         {locationStatus?.currentLocation && showStatus && (
           <Text className="text-xs text-gray-600">
-            {locationStatus.currentLocation.city}, {locationStatus.currentLocation.state}
+            {typeof locationStatus.currentLocation.city === 'string' ? locationStatus.currentLocation.city : 'Unknown'}, {typeof locationStatus.currentLocation.state === 'string' ? locationStatus.currentLocation.state : 'Unknown'}
           </Text>
         )}
       </View>
@@ -134,7 +134,7 @@ export const LocationSetupHelper = ({
       {locationStatus?.currentLocation && showStatus ? (
         <View className="mb-3">
           <Text className="text-sm text-gray-600 mb-2">
-            Current: {locationStatus.currentLocation.city}, {locationStatus.currentLocation.state}
+            Current: {typeof locationStatus.currentLocation.city === 'string' ? locationStatus.currentLocation.city : 'Unknown'}, {typeof locationStatus.currentLocation.state === 'string' ? locationStatus.currentLocation.state : 'Unknown'}
           </Text>
           <Text className="text-xs text-gray-500 mb-2">
             Last updated: {locationStatus.currentLocation.age} hours ago

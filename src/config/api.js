@@ -40,11 +40,4 @@ export const STORAGE_KEYS = {
 export const IS_DEVELOPMENT = isDevelopment;
 export const IS_PRODUCTION = !isDevelopment;
 
-// Console log for debugging (only in development)
-if (isDevelopment) {
-  console.log('🔧 API Configuration Loaded:', {
-    baseURL: API_BASE_URL,
-    timeout: API_TIMEOUT,
-    environment: isDevelopment ? 'development' : 'production'
-  });
-}
+

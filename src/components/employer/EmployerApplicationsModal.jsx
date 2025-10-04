@@ -14,10 +14,11 @@ import {
 import { Colors } from '../../../assets/Colors';
 import { getEmployerApplications } from '../../services/api/employerApplicationApi';
 import { moderateScale, scale, verticalScale } from '../../utils/scaling';
+import JobseekerCard from './JobseekerCard';
 
 // Import ApplicationDetailsModal and StatusUpdateModal
-const ApplicationDetailsModal = require('./ApplicationDetailsModal').default;
-const ApplicationStatusUpdateModal = require('./ApplicationStatusUpdateModal').default;
+import ApplicationDetailsModal from './ApplicationDetailsModal';
+import ApplicationStatusUpdateModal from './ApplicationStatusUpdateModal';
 
 const EmployerApplicationsModal = ({ visible, onClose, job }) => {
   const [applications, setApplications] = useState([]);
@@ -140,65 +141,14 @@ const EmployerApplicationsModal = ({ visible, onClose, job }) => {
   };
 
   const renderApplicationItem = ({ item }) => (
-    <TouchableOpacity
-      style={styles.applicationCard}
-      onPress={() => handleApplicationPress(item)}
-      activeOpacity={0.7}
-    >
-      {/* Header with applicant name and status */}
-      <View style={styles.applicationHeader}>
-        <View style={styles.applicantInfo}>
-          <Text style={styles.applicantName} numberOfLines={2}>
-            {item.applicant?.name || 'Unknown Applicant'}
-          </Text>
-          <Text style={styles.applicantEmail} numberOfLines={1}>
-            {item.applicant?.email || 'No email provided'}
-          </Text>
-          <Text style={styles.jobTitle} numberOfLines={1}>
-            {item.job?.title || 'Job Title Not Available'}
-          </Text>
-        </View>
-        <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item.status) }]}>
-          <Text style={styles.statusText}>
-            {getStatusLabel(item.status)}
-          </Text>
-        </View>
-      </View>
-
-      {/* Application details */}
-      <View style={styles.applicationDetails}>
-        <View style={styles.detailRow}>
-          <Ionicons name="briefcase-outline" size={14} color="#666" />
-          <Text style={styles.detailText} numberOfLines={1}>
-            {item.job?.employment_type?.label || 'Full-time'}
-          </Text>
-        </View>
-        <View style={styles.detailRow}>
-          <Ionicons name="location-outline" size={14} color="#666" />
-          <Text style={styles.detailText} numberOfLines={1}>
-            {formatJobLocation(item.job)}
-          </Text>
-        </View>
-      </View>
-
-      {/* Bottom row with date and action */}
-      <View style={styles.bottomRow}>
-        <Text style={styles.appliedDate}>
-          Applied {formatDate(item.applied_at)}
-        </Text>
-        <TouchableOpacity
-          style={styles.statusButton}
-          onPress={(e) => {
-            e.stopPropagation();
-            handleOpenStatusUpdate(item);
-          }}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="create-outline" size={16} color="#007AFF" />
-          <Text style={styles.statusButtonText}>Update Status</Text>
-        </TouchableOpacity>
-      </View>
-    </TouchableOpacity>
+    <JobseekerCard
+      application={item}
+      onViewDetails={() => handleApplicationPress(item)}
+      onStatusUpdate={(application) => handleOpenStatusUpdate(application)}
+      showApplicationStatus={true}
+      showJobTitle={!job} // Only show job title if we're showing all applications (not job-specific)
+      showStatusUpdateButton={true}
+    />
   );
 
   const renderEmpty = () => (

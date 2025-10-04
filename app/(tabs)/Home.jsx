@@ -19,7 +19,7 @@ import { COLORS } from '../../constant/colors';
 import JobCard from '../../src/components/job/JobCard';
 import JobDetailsModal from '../../src/components/job/JobDetailsModal';
 import { useProfile } from '../../src/hooks/useProfile';
-import { getAllJobs } from '../../src/services/job/JobService';
+import { getAllJobs, getJobById } from '../../src/services/job/JobService';
 import { eventEmitter, JOB_EVENTS } from '../../src/utils/eventEmitter';
 
 // Add these imports at the top of app/(tabs)/Home.jsx
@@ -68,7 +68,8 @@ export default function HomeScreen() {
         setPage(1);
         setJobs([]);
         setHasMore(true);
-        setInitialLoading(true);
+        // Don't show initial loading for faster perceived performance
+        setInitialLoading(false);
       }
 
       setLoading(true);
@@ -135,8 +136,10 @@ export default function HomeScreen() {
     };
 
     const handleStatusUpdate = (data) => {
-      // Force refresh to update UI immediately
-      refreshAppliedJobs();
+      // Force refresh to update UI immediately with a delay to avoid render conflicts
+      setTimeout(() => {
+        refreshAppliedJobs();
+      }, 100);
     };
 
     const unsubscribeApplication = eventEmitter.on(JOB_EVENTS.APPLICATION_SUBMITTED, handleApplicationEvent);
@@ -162,9 +165,26 @@ export default function HomeScreen() {
     router.push('/Profile?openEditModal=true');
   };
 
-  const handleJobPress = (job) => {
-    setSelectedJob(job);
-    setShowJobDetails(true);
+  const handleJobPress = async (job) => {
+    try {
+      // Show loading state
+      setLoading(true);
+      
+      // Fetch detailed job information using job ID
+      const detailedJob = await getJobById(job.id);
+      
+      setSelectedJob(detailedJob);
+      setShowJobDetails(true);
+    } catch (error) {
+      console.error('Error fetching job details:', error);
+      Toast.show({
+        type: 'error',
+        text1: 'Error',
+        text2: 'Failed to load job details',
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
 

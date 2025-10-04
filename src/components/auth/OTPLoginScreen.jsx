@@ -138,10 +138,7 @@ const OTPLoginScreen = ({ onBack, onSignupPress }) => {
         };
         await loginWithOTP(response.token, userWithType);
         
-        Alert.alert(
-          'Login Successful!', 
-          response.message || 'Welcome back to BlueForce!'
-        );
+        // Navigation will be handled by AuthFlow - no need for alert that can interfere
       }
     } catch (error) {
       Alert.alert('Verification Failed', error.message || 'Invalid OTP. Please try again.');

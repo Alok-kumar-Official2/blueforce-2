@@ -17,6 +17,7 @@ import {
     deleteJob,
     duplicateJob,
     getEmployerJobs,
+    getJobById,
     updateJob
 } from '../../src/services/api/employerJobApi';
 import { moderateScale, scale, verticalScale } from '../../src/utils/scaling';
@@ -28,9 +29,9 @@ import JobEditForm from '../../src/components/employer/JobEditForm';
 import JobPostForm from '../../src/components/employer/JobPostForm';
 
 // Additional Components
-const JobCard = require('../../src/components/employer/JobCard').default;
-const StatsCard = require('../../src/components/employer/StatsCard').default;
-const PostJobButton = require('../../src/components/employer/PostJobButton').default;
+import JobCard from '../../src/components/employer/JobCard';
+import StatsCard from '../../src/components/employer/StatsCard';
+import PostJobButton from '../../src/components/employer/PostJobButton';
 
 const EmployerJobs = () => {
   // State management
@@ -57,29 +58,35 @@ const EmployerJobs = () => {
     loadJobs();
   }, []);
 
-  // Load application counts for all jobs
+  // Load application counts for all jobs - optimized with batching
   const loadApplicationCounts = async (jobsList) => {
     try {
       const counts = {};
 
-      // Fetch application counts for each job
-      await Promise.all(
-        jobsList.map(async (job) => {
-          try {
-            const response = await getEmployerApplications({
-              job_id: job.id,
-              page: 1,
-              limit: 1, // We only need the count, not the actual data
-              status: 'applied'
-            });
-            counts[job.id] = response.pagination?.total || 0;
-          } catch (error) {
-            counts[job.id] = 0; // Default to 0 if error
-          }
-        })
-      );
-
-      setApplicationCounts(counts);
+      // Process jobs in smaller batches to prevent overwhelming the API
+      const batchSize = 5;
+      for (let i = 0; i < jobsList.length; i += batchSize) {
+        const batch = jobsList.slice(i, i + batchSize);
+        
+        await Promise.all(
+          batch.map(async (job) => {
+            try {
+              const response = await getEmployerApplications({
+                job_id: job.id,
+                page: 1,
+                limit: 1, // We only need the count, not the actual data
+                status: 'applied'
+              });
+              counts[job.id] = response.pagination?.total || 0;
+            } catch (error) {
+              counts[job.id] = 0; // Default to 0 if error
+            }
+          })
+        );
+        
+        // Update UI progressively as batches complete
+        setApplicationCounts(prevCounts => ({ ...prevCounts, ...counts }));
+      }
     } catch (error) {
       // If there's an error, set all counts to 0
       const counts = {};
@@ -90,19 +97,18 @@ const EmployerJobs = () => {
     }
   };
 
-  // Load jobs from API
+  // Load jobs from API - optimized for faster loading
   const loadJobs = async () => {
     try {
       setLoading(true);
       const response = await getEmployerJobs(1, 50); // Load first 50 jobs
 
       if (response && response.data) {
+        // Show jobs immediately for better perceived performance
         setJobs(response.data);
+        setLoading(false); // Stop loading indicator as soon as jobs are visible
 
-        // Load application counts for all jobs
-        loadApplicationCounts(response.data);
-
-        // Update stats - using new API format
+        // Update stats immediately with available data
         const activeJobs = response.data.filter(job =>
           job.published_at && (!job.expires_at || new Date(job.expires_at) > new Date())
         ).length;
@@ -116,10 +122,12 @@ const EmployerJobs = () => {
           { label: 'Total Applications', value: totalApplications, color: Colors.PRIMARY },
           { label: 'Draft Jobs', value: draftJobs, color: '#FF9800' }
         ]);
+
+        // Load application counts in background (non-blocking)
+        loadApplicationCounts(response.data);
       }
     } catch (error) {
       Alert.alert('Error', 'Failed to load jobs. Please try again.');
-    } finally {
       setLoading(false);
     }
   };
@@ -143,9 +151,7 @@ const EmployerJobs = () => {
   // Handle job press to view details
   const handleJobPress = async (jobId) => {
     try {
-      setLoading(true);
-      // Fetch full job details for viewing
-      const { getJobById } = await import('../../src/services/api/employerJobApi');
+      // Use local loading state instead of global loading to avoid UI issues
       const jobDetails = await getJobById(jobId);
 
       // Extract the job data from the API response
@@ -154,8 +160,6 @@ const EmployerJobs = () => {
       setShowJobDetails(true);
     } catch (error) {
       Alert.alert('Error', 'Failed to load job details. Please try again.');
-    } finally {
-      setLoading(false);
     }
   };
 

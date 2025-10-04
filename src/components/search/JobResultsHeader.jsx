@@ -6,17 +6,9 @@ const JobResultsHeader = ({
   jobCount = 0, 
   searchTerm = '', 
   location = '', 
-  onSortPress,
-  sortBy = 'relevance' 
+  onMapViewPress,
+  showMapView = false 
 }) => {
-  const getSortLabel = () => {
-    switch (sortBy) {
-      case 'date': return 'Most recent';
-      case 'relevance': return 'Most relevant';
-      case 'salary': return 'Salary';
-      default: return 'Most relevant';
-    }
-  };
 
   const getResultsText = () => {
     if (jobCount === 0) return 'No jobs found';
@@ -43,15 +35,17 @@ const JobResultsHeader = ({
         )}
       </View>
 
-      {/* Sort button */}
+      {/* Map View button */}
       {jobCount > 0 && (
         <TouchableOpacity 
-          style={styles.sortButton}
-          onPress={onSortPress}
+          style={styles.mapButton}
+          onPress={onMapViewPress}
           activeOpacity={0.7}
         >
-          <Text style={styles.sortText}>{getSortLabel()}</Text>
-          <MaterialIcons name="keyboard-arrow-down" size={20} color="#666" />
+          <MaterialIcons name="map" size={18} color={showMapView ? "#007AFF" : "#666"} />
+          <Text style={[styles.mapText, { color: showMapView ? "#007AFF" : "#666" }]}>
+            Map View
+          </Text>
         </TouchableOpacity>
       )}
     </View>
@@ -82,7 +76,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#666',
   },
-  sortButton: {
+  mapButton: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 12,
@@ -90,10 +84,9 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     backgroundColor: '#F3F2EF',
   },
-  sortText: {
+  mapText: {
     fontSize: 14,
-    color: '#666',
-    marginRight: 4,
+    marginLeft: 4,
   },
 });
 

@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { createContext, useContext, useEffect, useState, useRef } from 'react';
 import { Alert, AppState } from 'react-native';
 import { setAuthTokenExpirationHandler } from '../services/api/client';
-import { setTokenExpirationHandler } from '../services/api/profileApi';
+import { setTokenExpirationHandler, updateProfileData } from '../services/api/profileApi';
 import { profileStorage } from '../services/storage/profileStorage';
 import { STORAGE_KEYS } from '../utils/constants';
 import { getItem, getToken, removeItem, removeToken, saveToken, setItem } from '../utils/secureStore';
@@ -212,6 +212,58 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  // Handle pending location data after successful authentication
+  const handlePendingLocationData = async () => {
+    try {
+      const AsyncStorage = require('@react-native-async-storage/async-storage').default;
+      const pendingLocationString = await AsyncStorage.getItem('pending_location_data');
+      
+      if (pendingLocationString) {
+        const pendingLocation = JSON.parse(pendingLocationString);
+        console.log('Found pending location data:', pendingLocation);
+        
+        // Update profile with the cached location
+        
+        const locationPayload = {
+          current_location: {
+            city: pendingLocation.city,
+            state: pendingLocation.state,
+            latitude: pendingLocation.latitude,
+            longitude: pendingLocation.longitude,
+            country_code: pendingLocation.country_code || 'IN'
+          }
+        };
+        
+        try {
+          const updateResult = await updateProfileData(locationPayload);
+          if (updateResult) {
+            console.log('Successfully updated profile with location data');
+            
+            // Show success notification
+            setTimeout(() => {
+              const Toast = require('react-native-toast-message').default;
+              Toast.show({
+                type: 'success',
+                text1: 'Location Added',
+                text2: `Your location has been set to ${pendingLocation.city}, ${pendingLocation.state}`,
+                visibilityTime: 3000,
+              });
+            }, 1500);
+          }
+        } catch (profileError) {
+          console.error('Failed to update profile with location:', profileError);
+          // Don't show error to user as the login was successful
+        }
+        
+        // Clear the pending location data
+        await AsyncStorage.removeItem('pending_location_data');
+      }
+    } catch (error) {
+      console.error('Error handling pending location data:', error);
+      // Don't throw error as login was successful
+    }
+  };
+
   // Unified OTP-based Authentication for both Jobseekers and Employers
   const loginWithOTP = async (token, userData) => {
     try {
@@ -282,6 +334,11 @@ export const AuthProvider = ({ children }) => {
       // Save to storage (setItem already handles JSON.stringify)
       await setItem(STORAGE_KEYS.USER_TYPE, userTypeToSet);
       await setItem(STORAGE_KEYS.USER_PROFILE, cleanUserData);
+
+      // Handle pending location data for jobseekers only
+      if (userTypeToSet === 'employee') {
+        await handlePendingLocationData();
+      }
 
       return { success: true, user: cleanUserData, token };
     } catch (error) {

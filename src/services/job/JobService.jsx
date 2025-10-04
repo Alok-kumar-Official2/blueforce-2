@@ -54,6 +54,25 @@ export const getAllJobs = async (page = 1, searchQuery = '', jobType = '') => {
   }
 };
 
+export const getJobById = async (jobId) => {
+  try {
+    const response = await API.get(`/jobs/${jobId}`);
+
+    // Handle the new API response structure
+    const result = response.data;
+    if (result?.success && result.data) {
+      return result.data;
+    }
+
+    // Fallback for old structure
+    return response.data || null;
+  } catch (error) {
+    // Re-throw with more specific error info
+    const errorMessage = error.response?.data?.error || error.response?.data?.message || error.message;
+    throw new Error(errorMessage);
+  }
+};
+
 export const searchJobs = async (title = '', location = '', page = 1, limit = 10) => {
   try {
     const params = {};

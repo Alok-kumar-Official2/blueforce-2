@@ -1,17 +1,29 @@
 import AntDesign from '@expo/vector-icons/AntDesign';
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Tabs } from 'expo-router';
+import { useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS } from '../../constant/colors';
+import SettingsModal from '../../src/components/common/SettingsModal';
 import CustomHeader from '../../src/components/layout/CustomHeader';
 
 const TabLayout = () => {
     const insets = useSafeAreaInsets();
+    const [settingsVisible, setSettingsVisible] = useState(false);
+
+    const handleSettingsPress = () => {
+        setSettingsVisible(true);
+    };
+
+    const handleSettingsClose = () => {
+        setSettingsVisible(false);
+    };
 
     return (
-        <Tabs screenOptions={{
-            headerShown: true,
-            header: () => <CustomHeader />,
+        <>
+            <Tabs screenOptions={{
+                headerShown: true,
+                header: () => <CustomHeader onSettingsPress={handleSettingsPress} />,
             tabBarActiveTintColor: COLORS.text.primary, // Black for active
             tabBarInactiveTintColor: COLORS.text.secondary, // Gray for inactive
             tabBarStyle: {
@@ -41,7 +53,13 @@ const TabLayout = () => {
           <Ionicons name="person-sharp" size={24} color={color} />
           ) }} />
 
-        </Tabs>
+            </Tabs>
+            
+            <SettingsModal 
+                visible={settingsVisible} 
+                onClose={handleSettingsClose} 
+            />
+        </>
     );
 };
 

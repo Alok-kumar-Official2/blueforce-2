@@ -39,11 +39,8 @@ const apiRequest = async (endpoint, options = {}) => {
 
     // Handle token expiration
     if (response.status === 401) {
-      // Import the auth context handler dynamically to avoid circular imports
-      const { handleTokenExpiration } = await import('../../contexts/AuthContext');
-      if (handleTokenExpiration) {
-        handleTokenExpiration();
-      }
+      // Token expiration will be handled by the global handler in apiClient
+      // No need for manual handling here to avoid circular imports
       throw new Error('Session expired. Please login again.');
     }
 

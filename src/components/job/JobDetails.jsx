@@ -3,6 +3,20 @@ import React from 'react';
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
+const formatLocationText = (location) => {
+  if (!location) return 'Location not specified';
+  
+  // If it's already a string, return it
+  if (typeof location === 'string') return location;
+  
+  // If it's an object, try to extract meaningful text
+  if (typeof location === 'object') {
+    return location.name || location.city || location.region || 'Unknown location';
+  }
+  
+  return 'Location not specified';
+};
+
 const JobDetails = ({ job, onApply, onBack, className = '' }) => {
   if (!job) {
     return (
@@ -30,7 +44,7 @@ const JobDetails = ({ job, onApply, onBack, className = '' }) => {
           {job.organisation?.name}
         </Text>
         <Text className="text-gray-500">
-          {job.location?.city}, {job.location?.region}
+          {formatLocationText(job.location?.city)}, {formatLocationText(job.location?.region)}
         </Text>
         
         <View className="flex-row mt-4">

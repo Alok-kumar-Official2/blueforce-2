@@ -80,6 +80,7 @@ export const searchJobseekers = async (filters = {}, page = 1, limit = 10) => {
     });
 
     return data;
+    
   } catch (error) {
     throw error;
   }

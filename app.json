@@ -12,7 +12,7 @@
       }
     },
     "orientation": "portrait",
-    "icon": "./assets/images/bf_Logo_1024x1024_padded.png",
+    "icon": "./assets/images/bf_new_logo.jpg",
     "scheme": "blueforce",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
@@ -27,7 +27,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/bf_Logo_1024x1024_padded.png",
+        "foregroundImage": "./assets/images/bf_new_logo.jpg",
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
@@ -38,12 +38,17 @@
         "ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION"
-      ]
+      ],
+      "config": {
+        "googleMaps": {
+          "apiKey": "AIzaSyD0gA_XFyuI6r5K9gE-o7MKjgCzA0aD2qE"
+        }
+      }
     },
     "web": {
       "bundler": "metro",
       "output": "static",
-      "favicon": "./assets/images/bf_Logo.png"
+      "favicon": "./assets/images/bf_new_logo.jpg"
     },
     "plugins": [
       "expo-router",
@@ -59,7 +64,7 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#ffffff",
-          "image": "./assets/images/bf_Logo.png",
+          "image": "./assets/images/bf_new_logo.jpg",
           "resizeMode": "contain",
           "imageWidth": 200
         }

@@ -1,29 +1,39 @@
 import AntDesign from '@expo/vector-icons/AntDesign';
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Tabs, useRouter } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS } from '../../constant/colors';
+import SettingsModal from '../../src/components/common/SettingsModal';
 import CustomHeader from '../../src/components/layout/CustomHeader';
 import { useAuth } from '../../src/contexts/AuthContext';
 
 const EmployerTabLayout = () => {
-    const { userType } = useAuth();
+    const { userType, loading } = useAuth();
     const router = useRouter();
     const insets = useSafeAreaInsets();
+    const [settingsVisible, setSettingsVisible] = useState(false);
 
-    // 🔥 CRITICAL: Redirect if not an employer
+    const handleSettingsPress = () => {
+        setSettingsVisible(true);
+    };
+
+    const handleSettingsClose = () => {
+        setSettingsVisible(false);
+    };
+
+    // 🔥 CRITICAL: Redirect if not an employer - but only after auth loading is complete
     useEffect(() => {
-        if (userType && userType !== 'employer') {
-            
+        if (!loading && userType && userType !== 'employer') {
             router.replace('/');
         }
-    }, [userType, router]);
+    }, [userType, loading, router]);
 
     return (
-        <Tabs screenOptions={{
-            headerShown: true,
-            header: () => <CustomHeader />,
+        <>
+            <Tabs screenOptions={{
+                headerShown: true,
+                header: () => <CustomHeader onSettingsPress={handleSettingsPress} />,
             tabBarActiveTintColor: COLORS.text.primary, // Black for active
             tabBarInactiveTintColor: COLORS.text.secondary, // Gray for inactive
              tabBarStyle: {
@@ -49,7 +59,13 @@ const EmployerTabLayout = () => {
           <Ionicons name="person-sharp" size={24} color={color} />
           ) }} />
 
-        </Tabs>
+            </Tabs>
+            
+            <SettingsModal 
+                visible={settingsVisible} 
+                onClose={handleSettingsClose} 
+            />
+        </>
     );
 };
 

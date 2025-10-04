@@ -220,10 +220,7 @@ const EmployerSignupScreen = ({ onBack, onLoginPress }) => {
           organization: response.organization
         });
 
-        Alert.alert(
-          'Account Created Successfully!',
-          'Welcome to BlueForce! Your employer account has been created and you are now logged in.'
-        );
+        // Navigation will be handled by AuthFlow - no need for alert that can interfere
       }
     } catch (error) {
       Alert.alert('Verification Failed', error.message || 'Invalid OTP. Please try again.');

@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as Location from 'expo-location';
 import { useState } from 'react';
 import {
     ActivityIndicator,
@@ -187,6 +188,57 @@ const JobPostForm = ({ visible, onClose, onSubmit, loading = false }) => {
     return Object.keys(newErrors).length === 0;
   };
 
+  const prepareLocationData = async (locationData) => {
+    try {
+      // If coordinates are already provided, use them
+      if (locationData.latitude && locationData.longitude) {
+        return {
+          city: locationData.city.trim(),
+          state: locationData.state.trim(),
+          country_code: locationData.country_code || 'IN',
+          latitude: locationData.latitude,
+          longitude: locationData.longitude
+        };
+      }
+
+      // Try to get coordinates from geocoding service using city and state
+      const cityState = `${locationData.city.trim()}, ${locationData.state.trim()}, India`;
+      console.log('Geocoding job location:', cityState);
+      
+      // Use expo-location's geocoding
+      const geocodeResults = await Location.geocodeAsync(cityState);
+      
+      if (geocodeResults && geocodeResults.length > 0) {
+        const coords = geocodeResults[0];
+        console.log('Geocoded coordinates for job:', coords.latitude, coords.longitude);
+        
+        return {
+          city: locationData.city.trim(),
+          state: locationData.state.trim(),
+          country_code: locationData.country_code || 'IN',
+          latitude: coords.latitude.toString(),
+          longitude: coords.longitude.toString()
+        };
+      }
+      
+      // If geocoding fails, use location without coordinates (better than wrong coordinates)
+      console.log('Geocoding failed for job location, saving without coordinates');
+      return {
+        city: locationData.city.trim(),
+        state: locationData.state.trim(),
+        country_code: locationData.country_code || 'IN'
+      };
+    } catch (error) {
+      console.error('Error geocoding job location:', error);
+      // Return location without coordinates if geocoding fails
+      return {
+        city: locationData.city.trim(),
+        state: locationData.state.trim(),
+        country_code: locationData.country_code || 'IN'
+      };
+    }
+  };
+
   // Handle form submission
   const handleSubmit = async () => {
     if (!validateForm()) {
@@ -203,13 +255,7 @@ const JobPostForm = ({ visible, onClose, onSubmit, loading = false }) => {
         employment_type_code_fk: formData.employment_type_code_fk,
 
         // Location object (required)
-        location: {
-          city: formData.location.city.trim(),
-          state: formData.location.state.trim(),
-          country_code: formData.location.country_code || 'IN',
-          latitude: formData.location.latitude || "12.9716",
-          longitude: formData.location.longitude || "77.5946"
-        },
+        location: await prepareLocationData(formData.location),
 
         // Optional fields with proper data types
         work_mode: formData.work_mode || 'hybrid',

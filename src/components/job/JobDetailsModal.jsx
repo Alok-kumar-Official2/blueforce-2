@@ -1,7 +1,8 @@
 import { MaterialIcons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
+  Linking,
   Modal,
   ScrollView,
   StyleSheet,
@@ -14,14 +15,20 @@ import { useAppliedJobs } from '../../hooks/useAppliedJobs';
 
 const JobDetailsModal = ({ visible, job, onClose, onWithdraw, profileData }) => {
   const [applying, setApplying] = useState(false);
+  const isMountedRef = useRef(true);
   
   // Use applied jobs hook
   const {
     submitJobApplication,
-    withdrawJobApplication,
-    refreshAppliedJobs,
     appliedJobsMap
   } = useAppliedJobs();
+
+  // Cleanup function to prevent state updates after unmount
+  useEffect(() => {
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   if (!job) return null;
 
@@ -57,13 +64,17 @@ const JobDetailsModal = ({ visible, job, onClose, onWithdraw, profileData }) => 
     } else {
       // Apply for the job using the hook's function
       try {
+        if (!isMountedRef.current) return;
         setApplying(true);
         await submitJobApplication(jobId);
         Alert.alert('Success', 'Application submitted successfully!');
       } catch (error) {
         Alert.alert('Error', error.message || 'Failed to submit application');
       } finally {
-        setApplying(false);
+        // Only update state if component is still mounted
+        if (isMountedRef.current) {
+          setApplying(false);
+        }
       }
     }
   };
@@ -83,7 +94,8 @@ const JobDetailsModal = ({ visible, job, onClose, onWithdraw, profileData }) => 
 
   const formatLocation = () => {
     if (job.location) {
-      const parts = [job.location.city, job.location.region || job.location.state, job.location.country];
+      // Only use city and state, no need for latitude/longitude
+      const parts = [job.location.city, job.location.state];
       return parts.filter(Boolean).join(', ');
     }
     return 'Location not specified';
@@ -92,47 +104,39 @@ const JobDetailsModal = ({ visible, job, onClose, onWithdraw, profileData }) => 
   const formatRequirements = () => {
     if (typeof job.requirements === 'object' && job.requirements) {
       const parts = [];
-      if (job.requirements.min_experience || job.requirements.max_experience) {
+      if (job.requirements.min_experience !== undefined || job.requirements.max_experience !== undefined) {
         const minExp = job.requirements.min_experience || 0;
         const maxExp = job.requirements.max_experience;
         if (maxExp && maxExp !== minExp) {
-          parts.push(`Experience: ${minExp}-${maxExp} years`);
+          parts.push(`${minExp}-${maxExp} years experience`);
+        } else if (minExp === 0) {
+          parts.push(`Fresher to ${maxExp || 2} years experience`);
         } else {
-          parts.push(`Experience: ${minExp}+ years`);
+          parts.push(`${minExp}+ years experience`);
         }
       }
-      if (job.requirements.deposit_required && job.requirements.deposit_required > 0) {
-        parts.push(`Deposit Required: ₹${job.requirements.deposit_required}`);
-      }
-      return parts.join('\n') || 'No specific requirements mentioned';
+      return parts.join('\n') || 'No specific requirements';
     }
-    return job.requirements || 'No specific requirements mentioned';
+    return job.requirements || 'No specific requirements';
   };
 
-  const formatSalaryDetails = () => {
-    if (!job.salary) return 'Not specified';
-
-    const parts = [];
-    const currency = job.salary.currency === 'INR' ? '₹' : '$';
-
-    if (job.salary.min && job.salary.max) {
-      parts.push(`Base: ${currency}${job.salary.min.toLocaleString()} - ${currency}${job.salary.max.toLocaleString()}`);
-    }
-
-    if (job.salary.incentive && job.salary.incentive > 0) {
-      parts.push(`Incentive: ${currency}${job.salary.incentive.toLocaleString()}`);
-    }
-
-    if (job.salary.earning_potential && job.salary.earning_potential > 0) {
-      parts.push(`Earning Potential: ${currency}${job.salary.earning_potential.toLocaleString()}`);
-    }
-
-    if (job.salary.detail) {
-      parts.push(`Details: ${job.salary.detail}`);
-    }
-
-    return parts.join('\n') || 'Not specified';
+  const getIndustryName = (industryCode) => {
+    const industryMap = {
+      'IT': 'Information Technology',
+      'LG': 'Logistics & Transportation', 
+      'HC': 'Healthcare',
+      'ED': 'Education',
+      'RT': 'Retail',
+      'MF': 'Manufacturing',
+      'FS': 'Financial Services',
+      'RE': 'Real Estate',
+      'AG': 'Agriculture',
+      'CN': 'Construction'
+    };
+    return industryMap[industryCode] || industryCode;
   };
+
+
 
   return (
     <Modal
@@ -164,59 +168,41 @@ const JobDetailsModal = ({ visible, job, onClose, onWithdraw, profileData }) => 
               <Text style={styles.location}>
                 {formatLocation()}
               </Text>
+              {job.location?.latitude && job.location?.longitude && (
+                <TouchableOpacity
+                  style={styles.mapsButton}
+                  onPress={() => {
+                    const mapsUrl = `https://www.google.com/maps?q=${job.location.latitude},${job.location.longitude}`;
+                    Linking.openURL(mapsUrl).catch(err => {
+                      console.error('Error opening Google Maps:', err);
+                      Alert.alert('Error', 'Could not open Google Maps');
+                    });
+                  }}
+                >
+                  <MaterialIcons name="map" size={14} color={COLORS.primary.black} />
+                  <Text style={styles.mapsText}>View on Maps</Text>
+                </TouchableOpacity>
+              )}
             </View>
           </View>
 
-          {/* Job Info Cards */}
-          <View style={styles.infoCards}>
-            <View style={styles.infoCard}>
-              <MaterialIcons name="work" size={20} color="#3B82F6" />
-              <Text style={styles.infoLabel}>Employment Type</Text>
-              <Text style={styles.infoValue}>{job.employment_type?.label || 'Not specified'}</Text>
+          {/* Compact Info Row */}
+          <View style={styles.compactInfoSection}>
+            <View style={styles.compactInfoRow}>
+              <MaterialIcons name="attach-money" size={16} color="#10B981" />
+              <Text style={styles.compactInfoText}>{formatSalary()}</Text>
             </View>
-
-            <View style={styles.infoCard}>
-              <MaterialIcons name="attach-money" size={20} color="#10B981" />
-              <Text style={styles.infoLabel}>Salary</Text>
-              <Text style={styles.infoValue}>{formatSalary()}</Text>
+            
+            <View style={styles.compactInfoRow}>
+              <MaterialIcons name="work" size={16} color="#3B82F6" />
+              <Text style={styles.compactInfoText}>{job.employment_type?.label || 'Not specified'}</Text>
             </View>
-
-            {(job.job_details?.experience_level || job.experience_level) && (
-              <View style={styles.infoCard}>
-                <MaterialIcons name="trending-up" size={20} color="#F59E0B" />
-                <Text style={styles.infoLabel}>Experience Level</Text>
-                <Text style={styles.infoValue}>
-                  {job.job_details?.experience_level || job.experience_level}
-                </Text>
-              </View>
-            )}
-
-            {(job.job_details?.category || job.category) && (
-              <View style={styles.infoCard}>
-                <MaterialIcons name="category" size={20} color="#8B5CF6" />
-                <Text style={styles.infoLabel}>Category</Text>
-                <Text style={styles.infoValue}>
-                  {job.job_details?.category || job.category?.name || job.category}
-                </Text>
-              </View>
-            )}
-
-            {job.job_details?.work_mode && (
-              <View style={styles.infoCard}>
-                <MaterialIcons name="work" size={20} color="#06B6D4" />
-                <Text style={styles.infoLabel}>Work Mode</Text>
-                <Text style={[styles.infoValue, { textTransform: 'capitalize' }]}>
-                  {job.job_details.work_mode}
-                </Text>
-              </View>
-            )}
-
+            
             {job.job_details?.openings && (
-              <View style={styles.infoCard}>
-                <MaterialIcons name="people" size={20} color="#EC4899" />
-                <Text style={styles.infoLabel}>Openings</Text>
-                <Text style={styles.infoValue}>
-                  {job.job_details.openings} position{job.job_details.openings > 1 ? 's' : ''}
+              <View style={styles.compactInfoRow}>
+                <MaterialIcons name="people" size={16} color="#EC4899" />
+                <Text style={styles.compactInfoText}>
+                  {job.job_details.openings} opening{job.job_details.openings > 1 ? 's' : ''}
                 </Text>
               </View>
             )}
@@ -238,106 +224,53 @@ const JobDetailsModal = ({ visible, job, onClose, onWithdraw, profileData }) => 
             </View>
           )}
 
-          {/* Salary Details */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Salary Details</Text>
-            <Text style={styles.sectionContent}>{formatSalaryDetails()}</Text>
-          </View>
 
-          {/* Job Details */}
+
+          {/* Job Details - Compact */}
           {job.job_details && (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Job Details</Text>
-              <View style={styles.detailsGrid}>
-                <View style={styles.detailRow}>
-                  <Text style={styles.detailLabel}>Work Mode:</Text>
-                  <Text style={[styles.detailValue, { textTransform: 'capitalize' }]}>
-                    {job.job_details.work_mode || 'Not specified'}
-                  </Text>
-                </View>
-                <View style={styles.detailRow}>
-                  <Text style={styles.detailLabel}>Work Shift:</Text>
-                  <Text style={[styles.detailValue, { textTransform: 'capitalize' }]}>
-                    {job.job_details.work_shift || 'Not specified'}
-                  </Text>
-                </View>
-                <View style={styles.detailRow}>
-                  <Text style={styles.detailLabel}>Work Days:</Text>
-                  <Text style={styles.detailValue}>
-                    {job.job_details.work_days || 'Not specified'}
-                  </Text>
-                </View>
-                <View style={styles.detailRow}>
-                  <Text style={styles.detailLabel}>Work Hours:</Text>
-                  <Text style={styles.detailValue}>
-                    {job.job_details.work_hours || 'Not specified'}
-                  </Text>
-                </View>
-                <View style={styles.detailRow}>
-                  <Text style={styles.detailLabel}>Experience Required:</Text>
-                  <Text style={styles.detailValue}>
-                    {job.job_details.experience_required || 'Not specified'}
-                  </Text>
-                </View>
-                <View style={styles.detailRow}>
-                  <Text style={styles.detailLabel}>Job Type:</Text>
-                  <Text style={styles.detailValue}>
-                    {job.job_details.type || 'Not specified'}
-                  </Text>
-                </View>
-                <View style={styles.detailRow}>
-                  <Text style={styles.detailLabel}>Location Type:</Text>
-                  <Text style={styles.detailValue}>
-                    {job.job_details.location_type || 'Not specified'}
-                  </Text>
-                </View>
-                <View style={styles.detailRow}>
-                  <Text style={styles.detailLabel}>Sub Category:</Text>
-                  <Text style={styles.detailValue}>
-                    {job.job_details.sub_category || 'Not specified'}
-                  </Text>
-                </View>
-                <View style={styles.detailRow}>
-                  <Text style={styles.detailLabel}>English Requirement:</Text>
-                  <Text style={styles.detailValue}>
-                    {job.job_details.english_requirement || 'Not specified'}
-                  </Text>
-                </View>
-                <View style={styles.detailRow}>
-                  <Text style={styles.detailLabel}>Gender Preference:</Text>
-                  <Text style={styles.detailValue}>
-                    {job.job_details.gender_preference || 'Not specified'}
-                  </Text>
-                </View>
-                <View style={styles.detailRow}>
-                  <Text style={styles.detailLabel}>Application Mode:</Text>
-                  <Text style={styles.detailValue}>
-                    {job.job_details.application_mode || 'Not specified'}
-                  </Text>
-                </View>
-                <View style={styles.detailRow}>
-                  <Text style={styles.detailLabel}>Part Time:</Text>
-                  <Text style={styles.detailValue}>
-                    {job.job_details.is_part_time ? 'Yes' : 'No'}
-                  </Text>
-                </View>
-                <View style={styles.detailRow}>
-                  <Text style={styles.detailLabel}>Flexible:</Text>
-                  <Text style={styles.detailValue}>
-                    {job.job_details.is_flexible ? 'Yes' : 'No'}
-                  </Text>
-                </View>
-                <View style={styles.detailRow}>
-                  <Text style={styles.detailLabel}>Has Incentives:</Text>
-                  <Text style={styles.detailValue}>
-                    {job.job_details.has_incentives ? 'Yes' : 'No'}
-                  </Text>
-                </View>
-                {job.job_details.job_highlights && (
-                  <View style={styles.detailRow}>
-                    <Text style={styles.detailLabel}>Highlights:</Text>
-                    <Text style={styles.detailValue}>
-                      {job.job_details.job_highlights}
+              <Text style={styles.sectionTitle}>Additional Details</Text>
+              <View style={styles.compactDetailsGrid}>
+                {job.job_details.work_mode && (
+                  <View style={styles.compactDetailItem}>
+                    <MaterialIcons name="business" size={16} color="#6B7280" />
+                    <Text style={styles.compactDetailText}>
+                      {job.job_details.work_mode === 'office' ? 'Work from Office' : 
+                       job.job_details.work_mode === 'remote' ? 'Work from Home' :
+                       job.job_details.work_mode === 'hybrid' ? 'Hybrid Work' :
+                       job.job_details.work_mode}
+                    </Text>
+                  </View>
+                )}
+                
+                {job.job_details.work_shift && (
+                  <View style={styles.compactDetailItem}>
+                    <MaterialIcons name="schedule" size={16} color="#6B7280" />
+                    <Text style={styles.compactDetailText}>
+                      {job.job_details.work_shift === 'day' ? 'Day Shift' :
+                       job.job_details.work_shift === 'night' ? 'Night Shift' :
+                       job.job_details.work_shift === 'flexible' ? 'Flexible Hours' :
+                       job.job_details.work_shift}
+                    </Text>
+                  </View>
+                )}
+                
+                {job.job_details.gender_preference && job.job_details.gender_preference !== 'any' && (
+                  <View style={styles.compactDetailItem}>
+                    <MaterialIcons name="person" size={16} color="#6B7280" />
+                    <Text style={styles.compactDetailText}>
+                      {job.job_details.gender_preference === 'male' ? 'Male candidates preferred' :
+                       job.job_details.gender_preference === 'female' ? 'Female candidates preferred' :
+                       job.job_details.gender_preference}
+                    </Text>
+                  </View>
+                )}
+                
+                {job.job_details.industry && (
+                  <View style={styles.compactDetailItem}>
+                    <MaterialIcons name="domain" size={16} color="#6B7280" />
+                    <Text style={styles.compactDetailText}>
+                      {getIndustryName(job.job_details.industry)}
                     </Text>
                   </View>
                 )}
@@ -361,20 +294,45 @@ const JobDetailsModal = ({ visible, job, onClose, onWithdraw, profileData }) => 
                 {job.company?.description || job.organisation?.description ||
                  `${job.company?.name || job.organisation?.name} is a leading company in their industry.`}
               </Text>
+              
+              {/* Company Website */}
               {(job.company?.website || job.organisation?.website) && (
-                <Text style={styles.website}>
-                  Website: {job.company?.website || job.organisation?.website}
-                </Text>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Website:</Text>
+                  <Text style={[styles.detailValue, { color: COLORS.primary.black }]}>
+                    {job.company?.website || job.organisation?.website}
+                  </Text>
+                </View>
               )}
+              
+              {/* Industry */}
               {(job.company?.industry_code || job.organisation?.industry) && (
-                <Text style={styles.industry}>
-                  Industry: {job.company?.industry_code || job.organisation?.industry}
-                </Text>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Industry:</Text>
+                  <Text style={styles.detailValue}>
+                    {getIndustryName(job.company?.industry_code || job.organisation?.industry)}
+                  </Text>
+                </View>
               )}
+              
+              {/* Company Size */}
               {job.company?.size && (
-                <Text style={styles.industry}>
-                  Company Size: {job.company.size} employees
-                </Text>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Company Size:</Text>
+                  <Text style={styles.detailValue}>
+                    {job.company.size} employee{job.company.size > 1 ? 's' : ''}
+                  </Text>
+                </View>
+              )}
+              
+              {/* Agency Status */}
+              {job.company?.is_agency !== undefined && (
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Agency:</Text>
+                  <Text style={styles.detailValue}>
+                    {job.company.is_agency ? 'Yes' : 'No'}
+                  </Text>
+                </View>
               )}
             </View>
           )}
@@ -407,8 +365,8 @@ const JobDetailsModal = ({ visible, job, onClose, onWithdraw, profileData }) => 
             <View style={styles.metaRow}>
               <Text style={styles.metaLabel}>Posted:</Text>
               <Text style={styles.metaValue}>
-                {(job.published_at || job.created_at) ?
-                  new Date(job.published_at || job.created_at).toLocaleDateString() :
+                {(job.published_at || job.created_at || job.postedAt) ?
+                  new Date(job.published_at || job.created_at || job.postedAt).toLocaleDateString() :
                   'Recently'}
               </Text>
             </View>
@@ -660,6 +618,52 @@ const styles = StyleSheet.create({
     fontWeight: '400',
     flex: 2,
     textAlign: 'right',
+  },
+  compactInfoSection: {
+    backgroundColor: COLORS.background.card,
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 16,
+  },
+  compactInfoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  compactInfoText: {
+    fontSize: 14,
+    color: COLORS.text.primary,
+    marginLeft: 8,
+    fontWeight: '500',
+  },
+  mapsButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginLeft: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    backgroundColor: COLORS.background.secondary,
+    borderRadius: 6,
+  },
+  mapsText: {
+    fontSize: 12,
+    color: COLORS.primary.black,
+    marginLeft: 4,
+    fontWeight: '500',
+  },
+  compactDetailsGrid: {
+    gap: 8,
+  },
+  compactDetailItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 4,
+  },
+  compactDetailText: {
+    fontSize: 14,
+    color: COLORS.text.primary,
+    marginLeft: 8,
+    flex: 1,
   },
 });
 

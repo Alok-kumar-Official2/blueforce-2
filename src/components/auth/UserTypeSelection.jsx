@@ -1,6 +1,8 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+    Alert,
     Animated,
     Dimensions,
     StatusBar,
@@ -11,6 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import LogoWithName from '../common/LogoWithName';
+import { LocationService } from '../../services/locationService';
 
 const { width, height } = Dimensions.get('window');
 
@@ -40,6 +43,10 @@ const UserTypeSelection = ({ onSelectUserType }) => {
   const slideAnim = useRef(new Animated.Value(50)).current;
   const cardAnim1 = useRef(new Animated.Value(0)).current;
   const cardAnim2 = useRef(new Animated.Value(0)).current;
+  
+  // Location detection state
+  const [locationData, setLocationData] = useState(null);
+  const [locationDetected, setLocationDetected] = useState(false);
 
   useEffect(() => {
     // Entrance animations
@@ -72,10 +79,108 @@ const UserTypeSelection = ({ onSelectUserType }) => {
         useNativeDriver: true,
       }).start();
     }, 600);
+
+    // Initialize location detection
+    initializeLocationDetection();
   }, []);
 
-  const handleUserTypeSelect = (userType) => {
-    onSelectUserType && onSelectUserType(userType);
+  // Location detection initialization
+  const initializeLocationDetection = async () => {
+    try {
+      // First check if we already have pending location data
+      const pendingLocationString = await AsyncStorage.getItem('pending_location_data');
+      if (pendingLocationString) {
+        const pendingLocation = JSON.parse(pendingLocationString);
+        console.log('Using existing pending location data:', pendingLocation);
+        setLocationData(pendingLocation);
+        setLocationDetected(true);
+        return;
+      }
+
+      // Then check if we have cached location from LocationService
+      const cachedLocation = await LocationService.getCachedLocation();
+      
+      if (cachedLocation) {
+        console.log('Using cached location from LocationService:', cachedLocation);
+        setLocationData(cachedLocation);
+        setLocationDetected(true);
+        return;
+      }
+
+      // If no cached location, request permission and detect location
+      await requestLocationAccess();
+    } catch (error) {
+      console.error('Location initialization error:', error);
+    }
+  };
+
+  const requestLocationAccess = async () => {
+    try {
+      // Show location permission alert for better user experience
+      Alert.alert(
+        'Location Access',
+        'BlueForce would like to access your location to show nearby job opportunities. This will help us provide better job matches for you.',
+        [
+          {
+            text: 'Not Now',
+            style: 'cancel',
+            onPress: () => {
+              console.log('User declined location access');
+            }
+          },
+          {
+            text: 'Allow Location',
+            onPress: async () => {
+              try {
+                console.log('User allowed location access, detecting location...');
+                const location = await LocationService.getCurrentLocation(false); // Force fresh location
+                
+                if (location) {
+                  console.log('Location detected:', location);
+                  setLocationData(location);
+                  setLocationDetected(true);
+                  
+                  // Show success message
+                  setTimeout(() => {
+                    Alert.alert(
+                      'Location Detected',
+                      `Found: ${location.city}, ${location.state}\n\nThis will be added to your profile automatically when you sign up or log in.`,
+                      [{ text: 'OK' }]
+                    );
+                  }, 500);
+                }
+              } catch (error) {
+                console.error('Location detection failed:', error);
+                Alert.alert(
+                  'Location Detection Failed',
+                  'Could not detect your location automatically. You can add your location manually in your profile after signing up.',
+                  [{ text: 'OK' }]
+                );
+              }
+            }
+          }
+        ],
+        { cancelable: false }
+      );
+    } catch (error) {
+      console.error('Location request error:', error);
+    }
+  };
+
+  const handleUserTypeSelect = async (userType) => {
+    try {
+      // Store location data in AsyncStorage for later use after auth
+      if (locationData) {
+        await AsyncStorage.setItem('pending_location_data', JSON.stringify(locationData));
+        console.log('Stored location data for post-auth processing:', locationData);
+      }
+
+      onSelectUserType && onSelectUserType(userType);
+    } catch (error) {
+      console.error('Error storing location data:', error);
+      // Still proceed with user type selection even if location storage fails
+      onSelectUserType && onSelectUserType(userType);
+    }
   };
 
   return (
@@ -200,6 +305,23 @@ const UserTypeSelection = ({ onSelectUserType }) => {
             </Animated.View>
           </View>
 
+          {/* Location Status */}
+          {locationDetected && locationData && (
+            <Animated.View
+              style={[
+                styles.locationStatus,
+                { opacity: fadeAnim }
+              ]}
+            >
+              <View style={styles.locationIndicator}>
+                <Ionicons name="location" size={scale(12)} color="#4CAF50" />
+                <Text style={styles.locationText}>
+                  Location detected: {locationData.city}, {locationData.state}
+                </Text>
+              </View>
+            </Animated.View>
+          )}
+
           {/* Footer */}
           <Animated.View
             style={[
@@ -321,6 +443,26 @@ const styles = StyleSheet.create({
     fontSize: moderateScale(10),
     fontFamily: 'Poppins-Regular',
     color: '#999999',
+  },
+  locationStatus: {
+    alignItems: 'center',
+    paddingVertical: verticalScale(8),
+    paddingHorizontal: scale(20),
+  },
+  locationIndicator: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#E8F5E8',
+    paddingHorizontal: scale(12),
+    paddingVertical: verticalScale(6),
+    borderRadius: scale(16),
+    gap: scale(4),
+  },
+  locationText: {
+    fontSize: moderateScale(10),
+    fontFamily: 'Poppins-Regular',
+    color: '#4CAF50',
+    fontWeight: '500',
   },
   footer: {
     alignItems: 'center',

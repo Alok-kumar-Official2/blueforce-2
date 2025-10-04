@@ -205,6 +205,7 @@ const EmployerSearch = () => {
               onViewDetails={handleViewDetails}
             />
           )}
+          contentContainerStyle={{ paddingTop: 0 }}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
@@ -262,13 +263,15 @@ const styles = StyleSheet.create({
   },
   searchSection: {
     backgroundColor: '#f5f5f5',
-    padding: 16,
-    marginBottom: 8,
+    paddingHorizontal: 12,
+    paddingTop: 12,
+    paddingBottom: 6,
+    marginBottom: 0,
   },
   searchRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 8,
   },
   searchContainer: {
     flex: 1,
@@ -276,18 +279,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#fff',
     borderRadius: 8,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     borderWidth: 1,
     borderColor: '#E0E0E0',
-    marginRight: 12,
+    marginRight: 8,
   },
   searchIcon: {
-    marginRight: 8,
+    marginRight: 6,
   },
   searchInput: {
     flex: 1,
-    paddingVertical: 14,
-    fontSize: 16,
+    paddingVertical: 8,
+    fontSize: 15,
     color: '#333',
   },
   buttonRow: {
@@ -310,12 +313,12 @@ const styles = StyleSheet.create({
   filterButton: {
     backgroundColor: '#fff',
     borderRadius: 8,
-    padding: 12,
+    padding: 10,
     borderWidth: 1,
     borderColor: '#E0E0E0',
     position: 'relative',
-    minWidth: 48,
-    height: 48,
+    minWidth: 40,
+    height: 40,
     justifyContent: 'center',
     alignItems: 'center',
   },

@@ -6,13 +6,14 @@ import { COLORS } from '../../constant/colors';
 import JobCard from '../../src/components/job/JobCard';
 import JobDetailsModal from '../../src/components/job/JobDetailsModal';
 import FilterModal from '../../src/components/search/FilterModal';
+import JobMapModal from '../../src/components/search/JobMapModal';
 import JobResultsHeader from '../../src/components/search/JobResultsHeader';
 import SearchBarSection from '../../src/components/search/SearchBarSection';
 import { useAppliedJobs } from '../../src/hooks/useAppliedJobs';
 import { useProfile } from '../../src/hooks/useProfile';
 
 // Keep the old imports as fallback
-import { filterJobsAdvanced, getAllJobs, searchJobs, searchJobsByLocation } from '../../src/services/job/JobService';
+import { filterJobsAdvanced, getAllJobs, getJobById, searchJobs, searchJobsByLocation } from '../../src/services/job/JobService';
 import { eventEmitter, JOB_EVENTS } from '../../src/utils/eventEmitter';
 
 export default function SearchScreen() {
@@ -27,10 +28,11 @@ export default function SearchScreen() {
   const [showJobDetails, setShowJobDetails] = useState(false);
   const [searchCollapsed, setSearchCollapsed] = useState(false);
   const [activeFilters, setActiveFilters] = useState({});
-  const [sortBy, setSortBy] = useState('relevance');
   const [refreshing, setRefreshing] = useState(false);
   const [searchTimeout, setSearchTimeout] = useState(null);
   const [hasSearched, setHasSearched] = useState(false);
+  const [searchCache, setSearchCache] = useState(new Map());
+  const [showMapView, setShowMapView] = useState(false);
 
   const fetchJobs = useCallback(async (forceRefresh = false) => {
     // Prevent multiple simultaneous calls
@@ -39,12 +41,20 @@ export default function SearchScreen() {
     }
 
     try {
-      setLoading(true);
-      let results = [];
-
-      // Validate search terms before making API calls
+      // Create cache key for this search
       const trimmedTitle = jobTitle?.trim();
       const trimmedLocation = location?.trim();
+      const cacheKey = `${trimmedTitle || ''}_${trimmedLocation || ''}`;
+      
+      // Check cache first (unless force refresh)
+      if (!forceRefresh && searchCache.has(cacheKey)) {
+        const cachedResults = searchCache.get(cacheKey);
+        setJobs(cachedResults);
+        return;
+      }
+
+      setLoading(true);
+      let results = [];
 
       // Determine which API to use based on search criteria with validation
       if (trimmedTitle && trimmedLocation) {
@@ -71,7 +81,21 @@ export default function SearchScreen() {
         results = await getAllJobs(1);
       }
 
-      setJobs(results || []);
+      const finalResults = results || [];
+      setJobs(finalResults);
+      
+      // Cache the results (limit cache size to prevent memory issues)
+      setSearchCache(prev => {
+        const newCache = new Map(prev);
+        newCache.set(cacheKey, finalResults);
+        // Keep only last 20 searches in cache
+        if (newCache.size > 20) {
+          const firstKey = newCache.keys().next().value;
+          newCache.delete(firstKey);
+        }
+        return newCache;
+      });
+      
     } catch (error) {
       // Handle specific error cases
       if (error.response?.status === 400) {
@@ -89,7 +113,7 @@ export default function SearchScreen() {
     } finally {
       setLoading(false);
     }
-  }, [jobTitle, location, loading]);
+  }, [jobTitle, location, loading, searchCache]);
 
   const applyFilterHandler = async (selectedFilters) => {
     try {
@@ -160,8 +184,10 @@ export default function SearchScreen() {
     };
 
     const handleStatusUpdate = (data) => {
-      // Refresh applied jobs to update button states
-      refreshAppliedJobs();
+      // Refresh applied jobs to update button states with a delay to avoid render conflicts
+      setTimeout(() => {
+        refreshAppliedJobs();
+      }, 100);
     };
 
     const unsubscribeApplication = eventEmitter.on(JOB_EVENTS.APPLICATION_SUBMITTED, handleApplicationEvent);
@@ -211,9 +237,24 @@ export default function SearchScreen() {
     };
   }, [jobTitle, location]); // Removed fetchJobs and loading from dependencies
 
-  const handleJobPress = (job) => {
-    setSelectedJob(job);
-    setShowJobDetails(true);
+  const handleJobPress = async (job) => {
+    try {
+      // Show loading state
+      setLoading(true);
+      
+      // Fetch detailed job information using job ID
+      const detailedJob = await getJobById(job.id);
+      
+      setSelectedJob(detailedJob);
+      setShowJobDetails(true);
+    } catch (error) {
+      console.error('Error fetching job details:', error);
+      // Still show basic job details if detailed fetch fails
+      setSelectedJob(job);
+      setShowJobDetails(true);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleCloseJobDetails = () => {
@@ -248,14 +289,9 @@ export default function SearchScreen() {
     return count;
   };
 
-  const handleSortPress = () => {
-    // Cycle through sort options
-    const sortOptions = ['relevance', 'date', 'salary'];
-    const currentIndex = sortOptions.indexOf(sortBy);
-    const nextIndex = (currentIndex + 1) % sortOptions.length;
-    setSortBy(sortOptions[nextIndex]);
-    // Here you would typically re-fetch jobs with new sort order
-    fetchJobs();
+  const handleMapViewPress = () => {
+    console.log('Opening map view with', jobs.length, 'jobs');
+    setShowMapView(true);
   };
 
 
@@ -310,8 +346,8 @@ export default function SearchScreen() {
         jobCount={jobs.length}
         searchTerm={jobTitle}
         location={location}
-        onSortPress={handleSortPress}
-        sortBy={sortBy}
+        onMapViewPress={handleMapViewPress}
+        showMapView={showMapView}
       />
 
       {/* Job List */}
@@ -345,6 +381,14 @@ export default function SearchScreen() {
         onClose={() => setFiltersVisible(false)}
         onApply={applyFilterHandler}
         initialFilters={activeFilters}
+      />
+
+      {/* Job Map Modal */}
+      <JobMapModal
+        visible={showMapView}
+        onClose={() => setShowMapView(false)}
+        jobs={jobs}
+        onJobPress={handleJobPress}
       />
 
       {/* Job Details Modal */}

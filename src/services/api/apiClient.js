@@ -105,10 +105,17 @@ class ApiClient {
     try {
       data = await response.json();
     } catch (error) {
+      console.warn(`apiClient - Failed to parse JSON response for ${endpoint}:`, error);
       data = { message: `HTTP ${response.status}: ${response.statusText}` };
     }
 
     if (!response.ok) {
+      console.error(`apiClient - Error response for ${endpoint}:`, {
+        status: response.status,
+        statusText: response.statusText,
+        data: data
+      });
+
       // Handle specific error cases with context-aware messages
       if (response.status === 401) {
         throw new Error('Authentication failed. Please login again.');
@@ -122,7 +129,9 @@ class ApiClient {
           throw new Error('Resource not found.');
         }
       } else if (response.status >= 500) {
-        throw new Error('Server error. Please try again later.');
+        const serverError = `Server error (${response.status}). Please try again later.`;
+        console.error(`apiClient - ${serverError} Details:`, data);
+        throw new Error(serverError);
       }
 
       // Use error message from API response

@@ -1,6 +1,7 @@
 // Custom hook for job search functionality with Elasticsearch
 import { useCallback, useEffect, useState } from 'react';
 import { debounce } from '../utils/helpers';
+import { searchJobs, getSearchSuggestions, saveSearchQuery } from '../services/api/searchApi';
 
 export const useJobSearch = (initialQuery = '', searchDelay = 500) => {
   const [query, setQuery] = useState(initialQuery);
@@ -25,8 +26,7 @@ export const useJobSearch = (initialQuery = '', searchDelay = 500) => {
     sortOrder: 'desc'
   });
 
-  // Import search functions dynamically to avoid IDE auto-removal
-  const { searchJobs, getSearchSuggestions, saveSearchQuery } = require('../services/api/searchApi');
+  // Use imported search functions
 
   // Debounced search function using Elasticsearch
   const debouncedSearch = useCallback(

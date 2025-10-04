@@ -138,10 +138,7 @@ const EmployerLoginScreen = ({ onBack, onSignupPress }) => {
           organization: response.organization
         });
 
-        Alert.alert(
-          'Login Successful!',
-          'Welcome back to BlueForce!'
-        );
+        // Navigation will be handled by AuthFlow - no need for alert that can interfere
       }
     } catch (error) {
       Alert.alert('Login Failed', error.message || 'Invalid OTP. Please try again.');

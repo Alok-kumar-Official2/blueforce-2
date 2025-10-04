@@ -104,8 +104,11 @@ export const deleteCertification = async (certificationId) => {
 // Update profile data (professional info only)
 export const updateProfileData = async (profileData) => {
   try {
-    return await apiClient.put(API_ENDPOINTS.WORKER_PROFILE, profileData);
+    const result = await apiClient.put(API_ENDPOINTS.WORKER_PROFILE, profileData);
+    return result;
   } catch (error) {
+    console.error('profileApi - Request failed:', error);
+    
     if (error.message.includes('Authentication failed')) {
       if (tokenExpirationHandler) {
         tokenExpirationHandler();

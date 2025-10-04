@@ -16,7 +16,8 @@ import VerificationSection from '../../src/components/profile/VerificationSectio
 import { useAuth } from '../../src/contexts/AuthContext';
 import { useJobseekerProfile } from '../../src/hooks/useJobseekerProfile';
 import { uploadProfilePhoto, uploadResume } from '../../src/services/api/uploadApi';
-import { showImagePickerOptions } from '../../src/utils/fileUpload';
+import { pickDocument, showImagePickerOptions } from '../../src/utils/fileUpload';
+import { getToken } from '../../src/utils/secureStore';
 
 export default function Profile() {
   const { logout, isAuthenticated } = useAuth();
@@ -84,7 +85,6 @@ export default function Profile() {
           setUploadingPhoto(true);
 
           // First check if we have a token
-          const { getToken } = await import('../../src/utils/secureStore');
           const token = await getToken();
 
           if (!token) {
@@ -174,7 +174,6 @@ export default function Profile() {
     try {
       setUploadingResume(true);
 
-      const { pickDocument } = await import('../../src/utils/fileUpload');
       const file = await pickDocument('DOCUMENT');
 
       if (file) {
